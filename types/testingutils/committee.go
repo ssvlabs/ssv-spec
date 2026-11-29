@@ -2,7 +2,6 @@ package testingutils
 
 import (
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv"
 	"github.com/ssvlabs/ssv-spec/types"
@@ -21,23 +20,17 @@ var BaseCommittee = func(keySetMap map[phase0.ValidatorIndex]*TestKeySet) *ssv.C
 		shareMap[valIdx] = TestingShare(ks, valIdx)
 	}
 
-	createCommitteeRunnerF := func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
-		return CommitteeRunnerWithShareMap(shareMap)
+	createRunnerF := func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
+		return CommitteeRunnerWithShareMap(shareMap).(*ssv.CommitteeRunner)
 	}
-
-	createAggregatorRunnerF := func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
-		return AggregatorCommitteeRunnerWithShareMap(shareMap)
-	}
-
 	return ssv.NewCommittee(
 		*TestingCommitteeMember(keySetSample),
 		shareMap,
-		createCommitteeRunnerF,
-		createAggregatorRunnerF,
+		createRunnerF,
 	)
 }
 
-var BaseCommitteeWithRunner = func(keySetMap map[phase0.ValidatorIndex]*TestKeySet, runner ssv.Runner) *ssv.Committee {
+var BaseCommitteeWithRunner = func(keySetMap map[phase0.ValidatorIndex]*TestKeySet, runner *ssv.CommitteeRunner) *ssv.Committee {
 
 	var keySetSample *TestKeySet
 	for _, ks := range keySetMap {
@@ -58,11 +51,10 @@ var BaseCommitteeWithRunner = func(keySetMap map[phase0.ValidatorIndex]*TestKeyS
 		*TestingCommitteeMember(keySetSample),
 		shareMap,
 		createRunnerF,
-		nil,
 	)
 }
 
-var BaseCommitteeWithCreatorFieldsFromRunner = func(keySetMap map[phase0.ValidatorIndex]*TestKeySet) *ssv.Committee {
+var BaseCommitteeWithCreatorFieldsFromRunner = func(keySetMap map[phase0.ValidatorIndex]*TestKeySet, runnerSample *ssv.CommitteeRunner) *ssv.Committee {
 
 	var keySetSample *TestKeySet
 	for _, ks := range keySetMap {
@@ -75,56 +67,31 @@ var BaseCommitteeWithCreatorFieldsFromRunner = func(keySetMap map[phase0.Validat
 		shareMap[valIdx] = TestingShare(ks, valIdx)
 	}
 
-	commRunnerSample := CommitteeRunnerWithShareMap(shareMap).(*ssv.CommitteeRunner)
-	createCommitteeRunnerF := func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
+	createRunnerF := func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
 		runner, err := ssv.NewCommitteeRunner(
-			commRunnerSample.BaseRunner.BeaconNetwork,
+			runnerSample.BaseRunner.BeaconNetwork,
 			shareMap,
 			qbft.NewController(
-				commRunnerSample.BaseRunner.QBFTController.Identifier,
-				commRunnerSample.BaseRunner.QBFTController.CommitteeMember,
-				commRunnerSample.BaseRunner.QBFTController.GetConfig(),
+				runnerSample.BaseRunner.QBFTController.Identifier,
+				runnerSample.BaseRunner.QBFTController.CommitteeMember,
+				runnerSample.BaseRunner.QBFTController.GetConfig(),
 				TestingOperatorSigner(keySetSample),
 			),
 			NewTestingBeaconNode(),
 			NewTestingNetwork(1, keySetSample.OperatorKeys[1]),
-			commRunnerSample.GetSigner(),
-			commRunnerSample.GetOperatorSigner(),
-			commRunnerSample.GetValCheckF(),
+			runnerSample.GetSigner(),
+			runnerSample.GetOperatorSigner(),
+			runnerSample.GetValCheckF(),
 		)
 		if err != nil {
 			panic(err)
 		}
-		return runner
-	}
-
-	aggRunnerSample := AggregatorCommitteeRunnerWithShareMap(shareMap).(*ssv.AggregatorCommitteeRunner)
-	createAggCommRunnerF := func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
-		runner, err := ssv.NewAggregatorCommitteeRunner(
-			aggRunnerSample.BaseRunner.BeaconNetwork,
-			shareMap,
-			qbft.NewController(
-				aggRunnerSample.BaseRunner.QBFTController.Identifier,
-				aggRunnerSample.BaseRunner.QBFTController.CommitteeMember,
-				aggRunnerSample.BaseRunner.QBFTController.GetConfig(),
-				TestingOperatorSigner(keySetSample),
-			),
-			NewTestingBeaconNode(),
-			NewTestingNetwork(1, keySetSample.OperatorKeys[1]),
-			aggRunnerSample.GetSigner(),
-			aggRunnerSample.GetOperatorSigner(),
-			aggRunnerSample.GetValCheckF(),
-		)
-		if err != nil {
-			panic(err)
-		}
-		return runner
+		return runner.(*ssv.CommitteeRunner)
 	}
 
 	return ssv.NewCommittee(
 		*TestingCommitteeMember(keySetSample),
 		shareMap,
-		createCommitteeRunnerF,
-		createAggCommRunnerF,
+		createRunnerF,
 	)
 }

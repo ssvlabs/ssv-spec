@@ -7,13 +7,13 @@ import (
 )
 
 const (
-	MaxSizeQBFTMessageWithNoJustification = 132
-	MaxSizeQBFTMessageWith1Justification  = 48284
-	MaxSizeQBFTMessageWith2Justification  = 722412
+	maxSizeQBFTMessageWithNoJustification = 132
+	maxSizeQBFTMessageWith1Justification  = 48284
+	maxSizeQBFTMessageWith2Justification  = 722412
 )
 
 func maxFullData() []byte {
-	fullData := [MaxSizeFullConsensusData]byte{}
+	fullData := [maxSizeFullConsensusData]byte{}
 	return fullData[:]
 }
 
@@ -86,7 +86,7 @@ func MaxQBFTMessageWithNoJustification() *StructureSizeTest {
 		"max qbftMessage with no justification",
 		testdoc.StructureSizeTestMaxQBFTMessageWithNoJustificationDoc,
 		maxQbftMessageNoJustification(),
-		MaxSizeQBFTMessageWithNoJustification,
+		maxSizeQBFTMessageWithNoJustification,
 		false,
 	)
 }
@@ -96,7 +96,7 @@ func MaxQBFTMessageWith1Justification() *StructureSizeTest {
 		"max qbftMessage with 1 justification",
 		testdoc.StructureSizeTestMaxQBFTMessageWith1JustificationDoc,
 		maxQbftMessageWith1Justification(),
-		MaxSizeQBFTMessageWith1Justification,
+		maxSizeQBFTMessageWith1Justification,
 		false,
 	)
 }
@@ -106,7 +106,7 @@ func MaxQBFTMessageWith2Justification() *StructureSizeTest {
 		"max qbftMessage with 2 justifications",
 		testdoc.StructureSizeTestMaxQBFTMessageWith2JustificationDoc,
 		maxQbftMessageWith2Justification(),
-		MaxSizeQBFTMessageWith2Justification,
+		maxSizeQBFTMessageWith2Justification,
 		true,
 	)
 }

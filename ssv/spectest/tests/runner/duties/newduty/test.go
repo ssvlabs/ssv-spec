@@ -176,10 +176,12 @@ func overrideStateComparison(t *testing.T, test *StartNewRunnerDutySpecTest, nam
 	switch test.Runner.(type) {
 	case *ssv.CommitteeRunner:
 		runner = &ssv.CommitteeRunner{}
-	case *ssv.AggregatorCommitteeRunner:
-		runner = &ssv.AggregatorCommitteeRunner{}
+	case *ssv.AggregatorRunner:
+		runner = &ssv.AggregatorRunner{}
 	case *ssv.ProposerRunner:
 		runner = &ssv.ProposerRunner{}
+	case *ssv.SyncCommitteeAggregatorRunner:
+		runner = &ssv.SyncCommitteeAggregatorRunner{}
 	case *ssv.ValidatorRegistrationRunner:
 		runner = &ssv.ValidatorRegistrationRunner{}
 	case *ssv.VoluntaryExitRunner:
@@ -211,9 +213,8 @@ func (t *StartNewRunnerDutySpecTest) MarshalJSON() ([]byte, error) {
 		PostDutyRunnerState     types.Root `json:"-"` // Field is ignored by encoding/json
 		OutputMessages          []*types.PartialSignatureMessages
 		ExpectedErrorCode       int
-		ValidatorDuty           *types.ValidatorDuty           `json:"ValidatorDuty,omitempty"`
-		CommitteeDuty           *types.CommitteeDuty           `json:"CommitteeDuty,omitempty"`
-		AggregatorCommitteeDuty *types.AggregatorCommitteeDuty `json:"AggregatorCommitteeDuty,omitempty"`
+		ValidatorDuty           *types.ValidatorDuty `json:"ValidatorDuty,omitempty"`
+		CommitteeDuty           *types.CommitteeDuty `json:"CommitteeDuty,omitempty"`
 	}
 
 	alias := &StartNewRunnerDutySpecTestAlias{
@@ -230,10 +231,8 @@ func (t *StartNewRunnerDutySpecTest) MarshalJSON() ([]byte, error) {
 			alias.ValidatorDuty = duty
 		} else if committeeDuty, ok := t.Duty.(*types.CommitteeDuty); ok {
 			alias.CommitteeDuty = committeeDuty
-		} else if aggCommDuty, ok := t.Duty.(*types.AggregatorCommitteeDuty); ok {
-			alias.AggregatorCommitteeDuty = aggCommDuty
 		} else {
-			return nil, errors.New("can't marshal StartNewRunnerDutySpecTest because t.Duty isn't ValidatorDuty, CommitteeDuty, or AggregatorCommitteeDuty")
+			return nil, errors.New("can't marshal StartNewRunnerDutySpecTest because t.Duty isn't ValidatorDuty or CommitteeDuty")
 		}
 	}
 	byts, err := json.Marshal(alias)
@@ -251,9 +250,8 @@ func (t *StartNewRunnerDutySpecTest) UnmarshalJSON(data []byte) error {
 		PostDutyRunnerState     types.Root `json:"-"` // Field is ignored by encoding/json
 		OutputMessages          []*types.PartialSignatureMessages
 		ExpectedError           int
-		ValidatorDuty           *types.ValidatorDuty           `json:"ValidatorDuty,omitempty"`
-		CommitteeDuty           *types.CommitteeDuty           `json:"CommitteeDuty,omitempty"`
-		AggregatorCommitteeDuty *types.AggregatorCommitteeDuty `json:"AggregatorCommitteeDuty,omitempty"`
+		ValidatorDuty           *types.ValidatorDuty `json:"ValidatorDuty,omitempty"`
+		CommitteeDuty           *types.CommitteeDuty `json:"CommitteeDuty,omitempty"`
 	}
 
 	aux := &StartNewRunnerDutySpecTestAlias{}
@@ -275,8 +273,6 @@ func (t *StartNewRunnerDutySpecTest) UnmarshalJSON(data []byte) error {
 		t.Duty = aux.ValidatorDuty
 	} else if aux.CommitteeDuty != nil {
 		t.Duty = aux.CommitteeDuty
-	} else if aux.AggregatorCommitteeDuty != nil {
-		t.Duty = aux.AggregatorCommitteeDuty
 	}
 
 	return nil

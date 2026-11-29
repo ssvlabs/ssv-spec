@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	MaxSizeBeaconVote = 112
+	maxSizeBeaconVote = 112
 )
 
 func maxBeaconVote() *types.BeaconVote {
@@ -32,7 +32,7 @@ func MaxBeaconVote() *StructureSizeTest {
 		"max BeaconVote",
 		testdoc.StructureSizeTestMaxBeaconVoteDoc,
 		maxBeaconVote(),
-		MaxSizeBeaconVote,
+		maxSizeBeaconVote,
 		true,
 	)
 }

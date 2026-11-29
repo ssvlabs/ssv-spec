@@ -6,8 +6,8 @@ import (
 )
 
 const (
-	ExpectedSizePartialSignatureMessage  = 144
-	ExpectedSizePartialSignatureMessages = 164
+	expectedSizePartialSignatureMessage  = 144
+	expectedSizePartialSignatureMessages = 164
 )
 
 func expectedPartialSignatureMessage() *types.PartialSignatureMessage {
@@ -41,7 +41,7 @@ func ExpectedPartialSignatureMessage() *StructureSizeTest {
 		"expected PartialSignatureMessage",
 		testdoc.StructureSizeTestExpectedPartialSignatureMessageDoc,
 		expectedPartialSignatureMessage(),
-		ExpectedSizePartialSignatureMessage,
+		expectedSizePartialSignatureMessage,
 		false,
 	)
 }
@@ -51,7 +51,7 @@ func ExpectedPartialSignatureMessages() *StructureSizeTest {
 		"expected PartialSignatureMessages",
 		testdoc.StructureSizeTestExpectedPartialSignatureMessagesDoc,
 		expectedPartialSignatureMessages(1),
-		ExpectedSizePartialSignatureMessages,
+		expectedSizePartialSignatureMessages,
 		false,
 	)
 }

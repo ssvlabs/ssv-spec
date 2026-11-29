@@ -91,7 +91,6 @@ func TestCommitteeStartDutyIgnoresMalformedForeignValidatorDuty(t *testing.T) {
 			ownedIndex: validShare(ownedIndex),
 		},
 		func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
-		func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
 	)
 
 	var pubKey phase0.BLSPubKey
@@ -126,38 +125,6 @@ func TestCommitteeStartDutyIgnoresMalformedForeignValidatorDuty(t *testing.T) {
 	require.Equal(t, committee.CommitteeMember.GetQuorum(), runner.startQuorum)
 }
 
-func TestCommitteeStartDutyRejectsInvalidOwnedAggregatorDuty(t *testing.T) {
-	ownedIndex := phase0.ValidatorIndex(1)
-	runner := &testRunner{}
-
-	committee := NewCommittee(
-		validCommitteeMember(),
-		map[phase0.ValidatorIndex]*types.Share{
-			ownedIndex: validShare(ownedIndex),
-		},
-		func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
-		func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
-	)
-
-	var pubKey phase0.BLSPubKey
-	pubKey[0] = 1
-
-	err := committee.StartDuty(&types.AggregatorCommitteeDuty{
-		Slot: 10,
-		ValidatorDuties: []*types.ValidatorDuty{
-			{
-				Type:                    types.BNRoleAttester,
-				PubKey:                  pubKey,
-				Slot:                    10,
-				ValidatorIndex:          ownedIndex,
-				CommitteeLength:         4,
-				ValidatorCommitteeIndex: 0,
-			},
-		},
-	})
-	require.EqualError(t, err, "invalid aggregator committee duty: invalid beacon role in validator duty")
-}
-
 func TestCommitteeStartDutyRejectsNilCommitteeDuty(t *testing.T) {
 	runner := &testRunner{}
 
@@ -166,7 +133,6 @@ func TestCommitteeStartDutyRejectsNilCommitteeDuty(t *testing.T) {
 		map[phase0.ValidatorIndex]*types.Share{
 			1: validShare(1),
 		},
-		func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
 		func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
 	)
 

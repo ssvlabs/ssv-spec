@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	MaxSizeDataSSZ = 8388608
+	maxSizeDataSSZ = 8388608
 )
 
 func maxValidatorDuty() types.ValidatorDuty {
@@ -28,13 +28,13 @@ func maxValidatorDuty() types.ValidatorDuty {
 }
 
 func maxDataSSZ() []byte {
-	dataSSZ := [MaxSizeDataSSZ]byte{1}
+	dataSSZ := [maxSizeDataSSZ]byte{1}
 	return dataSSZ[:]
 }
 
-func maxConsensusData() *types.ProposerConsensusData {
+func maxConsensusData() *types.ValidatorConsensusData {
 
-	return &types.ProposerConsensusData{
+	return &types.ValidatorConsensusData{
 		Duty:    maxValidatorDuty(),
 		Version: spec.DataVersionAltair,
 		DataSSZ: maxDataSSZ(),
@@ -43,10 +43,10 @@ func maxConsensusData() *types.ProposerConsensusData {
 
 func MaxConsensusData() *StructureSizeTest {
 	return NewStructureSizeTest(
-		"max ProposerConsensusData",
+		"max ValidatorConsensusData",
 		testdoc.StructureSizeTestMaxConsensusDataDoc,
 		maxConsensusData(),
-		MaxSizeFullConsensusData,
+		maxSizeFullConsensusData,
 		true,
 	)
 }
