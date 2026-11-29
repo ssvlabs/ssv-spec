@@ -3,7 +3,6 @@ package types
 import (
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	"github.com/pkg/errors"
-	"math"
 )
 
 // NetworkID are intended to separate different SSV networks. A network can have many forks in it.
@@ -23,7 +22,7 @@ type DomainType [4]byte
 // IsKnown returns true if the domain matches one of the explicitly defined SSV domains in this spec.
 func (d DomainType) IsKnown() bool {
 	switch d {
-	case GenesisMainnet, AlanMainnet, BooleMainnet,
+	case GenesisMainnet, AlanMainnet,
 		PrimusTestnet,
 		ShifuTestnet, ShifuV2Testnet,
 		JatoTestnet, JatoV2Testnet, JatoAlanTestnet:
@@ -43,7 +42,6 @@ func (d DomainType) IsKnown() bool {
 var (
 	GenesisMainnet = DomainType{0x0, 0x0, MainnetNetworkID.Byte(), 0x0}
 	AlanMainnet    = DomainType{0x0, 0x0, MainnetNetworkID.Byte(), 0x1}
-	BooleMainnet   = DomainType{0x0, 0x0, MainnetNetworkID.Byte(), 0x2}
 
 	PrimusTestnet   = DomainType{0x0, 0x0, PrimusNetworkID.Byte(), 0x0}
 	ShifuTestnet    = DomainType{0x0, 0x0, ShifuNetworkID.Byte(), 0x0}
@@ -112,13 +110,9 @@ func mainnetForks() []*ForkData {
 			Domain: GenesisMainnet,
 		},
 		{
-			Epoch:  327_375,
-			Domain: AlanMainnet,
-		},
-		{
 			// TODO: Update this when the mainnet fork is known
-			Epoch:  math.MaxUint64,
-			Domain: BooleMainnet,
+			Epoch:  0,
+			Domain: AlanMainnet,
 		},
 	}
 }
