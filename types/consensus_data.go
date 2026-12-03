@@ -196,17 +196,23 @@ func (cd *ProposerConsensusData) UnmarshalJSON(data []byte) error {
 //   - none of the block's lists is over its Gloas limit. They are progressive lists, which decoding does not
 //     bound, and the beacon chain rejects a block over any of them (gloas.BeaconBlock.ValidateListLimits)
 func (cd *ProposerConsensusData) Validate() error {
+	_, err := cd.ValidatedBlockData()
+	return err
+}
+
+// ValidatedBlockData returns the proposal if it passes the Validate rules, for a caller that checks it further.
+func (cd *ProposerConsensusData) ValidatedBlockData() (*gloas.GloasProposalData, error) {
 	if cd.Duty.Type != BNRoleProposer {
-		return NewError(UnknownDutyRoleDataErrorCode, "unknown duty role")
+		return nil, NewError(UnknownDutyRoleDataErrorCode, "unknown duty role")
 	}
 	proposal, err := cd.GetBlockData()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := proposal.Block.ValidateListLimits(); err != nil {
-		return WrapError(ProposerBlockListLimitErrorCode, err)
+		return nil, WrapError(ProposerBlockListLimitErrorCode, err)
 	}
-	return nil
+	return proposal, nil
 }
 
 // GetBlockData decodes the proposal: the Gloas block and the §6 payload_root carried with it (SIP #94 §4).

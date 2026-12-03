@@ -126,8 +126,9 @@ func ProposerValueCheckF(
 			}
 		}
 
-		// Validate pins the leader-stamped Version to Gloas (SIP #94 §4) and decodes the proposal.
-		if err := cd.Validate(); err != nil {
+		// The Validate rules pin the leader-stamped Version to Gloas (SIP #94 §4) and decode the proposal.
+		proposalData, err := cd.ValidatedBlockData()
+		if err != nil {
 			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err.Error()))
 		}
 
@@ -135,10 +136,6 @@ func ProposerValueCheckF(
 			return errors.Wrap(err, "duty invalid")
 		}
 
-		proposalData, err := cd.GetBlockData()
-		if err != nil {
-			return errors.Wrap(err, "could not get block data")
-		}
 		block := proposalData.Block
 		// The block must be for the duty's slot (SIP #94 §4).
 		if block.Slot != cd.Duty.Slot {
