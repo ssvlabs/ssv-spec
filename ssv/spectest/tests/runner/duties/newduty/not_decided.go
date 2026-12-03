@@ -91,7 +91,7 @@ func NotDecided() tests.SpecTest {
 			Duty:      testingutils.TestingProposerDutyNextEpochV(version),
 			Threshold: ks.Threshold,
 			OutputMessages: []*types.PartialSignatureMessages{
-				testingutils.PreConsensusRandaoNextEpochMsgV(ks.Shares[1], 1, version), // broadcasts when starting a new duty
+				testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingDutySlotNextEpochV(version)), // broadcasts when starting a new duty
 			},
 		}
 	}

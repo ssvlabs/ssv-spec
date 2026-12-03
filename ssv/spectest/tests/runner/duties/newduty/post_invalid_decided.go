@@ -78,7 +78,7 @@ func PostInvalidDecided() tests.SpecTest {
 				Threshold:               ks.Threshold,
 				PostDutyRunnerStateRoot: "c002484c2c25f5d97f625b5923484a062bdadb4eb21be9715dd9ae454883d890",
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusRandaoNextEpochMsgV(ks.Shares[1], 1, gloas.DataVersionGloas),
+					testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingDutySlotNextEpochV(gloas.DataVersionGloas)),
 					// broadcasts when starting a new duty
 				},
 			},

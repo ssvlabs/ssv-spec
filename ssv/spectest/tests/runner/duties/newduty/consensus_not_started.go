@@ -46,7 +46,7 @@ func ConsensusNotStarted() tests.SpecTest {
 				Duty:      testingutils.TestingProposerDutyNextEpochV(gloas.DataVersionGloas),
 				Threshold: ks.Threshold,
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusRandaoNextEpochMsgV(ks.Shares[1], 1, gloas.DataVersionGloas),
+					testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingDutySlotNextEpochV(gloas.DataVersionGloas)),
 					// broadcasts when starting a new duty
 				},
 			},
