@@ -301,7 +301,7 @@ func (r *ProposerRunner) publishDecidedEnvelope(proposal *gloas.GloasProposalDat
 // decidedProposal is what the post-consensus round derives from a decided value: the proposal it carries, and
 // the signing roots the round collects shares for.
 type decidedProposal struct {
-	// value and slot are the decided value and the duty slot the rest was derived for.
+	// value (a copy) and slot are the decided value and the duty slot the rest was derived for.
 	value []byte
 	slot  phase0.Slot
 
@@ -335,7 +335,7 @@ func (r *ProposerRunner) decidedPostConsensus() (*decidedProposal, error) {
 		return nil, err
 	}
 
-	decided := &decidedProposal{value: state.DecidedValue, slot: slot, proposal: proposal}
+	decided := &decidedProposal{value: bytes.Clone(state.DecidedValue), slot: slot, proposal: proposal}
 	epoch := r.BaseRunner.BeaconNetwork.EstimatedEpochAtSlot(slot)
 	for _, expectedRoot := range expectedRoots {
 		domain, err := r.GetBeaconNode().DomainData(epoch, expectedRoot.Domain)

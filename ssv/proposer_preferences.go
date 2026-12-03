@@ -185,7 +185,9 @@ func (r *ProposerPreferencesRunner) validatePartialsPacket(signedMsg *types.Part
 		return types.NewError(types.ProposerPreferencesUnexpectedPartialSigTypeErrorCode,
 			"unexpected pre-consensus partial signature type for proposer-preferences runner")
 	}
-	// Passing the message's own slot skips the slot check: the packet is routed by that slot.
+	// validatePartialSigMsgForSlot is given the message's own slot, which skips its slot check: the packet is
+	// routed by that slot. Its signer check is defensive: Validator.ProcessMessage has already verified the
+	// signer against the committee.
 	if err := r.BaseRunner.validatePartialSigMsgForSlot(signedMsg, signedMsg.Slot); err != nil {
 		return err
 	}

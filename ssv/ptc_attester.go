@@ -138,7 +138,9 @@ func (r *PTCAttesterRunner) awaitsDuty(slot phase0.Slot) bool {
 // committee signer and for this runner's validator, and carries the single partial of a PTC duty (SIP #94 §7).
 // The running duty applies them too, and checks the root against its observation.
 func (r *PTCAttesterRunner) validatePartialsPacket(signedMsg *types.PartialSignatureMessages) error {
-	// Passing the message's own slot skips the slot check: no duty has started to compare it with.
+	// validatePartialSigMsgForSlot is given the message's own slot, which skips its slot check: no duty has
+	// started to compare it with. Its signer check is defensive: Validator.ProcessMessage has already verified
+	// the signer against the committee.
 	if err := r.BaseRunner.validatePartialSigMsgForSlot(signedMsg, signedMsg.Slot); err != nil {
 		return err
 	}
