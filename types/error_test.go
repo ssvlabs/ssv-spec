@@ -9,7 +9,8 @@ import (
 // TestErrorCodes pins every error code to its number. The codes are assigned by iota and written as numbers into
 // the generated spec-test vectors (ExpectedErrorCode), which other implementations run, so a code may only ever
 // be appended: inserting, removing or reordering one renumbers every code after it and silently changes what
-// those vectors expect. Such a change fails here instead. A newly appended code gets a row at the end.
+// those vectors expect. Such a change fails here instead. A newly appended code gets a row at the end, which the
+// errorCodesEnd check below asks for.
 func TestErrorCodes(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -133,4 +134,5 @@ func TestErrorCodes(t *testing.T) {
 	} {
 		require.Equal(t, tc.want, tc.got, tc.name)
 	}
+	require.Equal(t, 117, errorCodesEnd, "a code was added or removed: pin it in the table above")
 }
