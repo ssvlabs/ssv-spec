@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/attestantio/go-eth2-client/spec/phase0"
+	"github.com/ssvlabs/ssv-spec/ssv"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/types"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
@@ -15,7 +16,9 @@ type RunnerConstructionSpecTest struct {
 	Type          string
 	Documentation string
 	Shares        map[phase0.ValidatorIndex]*types.Share
-	RoleError     map[types.RunnerRole]string
+	// BuilderEntries are the builder entries the proposer-preferences runner is configured with (SIP #94 §5).
+	BuilderEntries []ssv.BuilderEntry `json:"BuilderEntries,omitempty"`
+	RoleError      map[types.RunnerRole]string
 }
 
 func (test *RunnerConstructionSpecTest) TestName() string {
@@ -30,7 +33,7 @@ func (test *RunnerConstructionSpecTest) Run(t *testing.T) {
 
 	for role, expectedError := range test.RoleError {
 		// Construct runner and get construction error
-		_, err := testingutils.ConstructBaseRunnerWithShareMap(role, test.Shares)
+		_, err := testingutils.ConstructBaseRunnerWithShareMapAndBuilderEntries(role, test.Shares, test.BuilderEntries)
 
 		// Check error
 		if len(expectedError) > 0 {

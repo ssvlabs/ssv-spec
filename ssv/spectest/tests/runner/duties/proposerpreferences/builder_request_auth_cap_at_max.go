@@ -10,22 +10,19 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// BuilderRequestAuthCapAtMax tests SSV's per-validator cap on configured builder entries (SIP #94 §5):
-// with more than MaxBuilderEntries distinct entries, the round freezes and broadcasts partials for only
-// the first MaxBuilderEntries. The assertion is the broadcast itself — no peer partials are fed, so no
-// root reaches quorum — which pins the frozen set at exactly the cap.
+// BuilderRequestAuthCapAtMax tests a configuration at SSV's cap on builder entries (SIP #94 §5): with
+// MaxBuilderEntries distinct entries, the round freezes every one and broadcasts their partials in a single
+// container, the largest it sends. The assertion is the broadcast itself: no peer partials are fed, so no root
+// reaches quorum. More entries than the cap do not build a runner (runnerconstruction.BuilderEntriesOverCap).
 func BuilderRequestAuthCapAtMax() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 
-	// More distinct entries than the cap; the round keeps the first MaxBuilderEntries in order.
-	entries := make([]ssv.BuilderEntry, 0, ssv.MaxBuilderEntries+2)
+	entries := make([]ssv.BuilderEntry, 0, ssv.MaxBuilderEntries)
 	frozenData := make([][]byte, 0, ssv.MaxBuilderEntries)
-	for i := 0; i < ssv.MaxBuilderEntries+2; i++ {
+	for i := 0; i < ssv.MaxBuilderEntries; i++ {
 		data := []byte(fmt.Sprintf("cap-builder-auth-data-%02d", i))
 		entries = append(entries, ssv.BuilderEntry{Data: data})
-		if i < ssv.MaxBuilderEntries {
-			frozenData = append(frozenData, data)
-		}
+		frozenData = append(frozenData, data)
 	}
 
 	runner := testingutils.ProposerPreferencesRunner(ks)

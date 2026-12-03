@@ -272,4 +272,6 @@ var AllTests = []tests.TestF{
 	runnerconstruction.OneShare,
 	runnerconstruction.NoShares,
 	runnerconstruction.ManyShares,
+	runnerconstruction.BuilderEntriesAtCap,
+	runnerconstruction.BuilderEntriesOverCap,
 }

@@ -136,6 +136,16 @@ var ConstructBaseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[p
 }
 
 var ConstructBaseRunnerWithShareMapAndBeaconNode = func(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share, beacon ssv.BeaconNode) (ssv.Runner, error) {
+	return constructBaseRunner(role, shareMap, beacon, nil)
+}
+
+// ConstructBaseRunnerWithShareMapAndBuilderEntries is ConstructBaseRunnerWithShareMap with the §5 builder entries
+// the proposer-preferences runner is configured with; the other roles ignore them.
+var ConstructBaseRunnerWithShareMapAndBuilderEntries = func(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share, builderEntries []ssv.BuilderEntry) (ssv.Runner, error) {
+	return constructBaseRunner(role, shareMap, NewTestingBeaconNode(), builderEntries)
+}
+
+func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share, beacon ssv.BeaconNode, builderEntries []ssv.BuilderEntry) (ssv.Runner, error) {
 
 	var identifier types.MessageID
 	var net *TestingNetwork
@@ -262,7 +272,7 @@ var ConstructBaseRunnerWithShareMapAndBeaconNode = func(role types.RunnerRole, s
 			km,
 			opSigner,
 			types.DefaultGasLimit,
-			nil, // builder entries: none by default; the §5 auth-round tests set the exported BuilderEntries field
+			builderEntries, // nil by default; the §5 auth-round tests set the exported BuilderEntries field
 		)
 	case types.RoleAggregatorCommittee:
 		runner, err = ssv.NewAggregatorCommitteeRunner(

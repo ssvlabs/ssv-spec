@@ -100,6 +100,8 @@ const ConsensusFutureDecidedDoc = "Tests consensus decided message processing wi
 const RunnerConstructionManySharesDoc = "Test that only committee runner can be constructed with multiple shares"
 const RunnerConstructionNoSharesDoc = "Test that all runners cannot be constructed without shares"
 const RunnerConstructionOneShareDoc = "Test that all runners can be constructed with one share"
+const RunnerConstructionBuilderEntriesAtCapDoc = "Test that the proposer-preferences runner can be constructed with 8 builder entries, the SIP #94 §5 cap"
+const RunnerConstructionBuilderEntriesOverCapDoc = "Test that the proposer-preferences runner cannot be constructed with 9 builder entries: the SIP #94 §5 cap counts configured entries, including two that share auth data"
 
 // Documentation for runner/duties/newduty tests
 const NewDutyPostWrongDecidedDoc = "Tests new duty start after a wrong decided value, expecting error"
@@ -247,7 +249,7 @@ const ProposerPreferencesBuilderRequestAuthDataDoc = "Tests which bytes a builde
 const ProposerPreferencesRoundFailuresDoc = "Tests that the proposer-preferences duty's two rounds do not gate each other when one fails at the start (SIP #94 §5): a failed request-auth broadcast, a failed preference broadcast, and a preference round that freezes nothing each leave the other round signed, broadcast and collecting, and the failure is returned"
 const ProposerPreferencesUnexpectedPartialSigTypeDoc = "Tests that the proposer-preferences runner rejects a pre-consensus partial signature type other than its own two (SIP #94 §5)"
 const ProposerPreferencesBuilderRequestAuthSharedDataDedupDoc = "Tests SIP #94 §5 dedup: three entries with two sharing auth data freeze two auths, not three, so the round broadcasts a two-partial container"
-const ProposerPreferencesBuilderRequestAuthCapAtMaxDoc = "Tests SIP #94 §5 MaxBuilderEntries cap: given more distinct entries than the cap, only the first MaxBuilderEntries are frozen and broadcast"
+const ProposerPreferencesBuilderRequestAuthCapAtMaxDoc = "Tests a configuration at the SIP #94 §5 cap on builder entries: all MaxBuilderEntries distinct entries are frozen and broadcast in one container"
 const ProposerPreferencesBuilderRequestAuthWrongRootDoc = "Tests SIP #94 §5/§7 per-builder isolation on the receive side: a peer whose multi-entry container carries one divergent (non-frozen) auth entry has that entry ignored, not the whole packet rejected, so the entries matching a frozen root still collect and reach quorum"
 
 const ProposerPreferencesBuilderRequestAuthReemissionCarryOverDoc = "Tests SIP #94 §5 auth-share carry-over across a same-slot re-emission: auth roots carry no dependent_root, so already-collected shares carry over instead of restarting from zero (the pair to ReemissionReplacesSlot's preference reset) — two pre-re-emission shares plus one after complete the quorum and submit"

@@ -77,6 +77,10 @@ func NewProposerPreferencesRunner(
 	if err := validateShareMap(share); err != nil {
 		return nil, err
 	}
+	// The cap counts configured entries, those sharing auth data included (SIP #94 §5).
+	if len(builderEntries) > MaxBuilderEntries {
+		return nil, fmt.Errorf("too many builder entries")
+	}
 
 	return &ProposerPreferencesRunner{
 		BaseRunner: &BaseRunner{
@@ -514,12 +518,13 @@ func (r *ProposerPreferencesSlotRunner) executePreferenceRound(duty *types.Valid
 }
 
 // executeRequestAuthRound freezes one BuilderRequestAuth per distinct entry data, signs each under
-// DomainBuilderRequestAuth (chain-independent), and broadcasts them in one RequestAuthPartialSig container of
-// up to MaxBuilderEntries entries (SIP #94 §5/§7; receivers match per entry). An entry with nothing to sign
-// (see BuilderEntry.AuthData), or that fails to sign (e.g. oversized Data), is skipped rather than failing the
-// round. An auth is frozen only once its share is in the outgoing container, so peer shares are never expected
-// for an entry this operator dropped. With no entry signed, nothing is broadcast. A broadcast failure is
-// returned and leaves the preference round as it is (executeDuty reports that round's error first).
+// DomainBuilderRequestAuth (chain-independent), and broadcasts them in one RequestAuthPartialSig container
+// (SIP #94 §5/§7; receivers match per entry). The runner is built with at most MaxBuilderEntries entries, which
+// keeps the container within the §7 limit. An entry with nothing to sign (see BuilderEntry.AuthData), or that
+// fails to sign (e.g. oversized Data), is skipped rather than failing the round. An auth is frozen only once
+// its share is in the outgoing container, so peer shares are never expected for an entry this operator
+// dropped. With no entry signed, nothing is broadcast. A broadcast failure is returned and leaves the
+// preference round as it is (executeDuty reports that round's error first).
 func (r *ProposerPreferencesSlotRunner) executeRequestAuthRound(duty *types.ValidatorDuty, proposalSlot phase0.Slot) error {
 	r.BuilderRequestAuths = nil
 	authMsgs := &types.PartialSignatureMessages{
@@ -529,9 +534,6 @@ func (r *ProposerPreferencesSlotRunner) executeRequestAuthRound(duty *types.Vali
 	}
 	seen := make(map[string]bool)
 	for _, entry := range r.builderEntries {
-		if len(r.BuilderRequestAuths) >= MaxBuilderEntries {
-			break
-		}
 		data := entry.AuthData()
 		if len(data) == 0 || seen[string(data)] {
 			continue

@@ -16,8 +16,9 @@ type BuilderEntry struct {
 	URL  string
 }
 
-// MaxBuilderEntries is SSV's per-validator cap on configured builder entries (SIP #94 §5) — a sub-cap of
-// the beacon-API's MAX_BUILDER_ENTRIES (64) that bounds the §7 message-validation budget.
+// MaxBuilderEntries is SSV's per-validator cap on configured builder entries, those sharing auth data included
+// (SIP #94 §5): NewProposerPreferencesRunner rejects more. It is a sub-cap of the beacon-API's
+// MAX_BUILDER_ENTRIES (64), and keeps an auth packet within the §7 limit of 8 entries.
 const MaxBuilderEntries = 8
 
 // AuthData returns the bytes signed for this entry (SIP #94 §5, builder-specs #168), or nil when there are
