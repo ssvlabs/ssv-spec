@@ -129,7 +129,7 @@ func (km *TestingKeyManager) SetFailEnvelopeSigning(v bool) {
 	km.failEnvelopeSigning = v
 }
 
-// AddSlashableDataRoot adds a slashable slot for the validator to the key manager
+// AddSlashableSlot adds a slashable slot for the validator to the key manager
 func (km *TestingKeyManager) AddSlashableSlot(pk types.ShareValidatorPK, slot phase0.Slot) {
 	entry := hex.EncodeToString(pk)
 	if km.slashableSlots[entry] == nil {

@@ -437,9 +437,9 @@ func (r *ProposerRunner) expectedPostConsensusSigningRoots() ([]PostConsensusSig
 	return expectedRoots, nil
 }
 
-// PostConsensusRoot is an object the proposer's post-consensus round signs, the domain to sign it under, and
+// postConsensusRoot is an object the proposer's post-consensus round signs, the domain to sign it under, and
 // whether the round can do without it (see postConsensusRoots).
-type PostConsensusRoot struct {
+type postConsensusRoot struct {
 	Root     types.HashRoot
 	Domain   phase0.DomainType
 	Optional bool
@@ -448,14 +448,14 @@ type PostConsensusRoot struct {
 // postConsensusRoots returns the roots the post-consensus round signs for a proposal: the block root under
 // DomainProposer and, on self-build, the optional §6 envelope root under DomainBeaconBuilder
 // (SIP #94 §4/§6).
-func postConsensusRoots(proposal *gloas.GloasProposalData) ([]PostConsensusRoot, error) {
-	roots := []PostConsensusRoot{{Root: proposal.Block, Domain: types.DomainProposer}}
+func postConsensusRoots(proposal *gloas.GloasProposalData) ([]postConsensusRoot, error) {
+	roots := []postConsensusRoot{{Root: proposal.Block, Domain: types.DomainProposer}}
 	if proposal.Block.Body.SignedExecutionPayloadBid.Message.BuilderIndex == gloas.BuilderIndexSelfBuild {
 		envelope, err := deriveBlindedEnvelope(proposal)
 		if err != nil {
 			return nil, errors.Wrap(err, "could not derive blinded envelope")
 		}
-		roots = append(roots, PostConsensusRoot{Root: envelope, Domain: types.DomainBeaconBuilder, Optional: true})
+		roots = append(roots, postConsensusRoot{Root: envelope, Domain: types.DomainBeaconBuilder, Optional: true})
 	}
 	return roots, nil
 }

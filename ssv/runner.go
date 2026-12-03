@@ -87,7 +87,7 @@ func (b *BaseRunner) SetHighestDecidedSlot(slot phase0.Slot) {
 	b.highestDecidedSlot = slot
 }
 
-// setupForNewDuty is sets the runner for a new duty
+// baseSetupForNewDuty sets the runner for a new duty
 func (b *BaseRunner) baseSetupForNewDuty(duty types.Duty, quorum uint64) {
 	b.State = NewRunnerState(quorum, duty)
 }
@@ -103,7 +103,7 @@ func (b *BaseRunner) baseStartNewDuty(runner Runner, duty types.Duty, quorum uin
 	return runner.executeDuty(duty)
 }
 
-// baseStartNewBeaconDuty is a base func that all runner implementation can call to start a non-beacon duty
+// baseStartNewNonBeaconDuty is a base func that all runner implementation can call to start a non-beacon duty
 func (b *BaseRunner) baseStartNewNonBeaconDuty(runner Runner, duty *types.ValidatorDuty, quorum uint64) error {
 	if err := b.ShouldProcessNonBeaconDuty(duty); err != nil {
 		return errors.Wrap(err, "can't start non-beacon duty")
