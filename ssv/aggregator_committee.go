@@ -6,13 +6,13 @@ import (
 
 	"github.com/attestantio/go-eth2-client/spec"
 	"github.com/attestantio/go-eth2-client/spec/altair"
-	"github.com/attestantio/go-eth2-client/spec/electra"
+	eth2gloas "github.com/attestantio/go-eth2-client/spec/gloas"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
 	"github.com/pkg/errors"
 
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 // AggregatorCommitteeRunner runs aggregate and sync committee contribution duties
@@ -120,10 +120,8 @@ func (r *AggregatorCommitteeRunner) ProcessPreConsensus(signedMsg *types.Partial
 		return errors.Wrap(err, "could not get expected pre-consensus roots")
 	}
 
-	duty := r.BaseRunner.State.StartingDuty.(*types.AggregatorCommitteeDuty)
-	epoch := r.beacon.GetBeaconNetwork().EstimatedEpochAtSlot(duty.Slot)
 	consensusData := &types.AggregatorCommitteeConsensusData{
-		Version: r.beacon.DataVersion(epoch),
+		Version: gloas.DataVersionGloas,
 	}
 	hasAnyAggregatorForNewQuorum := false
 
@@ -605,12 +603,12 @@ func (r *AggregatorCommitteeRunner) executeDuty(duty types.Duty) error {
 }
 
 // expectedPreConsensusRootsAndDomain returns expected pre-consensus roots
-func (r *AggregatorCommitteeRunner) expectedPreConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error) {
+func (r *AggregatorCommitteeRunner) expectedPreConsensusRootsAndDomain() ([]types.HashRoot, phase0.DomainType, error) {
 	panic("not in use")
 }
 
-// expectedPostConsensusRootsAndDomain returns expected post-consensus roots
-func (r *AggregatorCommitteeRunner) expectedPostConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error) {
+// expectedPostConsensusSigningRoots returns expected post-consensus roots
+func (r *AggregatorCommitteeRunner) expectedPostConsensusSigningRoots() ([]PostConsensusSigningRoot, error) {
 	panic("not in use")
 }
 
@@ -1063,63 +1061,24 @@ func findValidatorsForPostConsensusRoot(
 	return types.BNRoleUnknown, nil, false
 }
 
-// constructSignedAggregateAndProof constructs a signed aggregate and proof from versioned data
+// constructSignedAggregateAndProof constructs a signed aggregate and proof from versioned data.
 func (r *AggregatorCommitteeRunner) constructSignedAggregateAndProof(
 	aggregateAndProof *spec.VersionedAggregateAndProof,
 	signature phase0.BLSSignature,
 ) (*spec.VersionedSignedAggregateAndProof, error) {
-	ret := &spec.VersionedSignedAggregateAndProof{
+	if aggregateAndProof.Version != gloas.DataVersionGloas {
+		return nil, errors.Errorf("unknown version %s", aggregateAndProof.Version.String())
+	}
+	if aggregateAndProof.Gloas == nil {
+		return nil, errors.New("nil Gloas aggregate and proof")
+	}
+	return &spec.VersionedSignedAggregateAndProof{
 		Version: aggregateAndProof.Version,
-	}
-
-	switch ret.Version {
-	case spec.DataVersionPhase0:
-		ret.Phase0 = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Phase0,
+		Gloas: &eth2gloas.SignedAggregateAndProof{
+			Message:   aggregateAndProof.Gloas,
 			Signature: signature,
-		}
-	case spec.DataVersionAltair:
-		ret.Altair = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Altair,
-			Signature: signature,
-		}
-	case spec.DataVersionBellatrix:
-		ret.Bellatrix = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Bellatrix,
-			Signature: signature,
-		}
-	case spec.DataVersionCapella:
-		ret.Capella = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Capella,
-			Signature: signature,
-		}
-	case spec.DataVersionDeneb:
-		ret.Deneb = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Deneb,
-			Signature: signature,
-		}
-	case spec.DataVersionElectra:
-		if aggregateAndProof.Electra == nil {
-			return nil, errors.New("nil Electra aggregate and proof")
-		}
-		ret.Electra = &electra.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Electra,
-			Signature: signature,
-		}
-	case spec.DataVersionFulu:
-		if aggregateAndProof.Fulu == nil {
-			return nil, errors.New("nil Fulu aggregate and proof")
-		}
-		ret.Fulu = &electra.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Fulu,
-			Signature: signature,
-		}
-
-	default:
-		return nil, errors.Errorf("unknown version %s", ret.Version.String())
-	}
-
-	return ret, nil
+		},
+	}, nil
 }
 
 func (r *AggregatorCommitteeRunner) RecordSubmission(role types.BeaconRole, validatorIndex phase0.ValidatorIndex, root [32]byte) {

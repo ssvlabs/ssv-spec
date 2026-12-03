@@ -1,19 +1,22 @@
 package maxmsgsize
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
+	"github.com/OffchainLabs/go-bitfield"
 	"github.com/attestantio/go-eth2-client/spec/altair"
-	"github.com/attestantio/go-eth2-client/spec/electra"
+	eth2gloas "github.com/attestantio/go-eth2-client/spec/gloas"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	"github.com/prysmaticlabs/go-bitfield"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
 )
 
 const (
 	MaxSizeAggregatorCommitteeConsensusData = 8970524
-	MaxSizePhase0Attestation                = 2276
-	MaxSizeElectraAttestation               = 131308
+	// MaxSizeAggregatedAttestation is the bound on one AggregatedAttestations element (consensus_data.go's
+	// ssz-max:"64,131308"), and the largest encoded aggregate the decoder accepts. It is a root-affecting limit,
+	// kept well above the largest attestation the beacon chain produces, which is 16621 bytes
+	// (MaxGloasAttestation). Do not "correct" it down.
+	MaxSizeAggregatedAttestation = 131308
 )
 
 func maxAggregatorCommitteeConsensusData() *types.AggregatorCommitteeConsensusData {
@@ -36,7 +39,7 @@ func maxAggregatorCommitteeConsensusData() *types.AggregatorCommitteeConsensusDa
 	}
 	aggAtt := make([][]byte, 0)
 	for i := 0; i < maxCommIdxs; i++ {
-		att := [MaxSizeElectraAttestation]byte{1}
+		att := [MaxSizeAggregatedAttestation]byte{1}
 		aggAtt = append(aggAtt, att[:])
 	}
 
@@ -65,7 +68,7 @@ func maxAggregatorCommitteeConsensusData() *types.AggregatorCommitteeConsensusDa
 	}
 
 	return &types.AggregatorCommitteeConsensusData{
-		Version: spec.DataVersionPhase0,
+		Version: gloas.DataVersionGloas,
 
 		Aggregators:                 aggs,
 		AggregatorsCommitteeIndexes: aggCommIdxs,
@@ -76,59 +79,28 @@ func maxAggregatorCommitteeConsensusData() *types.AggregatorCommitteeConsensusDa
 	}
 }
 
-// Wrapper types to allow defining Encode/Decode methods on external types
-type Phase0AttestationWrapper struct {
-	*phase0.Attestation
+// GloasAttestationWrapper wraps go-eth2-client's Gloas attestation, the container the spec decodes an aggregate
+// as (SIP #94 §2), to give it Encode/Decode methods.
+type GloasAttestationWrapper struct {
+	*eth2gloas.Attestation
 }
 
-func (w *Phase0AttestationWrapper) Encode() ([]byte, error) {
+func (w *GloasAttestationWrapper) Encode() ([]byte, error) {
 	return w.MarshalSSZ()
 }
 
-func (w *Phase0AttestationWrapper) Decode(data []byte) error {
+func (w *GloasAttestationWrapper) Decode(data []byte) error {
 	return w.UnmarshalSSZ(data)
 }
 
-type ElectraAttestationWrapper struct {
-	*electra.Attestation
-}
+// maxBeaconChainAggregationBits is the most aggregation bits an attestation has on the beacon chain:
+// MAX_VALIDATORS_PER_COMMITTEE * MAX_COMMITTEES_PER_SLOT.
+const maxBeaconChainAggregationBits = 131072
 
-func (w *ElectraAttestationWrapper) Encode() ([]byte, error) {
-	return w.MarshalSSZ()
-}
-
-func (w *ElectraAttestationWrapper) Decode(data []byte) error {
-	return w.UnmarshalSSZ(data)
-}
-
-func maxPhase0Attestation() *Phase0AttestationWrapper {
-	aggbits := [2048]byte{1}
-	return &Phase0AttestationWrapper{
-		Attestation: &phase0.Attestation{
-			AggregationBits: bitfield.Bitlist(aggbits[:]),
-			Data: &phase0.AttestationData{
-				Slot:            1,
-				Index:           0,
-				BeaconBlockRoot: [32]byte{1},
-				Source: &phase0.Checkpoint{
-					Epoch: 1,
-					Root:  [32]byte{1},
-				},
-				Target: &phase0.Checkpoint{
-					Epoch: 1,
-					Root:  [32]byte{1},
-				},
-			},
-			Signature: phase0.BLSSignature([96]byte{1}),
-		},
-	}
-}
-
-func maxElectraAttestation() *ElectraAttestationWrapper {
-	aggbits := [131072]byte{1}
-	return &ElectraAttestationWrapper{
-		Attestation: &electra.Attestation{
-			AggregationBits: bitfield.Bitlist(aggbits[:]),
+func maxGloasAttestation() *GloasAttestationWrapper {
+	return &GloasAttestationWrapper{
+		Attestation: &eth2gloas.Attestation{
+			AggregationBits: bitfield.NewBitlist(maxBeaconChainAggregationBits),
 			Data: &phase0.AttestationData{
 				Slot:            1,
 				Index:           0,
@@ -158,22 +130,17 @@ func MaxAggregatorCommitteeConsensusData() *StructureSizeTest {
 	)
 }
 
-func MaxPhase0Attestation() *StructureSizeTest {
+// MaxGloasAttestation pins the encoded size of the largest attestation the beacon chain produces: one with
+// aggregation bits for every validator of every committee of a slot. It is the beacon-chain maximum, not a bound
+// of the container: the Gloas aggregation bits are a progressive bitlist, and the spec accepts an aggregate up
+// to MaxSizeAggregatedAttestation bytes.
+func MaxGloasAttestation() *StructureSizeTest {
 	return NewStructureSizeTest(
-		"max Phase0Attestation",
-		testdoc.StructureSizeTestMaxPhase0AttestationDoc,
-		maxPhase0Attestation(),
-		MaxSizePhase0Attestation,
-		true,
-	)
-}
-
-func MaxElectraAttestation() *StructureSizeTest {
-	return NewStructureSizeTest(
-		"max ElectraAttestation",
-		testdoc.StructureSizeTestMaxElectraAttestationDoc,
-		maxElectraAttestation(),
-		MaxSizeElectraAttestation,
-		true,
+		"max GloasAttestation",
+		testdoc.StructureSizeTestMaxGloasAttestationDoc,
+		maxGloasAttestation(),
+		16621,
+		// Not a tag maximum: the aggregation bits are a progressive bitlist, with no ssz-max tag to be at.
+		false,
 	)
 }
