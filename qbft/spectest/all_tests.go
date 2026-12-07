@@ -21,6 +21,8 @@ var AllTests = []tests.TestF{
 	timeout.Round2,
 	timeout.Round3,
 	timeout.Round5,
+	timeout.Round11,
+	timeout.Round12,
 	timeout.Round15,
 
 	decided.Valid,

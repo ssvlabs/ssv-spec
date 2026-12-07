@@ -260,4 +260,6 @@ const TimeoutRound1Doc = "Test UponRoundTimeout for round 1, checks state transi
 const TimeoutRound2Doc = "Test UponRoundTimeout for round 2, checks state transition and broadcasted round change message."
 const TimeoutRound3Doc = "Test UponRoundTimeout for round 3, checks state transition and broadcasted round change message."
 const TimeoutRound5Doc = "Test UponRoundTimeout for round 5, checks state transition and broadcasted round change message."
+const TimeoutRound11Doc = "Test UponRoundTimeout for round 11, the last round below CutoffRound (12): checks the transition to round 12 and the broadcasted round change message."
+const TimeoutRound12Doc = "Test UponRoundTimeout for round 12, which equals CutoffRound: checks that the instance stops processing timeouts, broadcasts nothing and arms no timer."
 const TimeoutRound15Doc = "Test UponRoundTimeout for round 15, checks that instance stops processing timeouts after a high round."
