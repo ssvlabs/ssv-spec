@@ -79,7 +79,7 @@ func NewProposerPreferencesRunner(
 	}
 	// The cap counts configured entries, those sharing auth data included (SIP #94 §5).
 	if len(builderEntries) > MaxBuilderEntries {
-		return nil, fmt.Errorf("too many builder entries")
+		return nil, types.NewError(types.ProposerPreferencesTooManyBuilderEntriesErrorCode, "too many builder entries")
 	}
 
 	return &ProposerPreferencesRunner{

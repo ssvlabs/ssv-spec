@@ -55,6 +55,8 @@ func BuilderEntriesOverCap() tests.SpecTest {
 		Documentation:  testdoc.RunnerConstructionBuilderEntriesOverCapDoc,
 		Shares:         oneShare(),
 		BuilderEntries: entries,
-		RoleError:      map[types.RunnerRole]string{types.RoleProposerPreferences: "too many builder entries"},
+		RoleErrorCode: map[types.RunnerRole]int{
+			types.RoleProposerPreferences: types.ProposerPreferencesTooManyBuilderEntriesErrorCode,
+		},
 	}
 }
