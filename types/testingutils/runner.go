@@ -119,6 +119,15 @@ var ProposerPreferencesRunnerWithBuilderEntries = func(keySet *TestKeySet) ssv.R
 	return runner
 }
 
+// ProposerPreferencesRunnerWithGasLimit builds a proposer-preferences runner with an operator-configured gas limit
+// (zero for none) and a network gas-limit schedule (SIP #94 §5).
+var ProposerPreferencesRunnerWithGasLimit = func(keySet *TestKeySet, gasLimit uint64, schedule []ssv.GasLimitScheduleEntry) ssv.Runner {
+	runner := baseRunner(types.RoleProposerPreferences, keySet)
+	runner.(*ssv.ProposerPreferencesRunner).GasLimit = gasLimit
+	runner.(*ssv.ProposerPreferencesRunner).GasLimitSchedule = schedule
+	return runner
+}
+
 var UnknownDutyTypeRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(UnknownDutyType, keySet)
 }
@@ -271,7 +280,7 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 			net,
 			km,
 			opSigner,
-			types.DefaultGasLimit,
+			0, nil, // gas limit and schedule: none by default; the target-gas-limit tests set the exported fields
 			builderEntries, // nil by default; the §5 auth-round tests set the exported BuilderEntries field
 		)
 	case types.RoleAggregatorCommittee:
@@ -423,7 +432,7 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 			net,
 			km,
 			opSigner,
-			types.DefaultGasLimit,
+			0, nil, // gas limit and schedule: none by default; the target-gas-limit tests set the exported fields
 			nil, // builder entries: none by default; the §5 auth-round tests set the exported BuilderEntries field
 		)
 	case types.RoleAggregatorCommittee:

@@ -38,17 +38,21 @@ type ProposerPreferencesRunner struct {
 	PendingPartials map[phase0.Slot][]*types.PartialSignatureMessages `json:"PendingPartials,omitempty"`
 
 	// BuilderEntries is the cluster-configured §5 builder-request-auth entry set (static config; SIP #94
-	// §5). It is exported so it survives the spec-test JSON round-trip: unlike gasLimit (a fixed test
-	// constant reconstructed by role), it varies per test, and a reconstructed dispatcher must carry it to
-	// re-freeze the auth round. The dispatcher passes it to each sub-runner it creates.
+	// §5). It is exported so it survives the spec-test JSON round-trip: it varies per test, and a
+	// reconstructed dispatcher must carry it to re-freeze the auth round. The dispatcher passes it to each
+	// sub-runner it creates.
 	BuilderEntries []BuilderEntry
+
+	// GasLimit is the operator-configured target gas limit, zero when none is configured, and GasLimitSchedule
+	// is the network's gas-limit schedule; targetGasLimit picks between them (SIP #94 §5). Both are static
+	// config, exported and passed on like BuilderEntries, and omitted from JSON when unset.
+	GasLimit         uint64                  `json:"GasLimit,omitempty"`
+	GasLimitSchedule []GasLimitScheduleEntry `json:"GasLimitSchedule,omitempty"`
 
 	beacon         BeaconNode
 	network        Network
 	signer         types.BeaconSigner
 	operatorSigner *types.OperatorSigner
-
-	gasLimit uint64
 }
 
 // MaxProposerPreferencesDistinctRoots is SIP #94 §7's per-signer budget of distinct preference roots per
@@ -68,6 +72,7 @@ func NewProposerPreferencesRunner(
 	signer types.BeaconSigner,
 	operatorSigner *types.OperatorSigner,
 	gasLimit uint64,
+	gasLimitSchedule []GasLimitScheduleEntry,
 	builderEntries []BuilderEntry,
 ) (Runner, error) {
 
@@ -88,15 +93,16 @@ func NewProposerPreferencesRunner(
 			BeaconNetwork:  beaconNetwork,
 			Share:          share,
 		},
-		BySlot:          map[phase0.Slot]*ProposerPreferencesSlotRunner{},
-		PendingPartials: map[phase0.Slot][]*types.PartialSignatureMessages{},
-		BuilderEntries:  builderEntries,
+		BySlot:           map[phase0.Slot]*ProposerPreferencesSlotRunner{},
+		PendingPartials:  map[phase0.Slot][]*types.PartialSignatureMessages{},
+		BuilderEntries:   builderEntries,
+		GasLimit:         gasLimit,
+		GasLimitSchedule: gasLimitSchedule,
 
 		beacon:         beacon,
 		network:        network,
 		signer:         signer,
 		operatorSigner: operatorSigner,
-		gasLimit:       gasLimit,
 	}, nil
 }
 
@@ -148,7 +154,7 @@ func (r *ProposerPreferencesRunner) StartNewDuty(duty types.Duty, quorum uint64)
 // per started duty, and the spec-test harness seeds pre-existing slot flows through it.
 func (r *ProposerPreferencesRunner) NewSlotRunner() *ProposerPreferencesSlotRunner {
 	return NewProposerPreferencesSlotRunner(r.BaseRunner.BeaconNetwork, r.BaseRunner.Share, r.beacon,
-		r.network, r.signer, r.operatorSigner, r.gasLimit, r.BuilderEntries)
+		r.network, r.signer, r.operatorSigner, r.GasLimit, r.GasLimitSchedule, r.BuilderEntries)
 }
 
 // HasRunningDuty returns true if any proposal slot's duty is still running
@@ -323,8 +329,9 @@ type ProposerPreferencesSlotRunner struct {
 	signer         types.BeaconSigner
 	operatorSigner *types.OperatorSigner
 
-	gasLimit       uint64
-	builderEntries []BuilderEntry
+	gasLimit         uint64
+	gasLimitSchedule []GasLimitScheduleEntry
+	builderEntries   []BuilderEntry
 }
 
 // NewProposerPreferencesSlotRunner constructs one proposal slot's flow; the dispatcher creates one
@@ -337,6 +344,7 @@ func NewProposerPreferencesSlotRunner(
 	signer types.BeaconSigner,
 	operatorSigner *types.OperatorSigner,
 	gasLimit uint64,
+	gasLimitSchedule []GasLimitScheduleEntry,
 	builderEntries []BuilderEntry,
 ) *ProposerPreferencesSlotRunner {
 	return &ProposerPreferencesSlotRunner{
@@ -346,12 +354,13 @@ func NewProposerPreferencesSlotRunner(
 			Share:          share,
 		},
 
-		beacon:         beacon,
-		network:        network,
-		signer:         signer,
-		operatorSigner: operatorSigner,
-		gasLimit:       gasLimit,
-		builderEntries: builderEntries,
+		beacon:           beacon,
+		network:          network,
+		signer:           signer,
+		operatorSigner:   operatorSigner,
+		gasLimit:         gasLimit,
+		gasLimitSchedule: gasLimitSchedule,
+		builderEntries:   builderEntries,
 	}
 }
 
@@ -483,7 +492,7 @@ func (r *ProposerPreferencesSlotRunner) executeDuty(duty types.Duty) error {
 
 // executePreferenceRound derives, signs and broadcasts the slot's ProposerPreferences (SIP #94 §5):
 //  1. freeze the preference: the proposer-duties dependent root from the local beacon node, the share's
-//     fee recipient, and the configured target gas limit
+//     fee recipient, and the target gas limit (targetGasLimit)
 //  2. sign it under DomainProposerPreferences — the domain epoch is the proposal slot's epoch even when
 //     emitted earlier, which is what makes pre-fork emission for post-fork slots work — and broadcast the
 //     partial signature with the proposal slot
@@ -504,7 +513,7 @@ func (r *ProposerPreferencesSlotRunner) executePreferenceRound(duty *types.Valid
 		ProposalSlot:   proposalSlot,
 		ValidatorIndex: r.GetShare().ValidatorIndex,
 		FeeRecipient:   r.GetShare().FeeRecipientAddress,
-		TargetGasLimit: r.gasLimit,
+		TargetGasLimit: r.targetGasLimit(epoch),
 	}
 	r.ProposerPreferences = preferences
 
@@ -518,6 +527,20 @@ func (r *ProposerPreferencesSlotRunner) executePreferenceRound(duty *types.Valid
 		Messages: []*types.PartialSignatureMessage{msg},
 	}
 	return r.broadcastPartialSig(msgs)
+}
+
+// targetGasLimit is the target gas limit a preference for a proposal in epoch signs (SIP #94 §5), in EIP-8261's
+// order: the operator's configured gas limit when there is one, else the gas-limit schedule's value for that
+// epoch, else types.DefaultGasLimit. The epoch is the proposal's, so a preference emitted ahead of an entry
+// already signs it.
+func (r *ProposerPreferencesSlotRunner) targetGasLimit(epoch phase0.Epoch) uint64 {
+	if r.gasLimit != 0 {
+		return r.gasLimit
+	}
+	if scheduled, ok := scheduledGasLimit(r.gasLimitSchedule, epoch); ok {
+		return scheduled
+	}
+	return types.DefaultGasLimit
 }
 
 // executeRequestAuthRound freezes one BuilderRequestAuth per distinct entry data, signs each under

@@ -31,19 +31,30 @@ func TestingProposerDutiesDependentRootAt(epoch phase0.Epoch) phase0.Root {
 	return root
 }
 
+// TestingProposerPreferences is the preference of a runner with no operator gas limit and no gas-limit schedule.
 var TestingProposerPreferences = func(proposalSlot phase0.Slot) *gloas.ProposerPreferences {
+	return TestingProposerPreferencesWithGasLimit(proposalSlot, types.DefaultGasLimit)
+}
+
+// TestingProposerPreferencesWithGasLimit is the preference of a runner whose target gas limit is targetGasLimit.
+var TestingProposerPreferencesWithGasLimit = func(proposalSlot phase0.Slot, targetGasLimit uint64) *gloas.ProposerPreferences {
 	return &gloas.ProposerPreferences{
 		DependentRoot:  TestingProposerDutiesDependentRootAt(types.BeaconTestNetwork.EstimatedEpochAtSlot(proposalSlot)),
 		ProposalSlot:   proposalSlot,
 		ValidatorIndex: TestingValidatorIndex,
 		FeeRecipient:   TestingFeeRecipient,
-		TargetGasLimit: types.DefaultGasLimit,
+		TargetGasLimit: targetGasLimit,
 	}
 }
 
 // TestingSignedProposerPreferences is the reconstructed object the runner submits on quorum.
 var TestingSignedProposerPreferences = func(ks *TestKeySet, proposalSlot phase0.Slot) *gloas.SignedProposerPreferences {
-	preferences := TestingProposerPreferences(proposalSlot)
+	return TestingSignedProposerPreferencesWithGasLimit(ks, proposalSlot, types.DefaultGasLimit)
+}
+
+// TestingSignedProposerPreferencesWithGasLimit is TestingSignedProposerPreferences for a target gas limit.
+var TestingSignedProposerPreferencesWithGasLimit = func(ks *TestKeySet, proposalSlot phase0.Slot, targetGasLimit uint64) *gloas.SignedProposerPreferences {
+	preferences := TestingProposerPreferencesWithGasLimit(proposalSlot, targetGasLimit)
 	return &gloas.SignedProposerPreferences{
 		Message:   preferences,
 		Signature: signBeaconObjectAtSlot(preferences, types.DomainProposerPreferences, ks, proposalSlot),

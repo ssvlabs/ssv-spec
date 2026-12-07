@@ -5,6 +5,7 @@ import (
 	"github.com/herumi/bls-eth-go-binary/bls"
 
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 // ==================================================
@@ -21,6 +22,12 @@ var SSVMsgProposerPreferences = func(qbftMsg *types.SignedSSVMessage, partialSig
 
 var PreConsensusProposerPreferencesMsg = func(msgSK *bls.SecretKey, msgID types.OperatorID) *types.PartialSignatureMessages {
 	return proposerPreferencesMsg(msgSK, msgID, 1, false, TestingDutySlotGloas, false)
+}
+
+// PreConsensusProposerPreferencesGasLimitMsg is an operator's partial for a preference with the given target gas
+// limit.
+var PreConsensusProposerPreferencesGasLimitMsg = func(msgSK *bls.SecretKey, msgID types.OperatorID, targetGasLimit uint64) *types.PartialSignatureMessages {
+	return proposerPreferencesMsgFor(msgSK, msgID, 1, TestingProposerPreferencesWithGasLimit(TestingDutySlotGloas, targetGasLimit), false)
 }
 
 // PreConsensusProposerPreferencesMsgForSlot is an operator's preference partial for a proposal slot.
@@ -142,15 +149,26 @@ var proposerPreferencesMsg = func(
 	proposalSlot phase0.Slot,
 	wrongBeaconSig bool,
 ) *types.PartialSignatureMessages {
-	signer := NewTestingKeyManager()
-	beacon := NewTestingBeaconNode()
-	epoch := types.BeaconTestNetwork.EstimatedEpochAtSlot(proposalSlot)
-	d, _ := beacon.DomainData(epoch, types.DomainProposerPreferences)
-
 	preferences := TestingProposerPreferences(proposalSlot)
 	if divergingDependentRoot {
 		preferences.DependentRoot = TestingBlockRoot
 	}
+	return proposerPreferencesMsgFor(sk, id, msgCnt, preferences, wrongBeaconSig)
+}
+
+// proposerPreferencesMsgFor is an operator's packet of msgCnt partials over preferences.
+var proposerPreferencesMsgFor = func(
+	sk *bls.SecretKey,
+	id types.OperatorID,
+	msgCnt int,
+	preferences *gloas.ProposerPreferences,
+	wrongBeaconSig bool,
+) *types.PartialSignatureMessages {
+	signer := NewTestingKeyManager()
+	beacon := NewTestingBeaconNode()
+	epoch := types.BeaconTestNetwork.EstimatedEpochAtSlot(preferences.ProposalSlot)
+	d, _ := beacon.DomainData(epoch, types.DomainProposerPreferences)
+
 	signed, root, _ := signer.SignBeaconObject(preferences, d, sk.GetPublicKey().Serialize(), types.DomainProposerPreferences)
 	if wrongBeaconSig {
 		signed, root, _ = signer.SignBeaconObject(preferences, d, Testing7SharesSet().ValidatorPK.Serialize(), types.DomainProposerPreferences)
@@ -158,7 +176,7 @@ var proposerPreferencesMsg = func(
 
 	msgs := types.PartialSignatureMessages{
 		Type:     types.ProposerPreferencesPartialSig,
-		Slot:     proposalSlot,
+		Slot:     preferences.ProposalSlot,
 		Messages: []*types.PartialSignatureMessage{},
 	}
 	for i := 0; i < msgCnt; i++ {

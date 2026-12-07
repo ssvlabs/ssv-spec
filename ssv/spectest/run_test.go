@@ -665,13 +665,24 @@ func fixRunnerRoleSpecificState(t *testing.T, runner ssv.Runner, runnerMap map[s
 		}
 		r.PendingPartials = pendingPartialsFromMap(t, runnerMap)
 	case *ssv.ProposerPreferencesRunner:
-		// Restore the §5 builder-entry config first: NewSlotRunner below (and any re-run of the duty)
-		// reads it off the dispatcher to re-freeze the auth round.
+		// Restore the §5 config first: NewSlotRunner below (and any re-run of the duty) reads the builder
+		// entries off the dispatcher to re-freeze the auth round, and the gas-limit config to re-derive the
+		// preference.
 		if entriesRaw, ok := runnerMap["BuilderEntries"]; ok && entriesRaw != nil {
 			byts, _ := json.Marshal(entriesRaw)
 			entries := []ssv.BuilderEntry{}
 			require.NoError(t, json.Unmarshal(byts, &entries))
 			r.BuilderEntries = entries
+		}
+		if gasLimitRaw, ok := runnerMap["GasLimit"]; ok && gasLimitRaw != nil {
+			byts, _ := json.Marshal(gasLimitRaw)
+			require.NoError(t, json.Unmarshal(byts, &r.GasLimit))
+		}
+		if scheduleRaw, ok := runnerMap["GasLimitSchedule"]; ok && scheduleRaw != nil {
+			byts, _ := json.Marshal(scheduleRaw)
+			schedule := []ssv.GasLimitScheduleEntry{}
+			require.NoError(t, json.Unmarshal(byts, &schedule))
+			r.GasLimitSchedule = schedule
 		}
 		r.PendingPartials = pendingPartialsFromMap(t, runnerMap)
 		raw, ok := runnerMap["BySlot"].(map[string]interface{})
