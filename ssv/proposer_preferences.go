@@ -488,6 +488,9 @@ func (r *ProposerPreferencesSlotRunner) executeDuty(duty types.Duty) error {
 //     emitted earlier, which is what makes pre-fork emission for post-fork slots work — and broadcast the
 //     partial signature with the proposal slot
 //  3. once a quorum of operators converged on the same preference, reconstruct and submit it
+//
+// The share's fee recipient is the value as of the proposal epoch's cutoff (SIP #94 §5). Resolving it, and
+// holding the preference until contract events are processed past the cutoff, is node-side.
 func (r *ProposerPreferencesSlotRunner) executePreferenceRound(duty *types.ValidatorDuty, proposalSlot phase0.Slot) error {
 	epoch := r.BaseRunner.BeaconNetwork.EstimatedEpochAtSlot(proposalSlot)
 
