@@ -15,7 +15,8 @@ import (
 // publication.
 //
 // One case holds every list at its limit and is accepted. Each other case has one list a single element over
-// its limit, in an otherwise empty block, and is rejected.
+// its limit, in an otherwise empty block, and is rejected. Each of an attester slashing's two attestations has a
+// list of attesting indices, so a case with those over the limit has one slashing in its block.
 func GloasBlockListLimits() tests.SpecTest {
 	duty := testingutils.TestingProposerDutyV(gloas.DataVersionGloas)
 
@@ -47,6 +48,8 @@ func GloasBlockListLimits() tests.SpecTest {
 	atLimits := gloas.TestingBlockLists{
 		ProposerSlashings:      16,
 		AttesterSlashings:      1,
+		AttestingIndices1:      131072,
+		AttestingIndices2:      131072,
 		Attestations:           8,
 		Deposits:               0,
 		VoluntaryExits:         16,
@@ -71,6 +74,8 @@ func GloasBlockListLimits() tests.SpecTest {
 			},
 			over("proposer slashings over the limit", gloas.TestingBlockLists{ProposerSlashings: 17}),
 			over("attester slashings over the limit", gloas.TestingBlockLists{AttesterSlashings: 2}),
+			over("attesting indices of a slashing's first attestation over the limit", gloas.TestingBlockLists{AttesterSlashings: 1, AttestingIndices1: 131073}),
+			over("attesting indices of a slashing's second attestation over the limit", gloas.TestingBlockLists{AttesterSlashings: 1, AttestingIndices2: 131073}),
 			over("attestations over the limit", gloas.TestingBlockLists{Attestations: 9}),
 			// The body carries no deposits at Gloas: they reach the chain as execution requests.
 			over("a deposit", gloas.TestingBlockLists{Deposits: 1}),

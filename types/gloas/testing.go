@@ -58,6 +58,9 @@ type TestingBlockLists struct {
 	PayloadAttestations                                                                                 int
 	WithdrawalRequests, ConsolidationRequests, BuilderDepositRequests, BuilderExitRequests              int
 	BlobKZGCommitments                                                                                  int
+	// AttestingIndices1 and AttestingIndices2 are the numbers of attesting indices in the first and in the second
+	// attestation of each attester slashing.
+	AttestingIndices1, AttestingIndices2 int
 }
 
 // TestingBeaconBlockWithLists returns TestingBeaconBlock for the slot with the given number of elements in each
@@ -69,6 +72,9 @@ func TestingBeaconBlockWithLists(slot phase0.Slot, lists TestingBlockLists) *Bea
 	header := func() *phase0.SignedBeaconBlockHeader {
 		return &phase0.SignedBeaconBlockHeader{Message: &phase0.BeaconBlockHeader{}}
 	}
+	indexedAttestation := func(attestingIndices int) *eth2gloas.IndexedAttestation {
+		return &eth2gloas.IndexedAttestation{AttestingIndices: make([]uint64, attestingIndices), Data: attestationData()}
+	}
 
 	block := TestingBeaconBlock(slot)
 	body := block.Body
@@ -77,8 +83,8 @@ func TestingBeaconBlockWithLists(slot phase0.Slot, lists TestingBlockLists) *Bea
 	}
 	for i := 0; i < lists.AttesterSlashings; i++ {
 		body.AttesterSlashings = append(body.AttesterSlashings, &eth2gloas.AttesterSlashing{
-			Attestation1: &eth2gloas.IndexedAttestation{Data: attestationData()},
-			Attestation2: &eth2gloas.IndexedAttestation{Data: attestationData()},
+			Attestation1: indexedAttestation(lists.AttestingIndices1),
+			Attestation2: indexedAttestation(lists.AttestingIndices2),
 		})
 	}
 	for i := 0; i < lists.Attestations; i++ {

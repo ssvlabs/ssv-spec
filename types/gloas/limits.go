@@ -1,15 +1,19 @@
 package gloas
 
-import "fmt"
+import (
+	"fmt"
+
+	eth2gloas "github.com/attestantio/go-eth2-client/spec/gloas"
+)
 
 // The list limits of a Gloas block, from consensus-specs at the snapshot SIP #94 pins. The block's lists are
 // progressive (EIP-7916), so their types carry no bound and decoding checks none: the beacon chain asserts the
-// limits in its state transition (process_operations, apply_parent_execution_payload) and rejects a block over
-// any of them.
+// limits in its state transition (process_operations, apply_parent_execution_payload,
+// is_valid_indexed_attestation) and rejects a block over any of them.
 //
 // Not limited here: a payload's deposit requests, which the state transition does not limit either, and the
-// attestations' aggregation bits and the slashings' attesting indices, whose bound is the beacon state's
-// committees, which the spec does not have.
+// attestations' aggregation bits, whose length must equal the size of their committees in the beacon state, which
+// the spec does not have.
 const (
 	MaxProposerSlashings     = 16 // MAX_PROPOSER_SLASHINGS
 	MaxAttesterSlashings     = 1  // MAX_ATTESTER_SLASHINGS_ELECTRA
@@ -20,6 +24,9 @@ const (
 	// MaxDeposits is the number of deposits a block body may carry: none. Deposits reach the chain as execution
 	// requests, and process_operations asserts that the body's list is empty.
 	MaxDeposits = 0
+	// MaxAttestingIndices is the most attesting indices either attestation of an attester slashing may hold,
+	// MAX_VALIDATORS_PER_COMMITTEE * MAX_COMMITTEES_PER_SLOT: is_valid_indexed_attestation rejects more.
+	MaxAttestingIndices = 2048 * 64
 
 	MaxWithdrawalRequestsPerPayload     = 16 // MAX_WITHDRAWAL_REQUESTS_PER_PAYLOAD
 	MaxConsolidationRequestsPerPayload  = 2  // MAX_CONSOLIDATION_REQUESTS_PER_PAYLOAD
@@ -53,6 +60,16 @@ func (b *BeaconBlock) ValidateListLimits() error {
 		{"voluntary exits", len(body.VoluntaryExits), MaxVoluntaryExits},
 		{"BLS to execution changes", len(body.BLSToExecutionChanges), MaxBLSToExecutionChanges},
 		{"payload attestations", len(body.PayloadAttestations), MaxPayloadAttestations},
+	}
+	for _, slashing := range body.AttesterSlashings {
+		if slashing == nil {
+			continue
+		}
+		for _, attestation := range []*eth2gloas.IndexedAttestation{slashing.Attestation1, slashing.Attestation2} {
+			if attestation != nil {
+				lists = append(lists, listLimit{"attesting indices in a slashing's attestation", len(attestation.AttestingIndices), MaxAttestingIndices})
+			}
+		}
 	}
 	if requests := body.ParentExecutionRequests; requests != nil {
 		lists = append(lists,
