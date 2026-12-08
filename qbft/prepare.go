@@ -122,6 +122,8 @@ func validSignedPrepareForHeightRoundAndRootIgnoreSignature(
 // validIdentifier checks that both the QBFT message Identifier and the SSV message MsgID equal the
 // instance identifier. Prepare and round change messages are also accepted as justifications nested in
 // other messages, which the controller's identifier check doesn't cover.
+// The controller compares only the QBFT Identifier, so for top-level prepare and round change messages this also
+// adds the MsgID comparison.
 func validIdentifier(msg *ProcessingMessage, identifier []byte) error {
 	if !bytes.Equal(msg.QBFTMessage.Identifier, identifier) || !bytes.Equal(msg.SignedMessage.SSVMessage.MsgID[:], identifier) {
 		return types.NewError(types.MessageIdentifierInvalidErrorCode, "message doesn't belong to instance")
