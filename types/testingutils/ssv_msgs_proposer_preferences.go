@@ -24,10 +24,10 @@ var PreConsensusProposerPreferencesMsg = func(msgSK *bls.SecretKey, msgID types.
 	return proposerPreferencesMsg(msgSK, msgID, 1, false, TestingDutySlotGloas, false)
 }
 
-// PreConsensusProposerPreferencesGasLimitMsg is an operator's partial for a preference with the given target gas
-// limit.
-var PreConsensusProposerPreferencesGasLimitMsg = func(msgSK *bls.SecretKey, msgID types.OperatorID, targetGasLimit uint64) *types.PartialSignatureMessages {
-	return proposerPreferencesMsgFor(msgSK, msgID, 1, TestingProposerPreferencesWithGasLimit(TestingDutySlotGloas, targetGasLimit), false)
+// PreConsensusProposerPreferencesGasLimitMsg is an operator's partial for a proposal slot's preference with the
+// given target gas limit.
+var PreConsensusProposerPreferencesGasLimitMsg = func(msgSK *bls.SecretKey, msgID types.OperatorID, proposalSlot phase0.Slot, targetGasLimit uint64) *types.PartialSignatureMessages {
+	return proposerPreferencesMsgFor(msgSK, msgID, 1, TestingProposerPreferencesWithGasLimit(proposalSlot, targetGasLimit), false)
 }
 
 // PreConsensusProposerPreferencesMsgForSlot is an operator's preference partial for a proposal slot.

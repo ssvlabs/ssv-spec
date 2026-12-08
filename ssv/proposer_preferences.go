@@ -44,8 +44,8 @@ type ProposerPreferencesRunner struct {
 	BuilderEntries []BuilderEntry
 
 	// GasLimit is the operator-configured target gas limit, zero when none is configured, and GasLimitSchedule
-	// is the network's gas-limit schedule; targetGasLimit picks between them (SIP #94 §5). Both are static
-	// config, exported and passed on like BuilderEntries, and omitted from JSON when unset.
+	// is the SSV network config's gas-limit schedule; targetGasLimit picks between them (SIP #94 §5). Both are
+	// static config, exported and passed on like BuilderEntries, and omitted from JSON when unset.
 	GasLimit         uint64                  `json:"GasLimit,omitempty"`
 	GasLimitSchedule []GasLimitScheduleEntry `json:"GasLimitSchedule,omitempty"`
 
@@ -529,10 +529,10 @@ func (r *ProposerPreferencesSlotRunner) executePreferenceRound(duty *types.Valid
 	return r.broadcastPartialSig(msgs)
 }
 
-// targetGasLimit is the target gas limit a preference for a proposal in epoch signs (SIP #94 §5), in EIP-8261's
-// order: the operator's configured gas limit when there is one, else the gas-limit schedule's value for that
-// epoch, else types.DefaultGasLimit. The epoch is the proposal's, so a preference emitted ahead of an entry
-// already signs it.
+// targetGasLimit is the target gas limit a preference for a proposal in epoch signs, in SIP #94 §5's order: the
+// operator's configured gas limit when there is one, even if it equals the default, else the gas-limit schedule's
+// value for that epoch, else types.DefaultGasLimit. The epoch is the proposal's, so a preference emitted ahead of
+// an entry already signs it.
 func (r *ProposerPreferencesSlotRunner) targetGasLimit(epoch phase0.Epoch) uint64 {
 	if r.gasLimit != 0 {
 		return r.gasLimit

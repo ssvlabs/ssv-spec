@@ -114,17 +114,29 @@ var TestingBuilderEntries = []ssv.BuilderEntry{
 // ProposerPreferencesRunnerWithBuilderEntries builds a proposer-preferences runner with TestingBuilderEntries
 // configured, so executing the duty also runs the §5 builder-request-auth round.
 var ProposerPreferencesRunnerWithBuilderEntries = func(keySet *TestKeySet) ssv.Runner {
-	runner := baseRunner(types.RoleProposerPreferences, keySet)
-	runner.(*ssv.ProposerPreferencesRunner).BuilderEntries = TestingBuilderEntries
-	return runner
+	return proposerPreferencesRunner(keySet, proposerPreferencesConfig{builderEntries: TestingBuilderEntries})
 }
 
 // ProposerPreferencesRunnerWithGasLimit builds a proposer-preferences runner with an operator-configured gas limit
-// (zero for none) and a network gas-limit schedule (SIP #94 §5).
+// (zero for none) and a gas-limit schedule (SIP #94 §5).
 var ProposerPreferencesRunnerWithGasLimit = func(keySet *TestKeySet, gasLimit uint64, schedule []ssv.GasLimitScheduleEntry) ssv.Runner {
-	runner := baseRunner(types.RoleProposerPreferences, keySet)
-	runner.(*ssv.ProposerPreferencesRunner).GasLimit = gasLimit
-	runner.(*ssv.ProposerPreferencesRunner).GasLimitSchedule = schedule
+	return proposerPreferencesRunner(keySet, proposerPreferencesConfig{gasLimit: gasLimit, gasLimitSchedule: schedule})
+}
+
+// proposerPreferencesConfig is the static config a proposer-preferences runner is built with (SIP #94 §5); the
+// other roles ignore it. The helpers pass it through the constructor, so a constructor that drops any of it fails
+// the vectors.
+type proposerPreferencesConfig struct {
+	gasLimit         uint64
+	gasLimitSchedule []ssv.GasLimitScheduleEntry
+	builderEntries   []ssv.BuilderEntry
+}
+
+func proposerPreferencesRunner(keySet *TestKeySet, config proposerPreferencesConfig) ssv.Runner {
+	runner, err := constructBaseRunnerFromKeySet(types.RoleProposerPreferences, keySet, config)
+	if err != nil {
+		panic(err)
+	}
 	return runner
 }
 
@@ -280,8 +292,8 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 			net,
 			km,
 			opSigner,
-			0, nil, // gas limit and schedule: none by default; the target-gas-limit tests set the exported fields
-			builderEntries, // nil by default; the §5 auth-round tests set the exported BuilderEntries field
+			0, nil, // gas limit and schedule: none
+			builderEntries, // nil but for the construction vectors
 		)
 	case types.RoleAggregatorCommittee:
 		runner, err = ssv.NewAggregatorCommitteeRunner(
@@ -324,6 +336,11 @@ var baseRunner = func(role types.RunnerRole, keySet *TestKeySet) ssv.Runner {
 }
 
 var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.Runner, error) {
+	return constructBaseRunnerFromKeySet(role, keySet, proposerPreferencesConfig{})
+}
+
+// constructBaseRunnerFromKeySet is ConstructBaseRunner with the config a proposer-preferences runner is built with.
+func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, preferencesConfig proposerPreferencesConfig) (ssv.Runner, error) {
 	share := TestingShare(keySet, TestingValidatorIndex)
 	km := NewTestingKeyManager()
 	// Assigned once the runner exists; the committee value check reads the running duty through it.
@@ -432,8 +449,9 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 			net,
 			km,
 			opSigner,
-			0, nil, // gas limit and schedule: none by default; the target-gas-limit tests set the exported fields
-			nil, // builder entries: none by default; the §5 auth-round tests set the exported BuilderEntries field
+			preferencesConfig.gasLimit,
+			preferencesConfig.gasLimitSchedule,
+			preferencesConfig.builderEntries,
 		)
 	case types.RoleAggregatorCommittee:
 		runner, err = ssv.NewAggregatorCommitteeRunner(
