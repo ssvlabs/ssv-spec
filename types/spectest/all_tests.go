@@ -63,6 +63,7 @@ var AllTests = []SpecTest{
 	proposerconsensusdata.GloasBlockValidation(),
 	proposerconsensusdata.InvalidGloasBlockValidation(),
 	proposerconsensusdata.GloasBlockListOverLimitValidation(),
+	proposerconsensusdata.GloasBlockAttestingIndicesOverLimitValidation(),
 	proposerconsensusdata.NonGloasVersionValidation(),
 	proposerconsensusdata.ProposerNoJustifications(),
 

@@ -11,10 +11,10 @@ import (
 )
 
 // TargetGasLimit tests which target gas limit a preference signs (SIP #94 §5): the operator's configured gas
-// limit when there is one, even if it equals the default, else the gas-limit schedule's latest entry at or before
-// the proposal's epoch, else the default. Each case runs the duty to its submit, so the value is pinned in the
-// operator's partial, in the quorum it joins and in the submitted preference. The amounts are written out, and the
-// default is not taken from DefaultGasLimit, so that the vector pins it.
+// limit when there is one, even if it equals the default or is below it, else the gas-limit schedule's latest
+// entry at or before the proposal's epoch, else the default. Each case runs the duty to its submit, so the value
+// is pinned in the operator's partial, in the quorum it joins and in the submitted preference. The amounts are
+// written out, and the default is not taken from DefaultGasLimit, so that the vector pins it.
 func TargetGasLimit() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	// The boundary cases propose at the last slot of epoch and at the first of the next, where boundarySchedule's
@@ -92,6 +92,9 @@ func TargetGasLimit() tests.SpecTest {
 			test("operator gas limit equal to the default", 36_000_000, []ssv.GasLimitScheduleEntry{
 				{Epoch: epoch, GasLimit: 200_000_000},
 			}, 36_000_000),
+			test("operator gas limit below the default", 30_000_000, []ssv.GasLimitScheduleEntry{
+				{Epoch: epoch, GasLimit: 200_000_000},
+			}, 30_000_000),
 		},
 		ks,
 	)
