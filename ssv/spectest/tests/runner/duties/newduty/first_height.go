@@ -41,7 +41,7 @@ func FirstHeight() tests.SpecTest {
 				Duty:      &testingutils.TestingProposerDutyFirstSlot,
 				Threshold: ks.Threshold,
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusRandaoMsg(ks.Shares[1], 1),
+					testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingProposerDutyFirstSlot.Slot),
 					// broadcasts when starting a new duty
 				},
 			},
