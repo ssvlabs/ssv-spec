@@ -101,7 +101,7 @@ var TestingOtherSelfBuildBeaconBlock = func(slot phase0.Slot) *gloas.BeaconBlock
 // TestProposerExternalBidConsensusDataV is the decided value of an external bid win (SIP #94 §4): the bare
 // external-bid block with a zero payload_root, so the post-consensus packet carries the block entry only.
 var TestProposerExternalBidConsensusDataV = func(version spec.DataVersion) *types.ProposerConsensusData {
-	byts, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(TestingDutySlotV(version))}).MarshalSSZ()
+	byts, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(TestingDutySlotV(version), TestingFeeRecipient)}).MarshalSSZ()
 	if err != nil {
 		panic(err.Error())
 	}

@@ -222,7 +222,7 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 		case types.RoleProposer:
 			valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
 				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex, shareInstance.SharePubKey,
-				proposerDutySlotF(&valCheckRunner))
+				shareInstance.FeeRecipientAddress, proposerDutySlotF(&valCheckRunner))
 		case types.RoleAggregatorCommittee:
 			valCheck = ssv.AggregatorCommitteeValueCheckF(km, types.BeaconTestNetwork)
 		default:
@@ -376,7 +376,7 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 	case types.RoleProposer:
 		valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
 			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, share.SharePubKey,
-			proposerDutySlotF(&valCheckRunner))
+			share.FeeRecipientAddress, proposerDutySlotF(&valCheckRunner))
 	case types.RoleAggregatorCommittee:
 		valCheck = ssv.AggregatorCommitteeValueCheckF(km, types.BeaconTestNetwork)
 	default:

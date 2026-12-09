@@ -23,7 +23,7 @@ func DecidedValueWrongSlot() tests.SpecTest {
 	// passes the self-build rule) for that slot, with a matching duty slot.
 	wrongDuty := testingutils.TestingProposerDutyV(version)
 	wrongDuty.Slot = wrongSlot
-	dataSSZ, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(wrongSlot)}).MarshalSSZ()
+	dataSSZ, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(wrongSlot, testingutils.TestingFeeRecipient)}).MarshalSSZ()
 	if err != nil {
 		panic(err.Error())
 	}

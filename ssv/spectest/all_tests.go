@@ -255,6 +255,7 @@ var AllTests = []tests.TestF{
 
 	valcheckproposer.GloasBlocks,
 	valcheckproposer.GloasBlockListLimits,
+	valcheckproposer.GloasBidFeeRecipient,
 
 	valcheckaggcommittee.NoValidator,
 	valcheckaggcommittee.Valid,

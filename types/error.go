@@ -125,6 +125,7 @@ const (
 	BeaconVoteSameSlotIndexErrorCode
 	ProposerBlockListLimitErrorCode
 	ProposerPreferencesTooManyBuilderEntriesErrorCode
+	ProposerBidFeeRecipientMismatchErrorCode
 
 	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
 	errorCodesEnd

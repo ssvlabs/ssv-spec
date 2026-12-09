@@ -5,6 +5,7 @@ import (
 
 	bitfield "github.com/OffchainLabs/go-bitfield"
 	"github.com/attestantio/go-eth2-client/spec/altair"
+	"github.com/attestantio/go-eth2-client/spec/bellatrix"
 	"github.com/attestantio/go-eth2-client/spec/capella"
 	"github.com/attestantio/go-eth2-client/spec/deneb"
 	"github.com/attestantio/go-eth2-client/spec/electra"
@@ -141,11 +142,14 @@ func TestingBeaconBlockWithLists(slot phase0.Slot, lists TestingBlockLists) *Bea
 const TestingExternalBuilderIndex = BuilderIndex(3)
 
 // TestingBeaconBlockExternalBuild returns the minimal Gloas block of TestingBeaconBlock but with an
-// external-builder bid (BuilderIndex != BuilderIndexSelfBuild): the §4 path where produce yields a bare
-// block and no envelope, so the decided value's payload_root is zero. For use in tests.
-func TestingBeaconBlockExternalBuild(slot phase0.Slot) *BeaconBlock {
+// external-builder bid (BuilderIndex != BuilderIndexSelfBuild) that pays feeRecipient: the §4 path where produce
+// yields a bare block and no envelope, so the decided value's payload_root is zero. The proposer value check
+// accepts the block only if feeRecipient is the validator's (SIP #94 §4). For use in tests.
+func TestingBeaconBlockExternalBuild(slot phase0.Slot, feeRecipient bellatrix.ExecutionAddress) *BeaconBlock {
 	blk := TestingBeaconBlock(slot)
-	blk.Body.SignedExecutionPayloadBid.Message.BuilderIndex = TestingExternalBuilderIndex
+	bid := blk.Body.SignedExecutionPayloadBid.Message
+	bid.BuilderIndex = TestingExternalBuilderIndex
+	bid.FeeRecipient = feeRecipient
 	return blk
 }
 

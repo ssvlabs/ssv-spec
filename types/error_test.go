@@ -132,8 +132,9 @@ func TestErrorCodes(t *testing.T) {
 		{"BeaconVoteSameSlotIndexErrorCode", BeaconVoteSameSlotIndexErrorCode, 115},
 		{"ProposerBlockListLimitErrorCode", ProposerBlockListLimitErrorCode, 116},
 		{"ProposerPreferencesTooManyBuilderEntriesErrorCode", ProposerPreferencesTooManyBuilderEntriesErrorCode, 117},
+		{"ProposerBidFeeRecipientMismatchErrorCode", ProposerBidFeeRecipientMismatchErrorCode, 118},
 	} {
 		require.Equal(t, tc.want, tc.got, tc.name)
 	}
-	require.Equal(t, 118, errorCodesEnd, "a code was added or removed: pin it in the table above")
+	require.Equal(t, 119, errorCodesEnd, "a code was added or removed: pin it in the table above")
 }

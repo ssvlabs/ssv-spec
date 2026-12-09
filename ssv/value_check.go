@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
+	"github.com/attestantio/go-eth2-client/spec/bellatrix"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	"github.com/pkg/errors"
 
@@ -100,16 +101,21 @@ func BeaconVoteValueCheckF(
 	}
 }
 
-// ProposerValueCheckF validates the proposer QBFT value. runningDutySlot reports the running duty's slot so a
-// value for any other slot is rejected before consensus can commit it. It is the only slot guard (there is no
-// post-decide backstop), so production callers must pass a real provider; nil skips the bind and is for
-// isolated value-check tests only.
+// ProposerValueCheckF validates the proposer QBFT value.
+//
+// feeRecipient is the validator's fee recipient, which an external bid must pay: the share's, the one the slot's
+// proposer preferences sign (SIP #94 §5; see executePreferenceRound).
+//
+// runningDutySlot reports the running duty's slot so a value for any other slot is rejected before consensus can
+// commit it. It is the only slot guard (there is no post-decide backstop), so production callers must pass a real
+// provider; nil skips the bind and is for isolated value-check tests only.
 func ProposerValueCheckF(
 	signer types.BeaconSigner,
 	network types.BeaconNetwork,
 	validatorPK types.ValidatorPK,
 	validatorIndex phase0.ValidatorIndex,
 	sharePublicKey []byte,
+	feeRecipient bellatrix.ExecutionAddress,
 	runningDutySlot func() phase0.Slot,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
@@ -156,8 +162,15 @@ func ProposerValueCheckF(
 		if bid.ParentBlockRoot != block.ParentRoot {
 			return types.NewError(types.ProposerBidParentRootMismatchErrorCode, "bid parent block root does not match block parent root")
 		}
-		// payload_root is non-zero iff the bid is self-build (SIP #94 §4).
+		// An external bid must pay the validator's fee recipient (SIP #94 §4): its builder pays the address the bid
+		// names (process_execution_payload_bid), and nothing else in the value ties the bid to the validator. What
+		// the bid pays does not matter, so one that pays through the execution layer only, or nothing, is checked
+		// too. A self-build bid pays nothing, and is not checked.
 		selfBuild := bid.BuilderIndex == gloas.BuilderIndexSelfBuild
+		if !selfBuild && bid.FeeRecipient != feeRecipient {
+			return types.NewError(types.ProposerBidFeeRecipientMismatchErrorCode, "external bid fee recipient does not match the validator's fee recipient")
+		}
+		// payload_root is non-zero iff the bid is self-build (SIP #94 §4).
 		payloadZero := proposalData.PayloadRoot == phase0.Root{}
 		if selfBuild == payloadZero {
 			return types.NewError(types.QBFTValueInvalidErrorCode, "payload_root presence does not match self-build bid")

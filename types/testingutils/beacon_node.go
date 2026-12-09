@@ -120,7 +120,7 @@ func (bn *TestingBeaconNode) SubmitVoluntaryExit(voluntaryExit *phase0.SignedVol
 func (bn *TestingBeaconNode) GetBeaconBlock(slot phase0.Slot, graffiti, randao []byte) (*gloas.BeaconBlock, *gloas.BlindedExecutionPayloadEnvelope, error) {
 	if bn.producesExternalBid {
 		// External bid win: a bare block and no envelope, so the decided value carries a zero payload_root.
-		return gloas.TestingBeaconBlockExternalBuild(slot), nil, nil
+		return gloas.TestingBeaconBlockExternalBuild(slot, TestingFeeRecipient), nil, nil
 	}
 	if bn.producesOtherSelfBuildBlock {
 		// A self-build other than the fixture's: once the fixture block is decided, this operator's own envelope

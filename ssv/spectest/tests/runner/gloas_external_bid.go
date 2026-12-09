@@ -21,7 +21,7 @@ func GloasProposerExternalBid() tests.SpecTest {
 	if err != nil {
 		panic(err.Error())
 	}
-	proposal := &gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(testingutils.TestingDutySlotV(version))}
+	proposal := &gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(testingutils.TestingDutySlotV(version), testingutils.TestingFeeRecipient)}
 
 	return &tests.MsgProcessingSpecTest{
 		Name:          "gloas proposer external bid",

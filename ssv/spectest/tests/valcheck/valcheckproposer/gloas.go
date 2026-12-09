@@ -57,7 +57,7 @@ func GloasBlocks() tests.SpecTest {
 		panic(err.Error())
 	}
 	// An external-bid value (not self-build) must carry a zero payload_root; a non-zero one trips the §4 rule.
-	externalNonZeroPayload, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(gloasDuty.Slot), PayloadRoot: testingutils.TestingGloasPayloadRoot}).MarshalSSZ()
+	externalNonZeroPayload, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(gloasDuty.Slot, testingutils.TestingFeeRecipient), PayloadRoot: testingutils.TestingGloasPayloadRoot}).MarshalSSZ()
 	if err != nil {
 		panic(err.Error())
 	}
