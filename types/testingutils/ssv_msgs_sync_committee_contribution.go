@@ -29,7 +29,10 @@ var PreConsensusContributionProofWrongBeaconSigMsg = func(msgSK, beaconSK *bls.S
 }
 
 var PreConsensusContributionProofNextEpochMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot2, TestingDutySlot2, false, false)
+	msg := contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot2, TestingDutySlot2, false, false)
+	// contributionProofMsg stamps TestingDutySlot on the message; the runner sends the proofs at the duty's slot.
+	msg.Slot = TestingDutySlot2
+	return msg
 }
 
 var PreConsensusCustomSlotContributionProofMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {

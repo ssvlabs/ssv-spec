@@ -35,31 +35,6 @@ func postFinishSyncCommitteeContributionSC() *comparable.StateComparison {
 	}
 }
 
-// postFinishValidatorRegistrationSC returns state comparison object for the PostFinish ValidatorRegistration versioned spec test
-func postFinishValidatorRegistrationSC() *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ValidatorRegistrationRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				StartingDuty: &testingutils.TestingValidatorRegistrationDuty,
-				Finished:     true,
-			}
-			return ret
-		}(),
-	}
-}
-
-// postFinishVoluntaryExitSC returns state comparison object for the PostFinish VoluntaryExit versioned spec test
 func postFinishVoluntaryExitSC() *comparable.StateComparison {
 	ks := testingutils.Testing4SharesSet()
 
@@ -91,31 +66,6 @@ func postFinishProposerSC(version spec.DataVersion) *comparable.StateComparison 
 	return &comparable.StateComparison{
 		ExpectedState: func() ssv.Runner {
 			ret := testingutils.ProposerRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				StartingDuty: &cd.Duty,
-				Finished:     true,
-			}
-			return ret
-		}(),
-	}
-}
-
-// postFinishBlindedProposerSC returns state comparison object for the PostFinish Blinded Proposer versioned spec test
-func postFinishBlindedProposerSC(version spec.DataVersion) *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-	cd := testingutils.TestProposerBlindedBlockConsensusDataV(version)
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ProposerBlindedBlockRunner(ks)
 			ret.GetBaseRunner().State = &ssv.State{
 				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
 					ssv.NewPartialSigContainer(3),

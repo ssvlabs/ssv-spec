@@ -3,26 +3,32 @@ package validatorconsensusdata
 import (
 	"github.com/attestantio/go-eth2-client/spec"
 
+	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// Phase0AggregatorValidation tests a valid consensus data with AggregateAndProof
-func Phase0AggregatorValidation() *ValidatorConsensusDataTest {
+// AggregatorValidation tests a valid consensus data with a Gloas AggregateAndProof
+func AggregatorValidation() *ValidatorConsensusDataTest {
 	return NewValidatorConsensusDataTest(
-		"phase0 aggregator valid",
-		testdoc.ValidatorConsensusDataTestPhase0AggregatorValidationDoc,
-		*testingutils.TestAggregatorConsensusData(spec.DataVersionPhase0),
+		"aggregator valid",
+		testdoc.ValidatorConsensusDataTestAggregatorValidationDoc,
+		*testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas),
 		0,
 	)
 }
 
-// ElectraAggregatorValidation tests a valid consensus data with AggregateAndProof
-func ElectraAggregatorValidation() *ValidatorConsensusDataTest {
+// AggregatorNonGloasVersion tests that an aggregator consensus data whose Version is not Gloas is rejected, even
+// though its AggregateAndProof decodes.
+func AggregatorNonGloasVersion() *ValidatorConsensusDataTest {
+	cd := testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas)
+	cd.Version = spec.DataVersionElectra
+
 	return NewValidatorConsensusDataTest(
-		"electra aggregator valid",
-		testdoc.ValidatorConsensusDataTestElectraAggregatorValidationDoc,
-		*testingutils.TestAggregatorConsensusData(spec.DataVersionElectra),
-		0,
+		"aggregator non-gloas version",
+		testdoc.ValidatorConsensusDataTestAggregatorNonGloasVersionDoc,
+		*cd,
+		types.UnknownVersionErrorCode,
 	)
 }

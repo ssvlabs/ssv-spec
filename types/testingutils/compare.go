@@ -43,6 +43,28 @@ func ComparePartialSignatureOutputMessages(t *testing.T, expectedMessages []*typ
 	}
 }
 
+// OutputMessageID returns the MessageID a duty's partial-signature messages go out under: the duty's runner role
+// with the validator's public key for a validator duty, or with the committee's ID for a committee duty. It is
+// derived from the duty and the share, not read from the runner, so comparing with it checks the runner's own.
+func OutputMessageID(share *types.Share, duty types.Duty) types.MessageID {
+	if validatorDuty, ok := duty.(*types.ValidatorDuty); ok {
+		return types.NewValidatorMsgID(share.DomainType, types.ValidatorPK(validatorDuty.PubKey), duty.RunnerRole())
+	}
+	operatorIDs := make([]types.OperatorID, 0, len(share.Committee))
+	for _, member := range share.Committee {
+		operatorIDs = append(operatorIDs, member.Signer)
+	}
+	return types.NewCommitteeMsgID(share.DomainType, types.GetCommitteeID(operatorIDs), duty.RunnerRole())
+}
+
+// ComparePartialSignatureOutputMessageIDs checks that every broadcast partial-signature message carries the
+// expected MessageID.
+func ComparePartialSignatureOutputMessageIDs(t *testing.T, expected types.MessageID, broadcastedSignedMsgs []*types.SignedSSVMessage) {
+	for _, msg := range filterPartialSigs(ConvertBroadcastedMessagesToSSVMessages(broadcastedSignedMsgs)) {
+		require.Equal(t, hex.EncodeToString(expected[:]), hex.EncodeToString(msg.MsgID[:]), "output message ID")
+	}
+}
+
 // Compare partial sig output messages without assuming any order between messages (asynchonous)
 func ComparePartialSignatureOutputMessagesInAsynchronousOrder(t *testing.T, expectedMessages []*types.PartialSignatureMessages, broadcastedSignedMsgs []*types.SignedSSVMessage, committee []*types.Operator) {
 
@@ -183,4 +205,72 @@ func CompareBroadcastedBeaconMsgs(t *testing.T, expectedRoots []string, broadcas
 		}
 		require.Truef(t, found, "broadcasted beacon root not found")
 	}
+}
+
+// CompareBroadcastedBeaconMsgsInOrder is CompareBroadcastedBeaconMsgs for a vector that pins submit order.
+func CompareBroadcastedBeaconMsgsInOrder(t *testing.T, expectedRoots []string, broadcastedRoots []phase0.Root) {
+	require.Len(t, broadcastedRoots, len(expectedRoots))
+	for i, r := range expectedRoots {
+		require.Equalf(t, r, hex.EncodeToString(broadcastedRoots[i][:]), "broadcasted beacon root %d out of order", i)
+	}
+}
+
+func CompareConsensusData(t *testing.T, expectedData [][]byte, actualData [][]byte) {
+	require.Len(t, actualData, len(expectedData))
+	// expectedData should be compared to actualData in order
+	for i := range expectedData {
+		compareConsensusDataSample(t, expectedData[i], actualData[i])
+	}
+}
+
+// compareConsensusDataSample compares two consensus data samples.
+// It tries decoding into BeaconVote or ValidatorConsensusData
+// and compare each type accordingly.
+func compareConsensusDataSample(t *testing.T, expectedData []byte, actualData []byte) {
+	expectedBeaconVote := &types.BeaconVote{}
+	if err := expectedBeaconVote.Decode(expectedData); err == nil {
+		actualBeaconVote := &types.BeaconVote{}
+		require.NoError(t, actualBeaconVote.Decode(actualData))
+		compareBeaconVotes(t, expectedBeaconVote, actualBeaconVote)
+		return
+	}
+
+	expectedValidatorData := &types.ValidatorConsensusData{}
+	if err := expectedValidatorData.Decode(expectedData); err == nil {
+		actualValidatorData := &types.ValidatorConsensusData{}
+		require.NoError(t, actualValidatorData.Decode(actualData))
+		compareValidatorConsensusData(t, expectedValidatorData, actualValidatorData)
+		return
+	}
+
+	require.Fail(t, "could not decode consensus data as any known type")
+}
+
+// Compare beacon votes
+func compareBeaconVotes(t *testing.T, expectedVotes *types.BeaconVote, actualVotes *types.BeaconVote) {
+	require.Equal(t, expectedVotes.BlockRoot, actualVotes.BlockRoot, "beacon vote block root mismatch")
+	require.Equal(t, expectedVotes.Source.Epoch, actualVotes.Source.Epoch, "beacon vote source epoch mismatch")
+	require.Equal(t, expectedVotes.Source.Root, actualVotes.Source.Root, "beacon vote source root mismatch")
+	require.Equal(t, expectedVotes.Target.Epoch, actualVotes.Target.Epoch, "beacon vote target epoch mismatch")
+	require.Equal(t, expectedVotes.Target.Root, actualVotes.Target.Root, "beacon vote target root mismatch")
+}
+
+// Compare validator consensus data
+func compareValidatorConsensusData(t *testing.T, expectedData *types.ValidatorConsensusData, actualData *types.ValidatorConsensusData) {
+	require.Equal(t, expectedData.DataSSZ, actualData.DataSSZ, "validator consensus data mismatch")
+	require.Equal(t, expectedData.Version, actualData.Version, "validator consensus data version mismatch")
+	compareValidatorDuty(t, &expectedData.Duty, &actualData.Duty)
+}
+
+// Compare duty
+func compareValidatorDuty(t *testing.T, expectedDuty *types.ValidatorDuty, actualDuty *types.ValidatorDuty) {
+	require.Equal(t, expectedDuty.Type, actualDuty.Type, "validator duty type mismatch")
+	require.Equal(t, expectedDuty.PubKey, actualDuty.PubKey, "validator duty pubkey mismatch")
+	require.Equal(t, expectedDuty.Slot, actualDuty.Slot, "validator duty slot mismatch")
+	require.Equal(t, expectedDuty.ValidatorIndex, actualDuty.ValidatorIndex, "validator duty validator index mismatch")
+	require.Equal(t, expectedDuty.CommitteeIndex, actualDuty.CommitteeIndex, "validator duty committee index mismatch")
+	require.Equal(t, expectedDuty.CommitteeLength, actualDuty.CommitteeLength, "validator duty committee length mismatch")
+	require.Equal(t, expectedDuty.CommitteesAtSlot, actualDuty.CommitteesAtSlot, "validator duty committees at slot mismatch")
+	require.Equal(t, expectedDuty.ValidatorCommitteeIndex, actualDuty.ValidatorCommitteeIndex, "validator duty validator committee index mismatch")
+	require.Equal(t, expectedDuty.ValidatorSyncCommitteeIndices, actualDuty.ValidatorSyncCommitteeIndices, "validator duty validator sync committee indices mismatch")
 }

@@ -20,8 +20,9 @@ func OneShare() tests.SpecTest {
 		types.RoleProposer:                  "",
 		types.RoleAggregator:                "",
 		types.RoleSyncCommitteeContribution: "",
-		types.RoleValidatorRegistration:     "",
 		types.RoleVoluntaryExit:             "",
+		types.RolePTCAttester:               "",
+		types.RoleProposerPreferences:       "",
 	}
 
 	return NewRunnerConstructionSpecTest(

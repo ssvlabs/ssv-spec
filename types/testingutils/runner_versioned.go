@@ -5,12 +5,15 @@ import (
 	"github.com/ssvlabs/ssv-spec/types"
 )
 
-var SSVDecidingMsgsForCommitteeRunner = func(beaconVote *types.BeaconVote, ks *TestKeySet, height qbft.Height) []*types.SignedSSVMessage {
+var SSVDecidingMsgsForCommitteeRunner = func(beaconVoteBytes []byte, ks *TestKeySet, height qbft.Height) []*types.SignedSSVMessage {
 	id := CommitteeMsgID(ks)
 
 	// consensus
-	qbftMsgs := SSVDecidingMsgsForHeightAndBeaconVote(beaconVote, id[:], height, ks)
-	return qbftMsgs
+	r, err := qbft.HashDataRoot(beaconVoteBytes)
+	if err != nil {
+		panic(err)
+	}
+	return SSVDecidingMsgsForHeightWithRoot(r, beaconVoteBytes, id[:], height, ks)
 }
 
 var SSVDecidingMsgsV = func(consensusData *types.ValidatorConsensusData, ks *TestKeySet, role types.RunnerRole) []*types.SignedSSVMessage {

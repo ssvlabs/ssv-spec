@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 
 	"github.com/attestantio/go-eth2-client/spec"
+
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 // ==================================================
@@ -29,9 +31,9 @@ var TestAggregatorConsensusDataByts = func(version spec.DataVersion) []byte {
 
 // Used only as invalid test case
 var TestAttesterConsensusData = &types.ValidatorConsensusData{
-	Duty:    *TestingAttesterDuty(spec.DataVersionPhase0).ValidatorDuties[0],
-	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
-	Version: spec.DataVersionPhase0,
+	Duty:    *TestingAttesterDuty(gloas.DataVersionGloas).ValidatorDuties[0],
+	DataSSZ: TestingAttestationDataBytes(gloas.DataVersionGloas),
+	Version: gloas.DataVersionGloas,
 }
 var TestAttesterConsensusDataByts, _ = TestAttesterConsensusData.Encode()
 
@@ -41,9 +43,9 @@ var TestAttesterConsensusDataByts, _ = TestAttesterConsensusData.Encode()
 
 // Used only as invalid test case
 var TestSyncCommitteeConsensusData = &types.ValidatorConsensusData{
-	Duty:    *TestingSyncCommitteeDuty(spec.DataVersionPhase0).ValidatorDuties[0],
+	Duty:    *TestingSyncCommitteeDuty(gloas.DataVersionGloas).ValidatorDuties[0],
 	DataSSZ: TestingSyncCommitteeBlockRoot[:],
-	Version: spec.DataVersionPhase0,
+	Version: gloas.DataVersionGloas,
 }
 var TestSyncCommitteeConsensusDataByts, _ = TestSyncCommitteeConsensusData.Encode()
 
@@ -66,20 +68,6 @@ var TestProposerConsensusDataBytsV = func(version spec.DataVersion) []byte {
 	return byts
 }
 
-var TestProposerBlindedBlockConsensusDataV = func(version spec.DataVersion) *types.ValidatorConsensusData {
-	return &types.ValidatorConsensusData{
-		Duty:    *TestingProposerDutyV(version),
-		Version: version,
-		DataSSZ: TestingBlindedBeaconBlockBytesV(version),
-	}
-}
-
-var TestProposerBlindedBlockConsensusDataBytsV = func(version spec.DataVersion) []byte {
-	cd := TestProposerBlindedBlockConsensusDataV(version)
-	byts, _ := cd.Encode()
-	return byts
-}
-
 // ==================================================
 // Sync Committee Contribution
 // ==================================================
@@ -87,7 +75,7 @@ var TestProposerBlindedBlockConsensusDataBytsV = func(version spec.DataVersion) 
 var TestSyncCommitteeContributionConsensusData = &types.ValidatorConsensusData{
 	Duty:    TestingSyncCommitteeContributionDuty,
 	DataSSZ: TestingContributionsDataBytes,
-	Version: spec.DataVersionPhase0,
+	Version: gloas.DataVersionGloas,
 }
 var TestSyncCommitteeContributionConsensusDataByts, _ = TestSyncCommitteeContributionConsensusData.Encode()
 var TestSyncCommitteeContributionConsensusDataRoot = func() [32]byte {

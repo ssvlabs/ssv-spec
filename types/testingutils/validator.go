@@ -20,8 +20,9 @@ var BaseValidator = func(keySet *TestKeySet) *ssv.Validator {
 			types.RoleProposer:                  ProposerRunner(keySet),
 			types.RoleAggregator:                AggregatorRunner(keySet),
 			types.RoleSyncCommitteeContribution: SyncCommitteeContributionRunner(keySet),
-			types.RoleValidatorRegistration:     ValidatorRegistrationRunner(keySet),
 			types.RoleVoluntaryExit:             VoluntaryExitRunner(keySet),
+			types.RolePTCAttester:               PTCAttesterRunner(keySet),
+			types.RoleProposerPreferences:       ProposerPreferencesRunner(keySet),
 		},
 	)
 }

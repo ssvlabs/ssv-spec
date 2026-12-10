@@ -95,28 +95,13 @@ func NotDecided() tests.SpecTest {
 			PostDutyRunnerStateRoot: notDecidedProposerSC(version).Root(),
 			PostDutyRunnerState:     notDecidedProposerSC(version).ExpectedState,
 			OutputMessages: []*types.PartialSignatureMessages{
-				testingutils.PreConsensusRandaoNextEpochMsgV(ks.Shares[1], 1, version), // broadcasts when starting a new duty
-			},
-		}
-	}
-
-	// proposerBlindedV creates a test specification for versioned proposer with blinded block.
-	proposerBlindedV := func(version spec.DataVersion) *StartNewRunnerDutySpecTest {
-		return &StartNewRunnerDutySpecTest{
-			Name:                    fmt.Sprintf("proposer blinded block (%s)", version.String()),
-			Runner:                  startRunner(testingutils.ProposerBlindedBlockRunner(ks), testingutils.TestingProposerDutyV(version)),
-			Duty:                    testingutils.TestingProposerDutyNextEpochV(version),
-			Threshold:               ks.Threshold,
-			PostDutyRunnerStateRoot: notDecidedBlindedProposerSC(version).Root(),
-			PostDutyRunnerState:     notDecidedBlindedProposerSC(version).ExpectedState,
-			OutputMessages: []*types.PartialSignatureMessages{
-				testingutils.PreConsensusRandaoNextEpochMsgV(ks.Shares[1], 1, version), // broadcasts when starting a new duty
+				testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingDutySlotNextEpochV(version)), // broadcasts when starting a new duty
 			},
 		}
 	}
 
 	for _, v := range testingutils.SupportedBlockVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*StartNewRunnerDutySpecTest{proposerV(v), proposerBlindedV(v)}...)
+		multiSpecTest.Tests = append(multiSpecTest.Tests, []*StartNewRunnerDutySpecTest{proposerV(v)}...)
 	}
 
 	return multiSpecTest

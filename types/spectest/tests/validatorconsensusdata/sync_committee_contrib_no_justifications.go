@@ -1,7 +1,7 @@
 package validatorconsensusdata
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 
 	"github.com/ssvlabs/ssv-spec/types"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
@@ -15,7 +15,7 @@ func SyncCommitteeContributionNoJustifications() *ValidatorConsensusDataTest {
 
 	cd := types.ValidatorConsensusData{
 		Duty:    testingutils.TestingSyncCommitteeContributionDuty,
-		Version: spec.DataVersionCapella,
+		Version: gloas.DataVersionGloas,
 		DataSSZ: testingutils.TestingContributionsDataBytes,
 	}
 

@@ -19,18 +19,6 @@ func noRunningDutySyncCommitteeContributionSC() *comparable.StateComparison {
 	}
 }
 
-// noRunningDutyValidatorRegistrationSC returns state comparison object for the NoRunningDuty ValidatorRegistration versioned spec test
-func noRunningDutyValidatorRegistrationSC() *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			return testingutils.ValidatorRegistrationRunner(ks)
-		}(),
-	}
-}
-
-// noRunningDutyVoluntaryExitSC returns state comparison object for the NoRunningDuty VoluntaryExit versioned spec test
 func noRunningDutyVoluntaryExitSC() *comparable.StateComparison {
 	ks := testingutils.Testing4SharesSet()
 
@@ -48,17 +36,6 @@ func noRunningDutyProposerSC(version spec.DataVersion) *comparable.StateComparis
 	return &comparable.StateComparison{
 		ExpectedState: func() ssv.Runner {
 			return testingutils.ProposerRunner(ks)
-		}(),
-	}
-}
-
-// noRunningDutyBlindedProposerSC returns state comparison object for the NoRunningDuty Blinded Proposer versioned spec test
-func noRunningDutyBlindedProposerSC(version spec.DataVersion) *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			return testingutils.ProposerBlindedBlockRunner(ks)
 		}(),
 	}
 }

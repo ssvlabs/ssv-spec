@@ -5,7 +5,6 @@ import (
 	"time"
 
 	spec "github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
 )
 
 var GenesisValidatorsRoot = spec.Root{}
@@ -46,8 +45,9 @@ const MaxEffectiveBalanceInGwei uint64 = 32000000000
 // BLSWithdrawalPrefixByte is the BLS withdrawal prefix
 const BLSWithdrawalPrefixByte = byte(0)
 
-// DefaultGasLimit sets gas limit used in validator registrations.
-const DefaultGasLimit = 30_000_000
+// DefaultGasLimit is the target gas limit a proposer preference signs when the operator has configured none and
+// the network's gas-limit schedule has no entry at or before the proposal's epoch (SIP #94 §5).
+const DefaultGasLimit = 36_000_000
 
 // BeaconRole type of the validator role for a specific duty
 type BeaconRole uint64
@@ -59,7 +59,7 @@ const (
 	BNRoleSyncCommittee
 	BNRoleSyncCommitteeContribution
 
-	BNRoleValidatorRegistration
+	_ // 5 is reserved: the validator-registration duty, retired at Gloas for §5 proposer preferences
 	BNRoleVoluntaryExit
 
 	// Gloas (ePBS) roles, per SIP #94.
@@ -82,8 +82,6 @@ func (r BeaconRole) String() string {
 		return "SYNC_COMMITTEE"
 	case BNRoleSyncCommitteeContribution:
 		return "SYNC_COMMITTEE_CONTRIBUTION"
-	case BNRoleValidatorRegistration:
-		return "VALIDATOR_REGISTRATION"
 	case BNRoleVoluntaryExit:
 		return "VOLUNTARY_EXIT"
 	case BNRolePTCAttester:
@@ -132,8 +130,6 @@ func MapDutyToRunnerRole(dutyRole BeaconRole) RunnerRole {
 		return RoleAggregator
 	case BNRoleSyncCommitteeContribution:
 		return RoleSyncCommitteeContribution
-	case BNRoleValidatorRegistration:
-		return RoleValidatorRegistration
 	case BNRoleVoluntaryExit:
 		return RoleVoluntaryExit
 	case BNRolePTCAttester:
@@ -383,7 +379,7 @@ func ComputeETHDomain(domain spec.DomainType, fork spec.Version, genesisValidato
 	return ret, nil
 }
 
-func ComputeETHSigningRoot(obj ssz.HashRoot, domain spec.Domain) (spec.Root, error) {
+func ComputeETHSigningRoot(obj HashRoot, domain spec.Domain) (spec.Root, error) {
 	root, err := obj.HashTreeRoot()
 	if err != nil {
 		return spec.Root{}, err

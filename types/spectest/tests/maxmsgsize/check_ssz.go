@@ -18,6 +18,8 @@ func getReflectValueForObject(obj types.Encoder) reflect.Value {
 		*types.SSVMessage, *types.SignedSSVMessage,
 		*types.ValidatorConsensusData, *types.BeaconVote:
 		return reflect.ValueOf(obj).Elem()
+	case *GloasAttestationWrapper:
+		return reflect.ValueOf(obj.Attestation).Elem()
 	}
 	panic("unknown type")
 }
