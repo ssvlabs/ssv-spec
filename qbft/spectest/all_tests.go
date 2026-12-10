@@ -21,6 +21,7 @@ var AllTests = []tests.TestF{
 	timeout.Round2,
 	timeout.Round3,
 	timeout.Round5,
+	timeout.Round11,
 	timeout.Round12,
 	timeout.Round15,
 
@@ -239,6 +240,8 @@ var AllTests = []tests.TestF{
 	roundchange.F1DuplicateSigner,
 	roundchange.F1DuplicateSignerNotPrepared,
 	roundchange.F1Speedup,
+	roundchange.F1SpeedupToCutoff,
+	roundchange.LeaderJumpToCutoff,
 	roundchange.F1SpeedupPrevPrepared,
 	roundchange.AfterProposal,
 	roundchange.RoundChangePartialQuorum,
