@@ -24,11 +24,9 @@ func (i *Instance) UponRoundTimeout() error {
 	}
 
 	newRound := i.State.Round + 1
-	defer func() {
-		i.State.Round = newRound
-		i.State.ProposalAcceptedForCurrentRound = nil
-		i.config.GetTimer().TimeoutForRound(i.State.Round)
-	}()
+	if !i.advanceRound(newRound) {
+		return nil
+	}
 
 	roundChange, err := CreateRoundChange(i.State, i.signer, newRound, i.StartValue)
 	if err != nil {
@@ -40,4 +38,19 @@ func (i *Instance) UponRoundTimeout() error {
 	}
 
 	return nil
+}
+
+// advanceRound moves the instance to newRound and clears the proposal accepted for the previous round.
+// If newRound reaches the cutoff, the instance stops there: it returns false, arms no timer, and the
+// caller must not broadcast a round change or proposal for that round. Otherwise it arms the round timer
+// and returns true. Every round advance (timeout, f+1 round-change speedup, leader jump to a justified
+// round) goes through here, so all three stop the same way at the cutoff (SIP-105).
+func (i *Instance) advanceRound(newRound Round) bool {
+	i.State.Round = newRound
+	i.State.ProposalAcceptedForCurrentRound = nil
+	if !i.CanProcessMessages() {
+		return false
+	}
+	i.config.GetTimer().TimeoutForRound(newRound)
+	return true
 }
