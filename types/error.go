@@ -90,6 +90,7 @@ const (
 	JustificationWithFullDataErrorCode
 
 	CommitteeWrongRoleErrorCode
+	CommitteeUnexpectedPartialSigTypeErrorCode
 )
 
 type Error struct {

@@ -88,6 +88,7 @@ var AllTests = []tests.TestF{
 	committeesingleduty.ProposalWithConsensusData,
 	committeesingleduty.WrongMessageID,
 	committeesingleduty.WrongRole,
+	committeesingleduty.UnexpectedPartialSigType,
 	committeesingleduty.StartWithNoSharesForDuty,
 	committeesingleduty.MissingSomeShares,
 

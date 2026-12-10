@@ -140,3 +140,53 @@ func TestCommitteeStartDutyRejectsNilCommitteeDuty(t *testing.T) {
 	err := committee.StartDuty(duty)
 	require.EqualError(t, err, "nil committee duty")
 }
+
+// TestCommitteeStartDutyRejectsInvalidOwnedCommitteeDuty checks both validations of an owned validator duty: the
+// duty on its own, and the duty as part of the committee duty.
+func TestCommitteeStartDutyRejectsInvalidOwnedCommitteeDuty(t *testing.T) {
+	ownedIndex := phase0.ValidatorIndex(1)
+
+	var pubKey phase0.BLSPubKey
+	pubKey[0] = 1
+
+	for _, tc := range []struct {
+		name    string
+		duty    *types.ValidatorDuty
+		wantErr string
+	}{
+		{
+			name: "zero pubkey",
+			duty: &types.ValidatorDuty{
+				Type:            types.BNRoleAttester,
+				Slot:            10,
+				ValidatorIndex:  ownedIndex,
+				CommitteeLength: 4,
+			},
+			wantErr: "invalid validator duty: zero validator pubkey not allowed",
+		},
+		{
+			name: "role that a committee does not run",
+			duty: &types.ValidatorDuty{
+				Type:            types.BNRoleAggregator,
+				PubKey:          pubKey,
+				Slot:            10,
+				ValidatorIndex:  ownedIndex,
+				CommitteeLength: 4,
+			},
+			wantErr: "invalid committee duty: invalid beacon role in validator duty",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runner := &testRunner{}
+			committee := NewCommittee(
+				validCommitteeMember(),
+				map[phase0.ValidatorIndex]*types.Share{ownedIndex: validShare(ownedIndex)},
+				func(map[phase0.ValidatorIndex]*types.Share) Runner { return runner },
+			)
+
+			err := committee.StartDuty(&types.CommitteeDuty{Slot: 10, ValidatorDuties: []*types.ValidatorDuty{tc.duty}})
+			require.EqualError(t, err, tc.wantErr)
+			require.Nil(t, runner.startDuty)
+		})
+	}
+}

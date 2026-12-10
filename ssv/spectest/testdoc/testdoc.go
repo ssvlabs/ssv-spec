@@ -40,6 +40,7 @@ const CommitteeSequencedDecidedDutiesDoc = "Tests decision phase for sequences o
 const CommitteeValidBeaconVoteDoc = "Tests committee behavior when processing proposal messages with valid beacon vote data"
 const CommitteeWrongBeaconVoteDoc = "Tests committee behavior when processing proposal messages with invalid beacon vote data (source >= target)"
 const CommitteeWrongRoleDoc = "Tests that the processing of a message with a wrong runner role raises an error"
+const CommitteeUnexpectedPartialSigTypeDoc = "Tests that a committee rejects a partial signature message whose type is not post-consensus"
 const CommitteeWrongMessageIDDoc = "Tests committee behavior when processing messages with incorrect message IDs that don't match the committee ID"
 const CommitteePastMsgDutyNotFinishedDoc = "Tests committee behavior when processing past proposal messages for a duty that has not finished (consensus already finished)"
 const CommitteeProposalWithConsensusDataDoc = "Tests committee behavior when processing proposal messages with ValidatorConsensusData instead of BeaconVote objects"

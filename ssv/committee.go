@@ -158,7 +158,8 @@ func (c *Committee) ProcessMessage(signedSSVMessage *types.SignedSSVMessage) err
 		}
 
 		if pSigMessages.Type != types.PostConsensusPartialSig {
-			return errors.Errorf("unknown partial signature message type: %v", pSigMessages.Type)
+			return types.NewError(types.CommitteeUnexpectedPartialSigTypeErrorCode,
+				fmt.Sprintf("unknown partial signature message type: %v", pSigMessages.Type))
 		}
 		runner, exists := c.Runners[pSigMessages.Slot]
 		if !exists {
