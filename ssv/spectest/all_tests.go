@@ -237,6 +237,7 @@ var AllTests = []tests.TestF{
 	proposerpreferences.RoundFailures,
 	proposerpreferences.MalformedPartialsNotRetained,
 	proposerpreferences.TargetGasLimit,
+	proposerpreferences.TargetGasLimitOverrideAndLowSchedule,
 
 	valcheckproposer.GloasBlocks,
 	valcheckproposer.GloasBlockListLimits,
