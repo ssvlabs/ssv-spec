@@ -175,6 +175,9 @@ const GloasProposerExternalBidDoc = "Tests the SIP #94 §4 external-build path e
 const DomainEpochDoc = "Tests the epoch the Gloas duties sign for (SIP #94 §3/§5/§6): the epoch of the duty's slot, which is the proposal slot for the proposer-preferences duty, whose dependent root is that epoch's too; each duty runs its happy flow in an epoch whose fork version and dependent root differ from every other epoch's"
 const GloasProposerJustifiedValueReproposedDoc = "Tests that a justified value is re-proposed unchanged, payload_root included, whatever the re-proposing leader's own bid was (SIP #94 §4): an operator whose own produce is an external bid leads the next round and proposes the self-build value its peers prepared"
 const GloasProposerEnvelopeOnlyPacketDoc = "Tests that the block root must be present in a post-consensus packet (SIP #94 §4): a packet carrying the envelope entry alone is rejected whole"
+const GloasAttestationIndexDoc = "Tests where the attestation data index comes from (SIP #94 §2): the round-1 leader proposes the index its own beacon node returned, and every operator signs and submits the attestation data with the index the committee decided, not the one its own beacon node returned"
+const GloasProposerOwnBlockOtherPayloadRootDoc = "Tests that the builder-operator test compares the whole envelope, not the block root alone (SIP #94 §6): the decided value carries this operator's own block with a payload root other than its own envelope's, so every operator signs the block and the derived envelope and the block is submitted, but this operator publishes no reveal"
+const GloasProposerEnvelopeExecutionRequestsRootDoc = "Tests that the envelope's execution_requests_root is the bid's, not the root of the block's parent_execution_requests (SIP #94 §6): the decided block's two roots differ, and every operator signs the envelope with the bid's root"
 
 // Documentation for runner/preconsensus tests
 const PreConsensusDuplicateMsgDoc = "Tests pre-consensus message processing with duplicate messages"
@@ -222,6 +225,7 @@ const PreConsensusAggregatorCommitteeIgnoreIfAlreadyStartedConsensusDoc = "Tests
 const ValCheckAttestationBeaconVoteDataNilDoc = "Tests attestation value check with nil attestation data"
 const ValCheckAttestationMajoritySlashableDoc = "Tests attestation value check with majority slashable attestation"
 const ValCheckAttestationMinoritySlashableDoc = "Tests attestation value check with minority slashable attestation (source and target different from previous)"
+const ValCheckAttestationMinoritySlashableLastShareDoc = "Tests attestation value check rejecting a vote that is slashable for the last of the shares only: every share is checked, not only the first"
 const ValCheckAttestationSlashableDoc = "Tests attestation value check with slashable attestation"
 const ValCheckAttestationSourceHigherThanTargetDoc = "Tests attestation value check with source epoch higher than target epoch"
 const ValCheckAttestationValidNonSlashableSlotDoc = "Tests attestation value check with valid non-slashable slot"
@@ -229,6 +233,7 @@ const ValCheckAttestationValidDoc = "Tests attestation value check with valid at
 const ValCheckAttestationUnmatchedSourceEpochDoc = "Tests attestation value check with unmatched expected source epoch from operator's own view (source epoch differs from expected)"
 const ValCheckAttestationUnmatchedTargetEpochDoc = "Tests attestation value check with unmatched target epoch from operator's own view (target epoch differs from expected)"
 const ValCheckAttestationInvalidIndexDoc = "Tests attestation value check rejecting an attestation data index above 1 (SIP #94 §2)"
+const ValCheckAttestationInvalidIndexAboveTwoDoc = "Tests attestation value check rejecting attestation data indices 3 and the largest uint64 (SIP #94 §2: only 0 and 1 are valid)"
 const ValCheckAttestationSameSlotIndexDoc = "Tests the same-slot rule of the attestation value check (SIP #94 §2): an operator whose own view establishes that the voted block was proposed in the duty's slot rejects index 1 for it, and accepts index 0 for it, index 1 for another block, and index 1 when it has no such view"
 const ValCheckAttestationCrossIndexEquivocationDoc = "Tests that the decided attestation index goes into the slashability data (SIP #94 §2): a vote differing from a signed one only in the index is a double vote"
 
@@ -266,11 +271,15 @@ const ProposerPreferencesRetainedDivergingPartialDroppedDoc = "Tests that retain
 const ProposerPreferencesReemissionAppliesPartialsPriorPreferenceRejectedDoc = "Tests SIP #94 §5 across a dependent-root change: partials the stale incarnation rejected are still retained, and the re-emission replays them, reaching quorum and submitting"
 const ProposerPreferencesNoPreferenceDoc = "Tests a duty whose preference round froze nothing (SIP #94 §5): the dependent-root request fails, so nothing is signed or broadcast, and a peer partial is rejected (ProposerPreferencesNoPreferenceErrorCode) while staying retained"
 const ProposerPreferencesReemissionAfterSubmitStaysFinishedDoc = "Tests a same-slot re-emission after the preference was submitted (SIP #94 §5): the byte-identical re-derived preference carries the prior quorum and its completion over, so nothing is submitted again, the slot stays finished, and a late partial is rejected"
+const ProposerPreferencesReemissionAfterSubmitNewDependentRootDoc = "Tests a re-emission after the slot's preference was submitted, under a changed dependent root (SIP #94 §5): the new preference has another signing root, so the prior completion does not carry over; the new preference is signed, reaches quorum and is submitted"
 const ProposerPreferencesMalformedPartialsNotRetainedDoc = "Tests that a malformed packet (SIP #94 §5/§7) is rejected before any of its partials is retained: two preference partials, more request-auth partials than MaxBuilderEntries, and a partial for an unknown validator, each arriving before its slot's duty has started"
 const ProposerPreferencesTargetGasLimitDoc = "Tests which target gas limit a preference signs (SIP #94 §5): the operator's configured gas limit when there is one, even if it equals the default or is below it, else the gas-limit schedule's latest entry at or before the proposal's epoch, else the default"
+const ProposerPreferencesTargetGasLimitOverrideAndLowScheduleDoc = "Tests two more target gas limit cases (SIP #94 §5): the operator's configured gas limit when the schedule holds only an entry after the proposal epoch, and a scheduled gas limit below the default with no operator gas limit, used as is"
 
 // Documentation for ptcattester tests
 const PTCAttesterAbstainDoc = "Tests the SIP #94 §3 abstain rule: no block seen for the slot, so the operator signs nothing and rejects peer partials"
+const PTCAttesterFalseObservationDoc = "Tests that an observation reporting payload_present or blob_data_available as False is signed and submitted like any other (SIP #94 §3): the operator signs the data its beacon node returned, its peers' partials over the same data reach quorum, and the submitted message carries that data"
+const PTCAttesterAbstainAfterObservedDutyDoc = "Tests that an abstaining duty does not keep the previous duty's observation (SIP #94 §3): after a duty with a frozen observation, a duty for a slot with no block freezes nothing, so a peer partial for that slot is rejected for lack of an observation"
 const PTCAttesterObservationDoc = "Tests the SIP #94 §3 observation lifecycle at duty start: a rejected duplicate duty keeps the running duty's frozen observation, and payload attestation data for another slot is rejected without freezing anything"
 const PTCAttesterRetainedPartialsAppliedAtDutyStartDoc = "Tests SIP #94 §3 retention: three peers' partials that arrive before this operator's duty starts are retained and, once its observation is frozen, replayed, reaching quorum and submitting the payload attestation message"
 const PTCAttesterRetainedDivergingPartialDroppedDoc = "Tests that retained PTC partials (SIP #94 §3) are checked against the observation once it is frozen: a diverging one is skipped without failing the duty, while the matching ones still apply and reach quorum with this operator's own"

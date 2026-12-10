@@ -67,11 +67,16 @@ var TestingSignedPayloadAttestationMessage = func(ks *TestKeySet) *gloas.Payload
 
 // TestingSignedPayloadAttestationMessageForSlot is TestingSignedPayloadAttestationMessage for a slot's duty.
 var TestingSignedPayloadAttestationMessageForSlot = func(ks *TestKeySet, slot phase0.Slot) *gloas.PayloadAttestationMessage {
-	data := TestingPayloadAttestationData(slot)
+	return TestingSignedPayloadAttestationMessageForData(ks, TestingPayloadAttestationData(slot))
+}
+
+// TestingSignedPayloadAttestationMessageForData is the reconstructed message the runner submits on quorum over
+// data.
+var TestingSignedPayloadAttestationMessageForData = func(ks *TestKeySet, data *gloas.PayloadAttestationData) *gloas.PayloadAttestationMessage {
 	return &gloas.PayloadAttestationMessage{
 		ValidatorIndex: TestingValidatorIndex,
 		Data:           data,
-		Signature:      signBeaconObjectAtSlot(data, types.DomainPTCAttester, ks, slot),
+		Signature:      signBeaconObjectAtSlot(data, types.DomainPTCAttester, ks, data.Slot),
 	}
 }
 
@@ -85,7 +90,10 @@ func (bn *TestingBeaconNode) GetPayloadAttestationData(slot phase0.Slot) (*gloas
 		// Answer for a different slot than requested — the §3 slot-pin mismatch (a misbehaving BN).
 		return TestingPayloadAttestationData(slot + 1), nil
 	}
-	return TestingPayloadAttestationData(slot), nil
+	data := TestingPayloadAttestationData(slot)
+	data.PayloadPresent = !bn.payloadNotPresent
+	data.BlobDataAvailable = !bn.blobDataNotAvailable
+	return data, nil
 }
 
 // SubmitPayloadAttestation records the payload attestation message's root
