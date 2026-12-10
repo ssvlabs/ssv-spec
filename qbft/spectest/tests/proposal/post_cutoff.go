@@ -1,6 +1,7 @@
 package proposal
 
 import (
+	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/qbft/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/qbft/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
@@ -9,18 +10,27 @@ import (
 
 // PostCutoff tests processing a proposal msg when round >= cutoff
 func PostCutoff() tests.SpecTest {
+	return cutoffTest("round cutoff proposal message", testdoc.ProposalPostCutoffDoc, 15)
+}
+
+// AtCutoff tests processing a proposal msg when round == cutoff (12), the first round that stops processing
+func AtCutoff() tests.SpecTest {
+	return cutoffTest("at cutoff proposal message", testdoc.ProposalAtCutoffDoc, 12)
+}
+
+func cutoffTest(name, doc string, round qbft.Round) tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 
 	pre := testingutils.BaseInstance()
-	pre.State.Round = 15
+	pre.State.Round = round
 
 	inputMessages := []*types.SignedSSVMessage{
-		testingutils.TestingProposalMessageWithRound(ks.OperatorKeys[1], types.OperatorID(1), 15),
+		testingutils.TestingProposalMessageWithRound(ks.OperatorKeys[1], types.OperatorID(1), round),
 	}
 
 	test := tests.NewMsgProcessingSpecTest(
-		"round cutoff proposal message",
-		testdoc.ProposalPostCutoffDoc,
+		name,
+		doc,
 		pre,
 		"",
 		nil,

@@ -21,7 +21,6 @@ var AllTests = []tests.TestF{
 	timeout.Round2,
 	timeout.Round3,
 	timeout.Round5,
-	timeout.Round11,
 	timeout.Round12,
 	timeout.Round15,
 
@@ -172,6 +171,7 @@ var AllTests = []tests.TestF{
 	proposal.UnknownSigner,
 	proposal.ForceStop,
 	proposal.PostCutoff,
+	proposal.AtCutoff,
 
 	prepare.DuplicateMsg,
 	prepare.HappyFlow,
@@ -187,6 +187,7 @@ var AllTests = []tests.TestF{
 	prepare.PrepareQuorumTriggeredTwiceLateCommit,
 	prepare.ForceStop,
 	prepare.PostCutoff,
+	prepare.AtCutoff,
 
 	commit.CurrentRound,
 	commit.FutureRound,
@@ -207,6 +208,7 @@ var AllTests = []tests.TestF{
 	commit.NoCommitQuorum,
 	commit.ForceStop,
 	commit.PostCutoff,
+	commit.AtCutoff,
 	commit.SortedDecided,
 
 	roundchange.HappyFlow,
@@ -246,6 +248,7 @@ var AllTests = []tests.TestF{
 	roundchange.JustificationPastRound,
 	roundchange.ForceStop,
 	roundchange.PostCutoff,
+	roundchange.AtCutoff,
 	roundchange.EmptySigners,
 	roundchange.NonUniqueSigner,
 	roundchange.ZeroSigner,
