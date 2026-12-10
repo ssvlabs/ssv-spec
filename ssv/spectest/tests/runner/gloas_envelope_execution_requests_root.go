@@ -38,7 +38,7 @@ func GloasProposerEnvelopeExecutionRequestsRoot() tests.SpecTest {
 	if err != nil {
 		panic(err.Error())
 	}
-	cd := &types.ProposerConsensusData{Duty: *duty, Version: gloas.DataVersionGloas, DataSSZ: dataSSZ}
+	cd := &types.ValidatorConsensusData{Duty: *duty, Version: gloas.DataVersionGloas, DataSSZ: dataSSZ}
 
 	var msgs []*types.SignedSSVMessage
 	for _, opID := range []types.OperatorID{1, 2, 3} {
