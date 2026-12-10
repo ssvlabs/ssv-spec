@@ -175,6 +175,7 @@ const GloasProposerExternalBidDoc = "Tests the SIP #94 §4 external-build path e
 const DomainEpochDoc = "Tests the epoch the Gloas duties sign for (SIP #94 §3/§5/§6): the epoch of the duty's slot, which is the proposal slot for the proposer-preferences duty, whose dependent root is that epoch's too; each duty runs its happy flow in an epoch whose fork version and dependent root differ from every other epoch's"
 const GloasProposerJustifiedValueReproposedDoc = "Tests that a justified value is re-proposed unchanged, payload_root included, whatever the re-proposing leader's own bid was (SIP #94 §4): an operator whose own produce is an external bid leads the next round and proposes the self-build value its peers prepared"
 const GloasProposerEnvelopeOnlyPacketDoc = "Tests that the block root must be present in a post-consensus packet (SIP #94 §4): a packet carrying the envelope entry alone is rejected whole"
+const GloasAttestationIndexDoc = "Tests where the attestation data index comes from (SIP #94 §2): the round-1 leader proposes the index its own beacon node returned, and every operator signs and submits the attestation data with the index the committee decided, not the one its own beacon node returned"
 
 // Documentation for runner/preconsensus tests
 const PreConsensusDuplicateMsgDoc = "Tests pre-consensus message processing with duplicate messages"

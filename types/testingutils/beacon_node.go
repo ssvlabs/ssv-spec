@@ -32,6 +32,9 @@ type TestingBeaconNode struct {
 	failBlockSubmit bool
 	// failProposerDutiesDependentRoot makes ProposerDutiesDependentRoot fail (SIP #94 §5).
 	failProposerDutiesDependentRoot bool
+	// attestationDataIndex, when set, is the index GetAttestationData returns in place of the fixture's (SIP #94
+	// §2: the payload-status index).
+	attestationDataIndex *uint64
 }
 
 func NewTestingBeaconNode() *TestingBeaconNode {
@@ -77,6 +80,11 @@ func (bn *TestingBeaconNode) SetFailProposerDutiesDependentRoot(v bool) {
 	bn.failProposerDutiesDependentRoot = v
 }
 
+// SetAttestationDataIndex FOR TESTING ONLY!! sets the index GetAttestationData returns; nil keeps the fixture's
+func (bn *TestingBeaconNode) SetAttestationDataIndex(index *uint64) {
+	bn.attestationDataIndex = index
+}
+
 // GetBeaconNetwork returns the beacon network the node is on
 func (bn *TestingBeaconNode) GetBeaconNetwork() types.BeaconNetwork {
 	return types.BeaconTestNetwork
@@ -86,6 +94,9 @@ func (bn *TestingBeaconNode) GetBeaconNetwork() types.BeaconNetwork {
 func (bn *TestingBeaconNode) GetAttestationData(slot phase0.Slot) (*phase0.AttestationData, spec.DataVersion, error) {
 	data := *TestingAttestationData(gloas.DataVersionGloas)
 	data.Slot = slot
+	if bn.attestationDataIndex != nil {
+		data.Index = phase0.CommitteeIndex(*bn.attestationDataIndex)
+	}
 	return &data, gloas.DataVersionGloas, nil
 }
 

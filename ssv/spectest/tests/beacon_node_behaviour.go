@@ -19,6 +19,9 @@ type BeaconNodeBehaviour struct {
 	WrongPayloadAttestationSlot bool `json:",omitempty"`
 	// FailProposerDutiesDependentRoot makes the proposer-duties dependent-root request fail (SIP #94 §5).
 	FailProposerDutiesDependentRoot bool `json:",omitempty"`
+	// AttestationDataIndex, when set, is the index of the attestation data the beacon node returns (SIP #94 §2);
+	// unset keeps the default of 1.
+	AttestationDataIndex *uint64 `json:",omitempty"`
 }
 
 // Apply configures bn; a nil behaviour leaves the defaults.
@@ -31,4 +34,5 @@ func (b *BeaconNodeBehaviour) Apply(bn *testingutils.TestingBeaconNode) {
 	bn.SetFailBlockSubmit(b.FailBlockSubmit)
 	bn.SetWrongPayloadAttestationSlot(b.WrongPayloadAttestationSlot)
 	bn.SetFailProposerDutiesDependentRoot(b.FailProposerDutiesDependentRoot)
+	bn.SetAttestationDataIndex(b.AttestationDataIndex)
 }

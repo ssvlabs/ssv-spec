@@ -212,6 +212,25 @@ var postConsensusAttestationMsg = func(
 	wrongBeaconSig bool,
 	validatorIndex phase0.ValidatorIndex,
 ) *types.PartialSignatureMessages {
+	return postConsensusAttestationMsgWithIndex(sk, id, slot, wrongRoot, wrongBeaconSig, validatorIndex,
+		TestingAttestationData(gloas.DataVersionGloas).Index)
+}
+
+// PostConsensusAttestationMsgWithIndex is PostConsensusAttestationMsg over attestation data with the given index
+// (SIP #94 §2: the decided payload-status index).
+var PostConsensusAttestationMsgWithIndex = func(sk *bls.SecretKey, id types.OperatorID, index phase0.CommitteeIndex) *types.PartialSignatureMessages {
+	return postConsensusAttestationMsgWithIndex(sk, id, TestingDutySlotV(gloas.DataVersionGloas), false, false, TestingValidatorIndex, index)
+}
+
+var postConsensusAttestationMsgWithIndex = func(
+	sk *bls.SecretKey,
+	id types.OperatorID,
+	slot phase0.Slot,
+	wrongRoot bool,
+	wrongBeaconSig bool,
+	validatorIndex phase0.ValidatorIndex,
+	index phase0.CommitteeIndex,
+) *types.PartialSignatureMessages {
 
 	sampleAttData := TestingAttestationData(gloas.DataVersionGloas)
 
@@ -221,7 +240,7 @@ var postConsensusAttestationMsg = func(
 
 	attData := &phase0.AttestationData{
 		Slot:            slot,
-		Index:           sampleAttData.Index, // SIP #94 §2: the payload-status index, matching TestBeaconVote
+		Index:           index, // SIP #94 §2: the payload-status index
 		BeaconBlockRoot: sampleAttData.BeaconBlockRoot,
 		Source:          sampleAttData.Source,
 		Target:          sampleAttData.Target,

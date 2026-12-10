@@ -38,6 +38,7 @@ var AllTests = []tests.TestF{
 	runner.GloasProposerEnvelopeOnlyPacket,
 	runner.GloasProposerJustifiedValueReproposed,
 	runner.GloasProposerNotBuilderOperator,
+	runner.GloasAttestationIndex,
 	runner.DomainEpoch,
 
 	postconsensus.TooManyRoots,
