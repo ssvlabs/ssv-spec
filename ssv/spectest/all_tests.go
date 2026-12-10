@@ -216,6 +216,7 @@ var AllTests = []tests.TestF{
 	valcheckattestations.SameSlotIndex,
 
 	ptcattester.Abstain,
+	ptcattester.FalseObservation,
 	ptcattester.DivergingObservation,
 	ptcattester.Observation,
 	ptcattester.RetainedPartialsAppliedAtDutyStart,

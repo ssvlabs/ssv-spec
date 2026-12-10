@@ -5,6 +5,7 @@ import (
 	"github.com/herumi/bls-eth-go-binary/bls"
 
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 // ==================================================
@@ -57,6 +58,11 @@ var PreConsensusPTCWrongRootMsg = func(msgSK *bls.SecretKey, msgID types.Operato
 	return ptcMsg(msgSK, msgID, 1, true, TestingDutySlotGloas, false)
 }
 
+// PreConsensusPTCMsgForData is an operator's PTC partial over the given observation, for the duty of its slot.
+var PreConsensusPTCMsgForData = func(msgSK *bls.SecretKey, msgID types.OperatorID, data *gloas.PayloadAttestationData) *types.PartialSignatureMessages {
+	return ptcMsgForData(msgSK, msgID, 1, data, false)
+}
+
 var ptcMsg = func(
 	sk *bls.SecretKey,
 	id types.OperatorID,
@@ -65,15 +71,25 @@ var ptcMsg = func(
 	slot phase0.Slot,
 	wrongBeaconSig bool,
 ) *types.PartialSignatureMessages {
-	signer := NewTestingKeyManager()
-	beacon := NewTestingBeaconNode()
-	epoch := types.BeaconTestNetwork.EstimatedEpochAtSlot(slot)
-	d, _ := beacon.DomainData(epoch, types.DomainPTCAttester)
-
 	data := TestingPayloadAttestationData(slot)
 	if divergingData {
 		data = TestingDivergingPayloadAttestationData(slot)
 	}
+	return ptcMsgForData(sk, id, msgCnt, data, wrongBeaconSig)
+}
+
+var ptcMsgForData = func(
+	sk *bls.SecretKey,
+	id types.OperatorID,
+	msgCnt int,
+	data *gloas.PayloadAttestationData,
+	wrongBeaconSig bool,
+) *types.PartialSignatureMessages {
+	slot := data.Slot
+	signer := NewTestingKeyManager()
+	beacon := NewTestingBeaconNode()
+	epoch := types.BeaconTestNetwork.EstimatedEpochAtSlot(slot)
+	d, _ := beacon.DomainData(epoch, types.DomainPTCAttester)
 	signed, root, _ := signer.SignBeaconObject(data, d, sk.GetPublicKey().Serialize(), types.DomainPTCAttester)
 	if wrongBeaconSig {
 		signed, root, _ = signer.SignBeaconObject(data, d, Testing7SharesSet().ValidatorPK.Serialize(), types.DomainPTCAttester)

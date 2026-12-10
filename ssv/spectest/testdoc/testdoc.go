@@ -272,6 +272,7 @@ const ProposerPreferencesTargetGasLimitDoc = "Tests which target gas limit a pre
 
 // Documentation for ptcattester tests
 const PTCAttesterAbstainDoc = "Tests the SIP #94 §3 abstain rule: no block seen for the slot, so the operator signs nothing and rejects peer partials"
+const PTCAttesterFalseObservationDoc = "Tests that an observation reporting payload_present or blob_data_available as False is signed and submitted like any other (SIP #94 §3): the operator signs the data its beacon node returned, its peers' partials over the same data reach quorum, and the submitted message carries that data"
 const PTCAttesterObservationDoc = "Tests the SIP #94 §3 observation lifecycle at duty start: a rejected duplicate duty keeps the running duty's frozen observation, and payload attestation data for another slot is rejected without freezing anything"
 const PTCAttesterRetainedPartialsAppliedAtDutyStartDoc = "Tests SIP #94 §3 retention: three peers' partials that arrive before this operator's duty starts are retained and, once its observation is frozen, replayed, reaching quorum and submitting the payload attestation message"
 const PTCAttesterRetainedDivergingPartialDroppedDoc = "Tests that retained PTC partials (SIP #94 §3) are checked against the observation once it is frozen: a diverging one is skipped without failing the duty, while the matching ones still apply and reach quorum with this operator's own"
