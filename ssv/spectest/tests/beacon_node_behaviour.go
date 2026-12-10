@@ -22,6 +22,10 @@ type BeaconNodeBehaviour struct {
 	// AttestationDataIndex, when set, is the index of the attestation data the beacon node returns (SIP #94 §2);
 	// unset keeps the default of 1.
 	AttestationDataIndex *uint64 `json:",omitempty"`
+	// PayloadNotPresent and BlobDataNotAvailable make the payload attestation data report payload_present = false
+	// and blob_data_available = false (SIP #94 §3).
+	PayloadNotPresent    bool `json:",omitempty"`
+	BlobDataNotAvailable bool `json:",omitempty"`
 }
 
 // Apply configures bn; a nil behaviour leaves the defaults.
@@ -35,4 +39,6 @@ func (b *BeaconNodeBehaviour) Apply(bn *testingutils.TestingBeaconNode) {
 	bn.SetWrongPayloadAttestationSlot(b.WrongPayloadAttestationSlot)
 	bn.SetFailProposerDutiesDependentRoot(b.FailProposerDutiesDependentRoot)
 	bn.SetAttestationDataIndex(b.AttestationDataIndex)
+	bn.SetPayloadNotPresent(b.PayloadNotPresent)
+	bn.SetBlobDataNotAvailable(b.BlobDataNotAvailable)
 }
