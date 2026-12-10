@@ -6,6 +6,7 @@ import (
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 // ==================================================
@@ -80,6 +81,20 @@ var TestingAttestationResponseBeaconObjectForValidatorIndex = func(ks *TestKeySe
 	return &electra.SingleAttestation{
 		CommitteeIndex: duty.CommitteeIndex,
 		AttesterIndex:  validatorIndex,
+		Data:           attData,
+		Signature:      signBeaconObject(attData, types.DomainAttester, ks),
+	}
+}
+
+// TestingAttestationResponseBeaconObjectWithIndex is TestingAttestationResponseBeaconObject over attestation data
+// with the given index (SIP #94 §2: the decided payload-status index).
+var TestingAttestationResponseBeaconObjectWithIndex = func(ks *TestKeySet, index phase0.CommitteeIndex) types.HashRoot {
+	duty := TestingAttesterDutyForValidator(gloas.DataVersionGloas, TestingValidatorIndex).ValidatorDuties[0]
+	attData := TestingAttestationData(gloas.DataVersionGloas)
+	attData.Index = index
+	return &electra.SingleAttestation{
+		CommitteeIndex: duty.CommitteeIndex,
+		AttesterIndex:  TestingValidatorIndex,
 		Data:           attData,
 		Signature:      signBeaconObject(attData, types.DomainAttester, ks),
 	}
