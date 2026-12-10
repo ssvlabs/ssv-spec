@@ -225,6 +225,7 @@ const PreConsensusAggregatorCommitteeIgnoreIfAlreadyStartedConsensusDoc = "Tests
 const ValCheckAttestationBeaconVoteDataNilDoc = "Tests attestation value check with nil attestation data"
 const ValCheckAttestationMajoritySlashableDoc = "Tests attestation value check with majority slashable attestation"
 const ValCheckAttestationMinoritySlashableDoc = "Tests attestation value check with minority slashable attestation (source and target different from previous)"
+const ValCheckAttestationMinoritySlashableLastShareDoc = "Tests attestation value check rejecting a vote that is slashable for the last of the shares only: every share is checked, not only the first"
 const ValCheckAttestationSlashableDoc = "Tests attestation value check with slashable attestation"
 const ValCheckAttestationSourceHigherThanTargetDoc = "Tests attestation value check with source epoch higher than target epoch"
 const ValCheckAttestationValidNonSlashableSlotDoc = "Tests attestation value check with valid non-slashable slot"
@@ -232,6 +233,7 @@ const ValCheckAttestationValidDoc = "Tests attestation value check with valid at
 const ValCheckAttestationUnmatchedSourceEpochDoc = "Tests attestation value check with unmatched expected source epoch from operator's own view (source epoch differs from expected)"
 const ValCheckAttestationUnmatchedTargetEpochDoc = "Tests attestation value check with unmatched target epoch from operator's own view (target epoch differs from expected)"
 const ValCheckAttestationInvalidIndexDoc = "Tests attestation value check rejecting an attestation data index above 1 (SIP #94 §2)"
+const ValCheckAttestationInvalidIndexAboveTwoDoc = "Tests attestation value check rejecting attestation data indices 3 and the largest uint64 (SIP #94 §2: only 0 and 1 are valid)"
 const ValCheckAttestationSameSlotIndexDoc = "Tests the same-slot rule of the attestation value check (SIP #94 §2): an operator whose own view establishes that the voted block was proposed in the duty's slot rejects index 1 for it, and accepts index 0 for it, index 1 for another block, and index 1 when it has no such view"
 const ValCheckAttestationCrossIndexEquivocationDoc = "Tests that the decided attestation index goes into the slashability data (SIP #94 §2): a vote differing from a signed one only in the index is a double vote"
 
@@ -277,6 +279,7 @@ const ProposerPreferencesTargetGasLimitOverrideAndLowScheduleDoc = "Tests two mo
 // Documentation for ptcattester tests
 const PTCAttesterAbstainDoc = "Tests the SIP #94 §3 abstain rule: no block seen for the slot, so the operator signs nothing and rejects peer partials"
 const PTCAttesterFalseObservationDoc = "Tests that an observation reporting payload_present or blob_data_available as False is signed and submitted like any other (SIP #94 §3): the operator signs the data its beacon node returned, its peers' partials over the same data reach quorum, and the submitted message carries that data"
+const PTCAttesterAbstainAfterObservedDutyDoc = "Tests that an abstaining duty does not keep the previous duty's observation (SIP #94 §3): after a duty with a frozen observation, a duty for a slot with no block freezes nothing, so a peer partial for that slot is rejected for lack of an observation"
 const PTCAttesterObservationDoc = "Tests the SIP #94 §3 observation lifecycle at duty start: a rejected duplicate duty keeps the running duty's frozen observation, and payload attestation data for another slot is rejected without freezing anything"
 const PTCAttesterRetainedPartialsAppliedAtDutyStartDoc = "Tests SIP #94 §3 retention: three peers' partials that arrive before this operator's duty starts are retained and, once its observation is frozen, replayed, reaching quorum and submitting the payload attestation message"
 const PTCAttesterRetainedDivergingPartialDroppedDoc = "Tests that retained PTC partials (SIP #94 §3) are checked against the observation once it is frozen: a diverging one is skipped without failing the duty, while the matching ones still apply and reach quorum with this operator's own"
