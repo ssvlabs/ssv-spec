@@ -39,6 +39,7 @@ const CommitteeSequencedDecidedDutiesDoc = "Tests decision phase for sequences o
 // Documentation for committee/singleduty tests
 const CommitteeValidBeaconVoteDoc = "Tests committee behavior when processing proposal messages with valid beacon vote data"
 const CommitteeWrongBeaconVoteDoc = "Tests committee behavior when processing proposal messages with invalid beacon vote data (source >= target)"
+const CommitteeWrongRoleDoc = "Tests that the processing of a message with a wrong runner role raises an error"
 const CommitteeWrongMessageIDDoc = "Tests committee behavior when processing messages with incorrect message IDs that don't match the committee ID"
 const CommitteePastMsgDutyNotFinishedDoc = "Tests committee behavior when processing past proposal messages for a duty that has not finished (consensus already finished)"
 const CommitteeProposalWithConsensusDataDoc = "Tests committee behavior when processing proposal messages with ValidatorConsensusData instead of BeaconVote objects"
@@ -215,4 +216,5 @@ const ValCheckDutyWrongValidatorIndexDoc = "Tests duty value check with wrong va
 const ValCheckDutyWrongValidatorPKDoc = "Tests duty value check with wrong validator public key across different roles"
 
 // Documentation for valcheckproposer tests
+const ValCheckBadDecodingDoc = "Tests value check with bad decoding for role"
 const ValCheckProposerBlindedBlockDoc = "Tests proposer value check with blinded block data"

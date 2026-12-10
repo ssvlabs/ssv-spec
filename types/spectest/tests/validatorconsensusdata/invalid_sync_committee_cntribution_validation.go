@@ -11,7 +11,8 @@ import (
 // InvalidSyncCommitteeContributionValidation tests an invalid consensus data with sync committee contrib.
 func InvalidSyncCommitteeContributionValidation() *ValidatorConsensusDataTest {
 
-	cd := testingutils.TestSyncCommitteeContributionConsensusData
+	cdCopy := *testingutils.TestSyncCommitteeContributionConsensusData
+	cd := &cdCopy
 	cd.DataSSZ = testingutils.TestingAttestationDataBytes(spec.DataVersionPhase0)
 
 	return NewValidatorConsensusDataTest(

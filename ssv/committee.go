@@ -122,6 +122,9 @@ func (c *Committee) ProcessMessage(signedSSVMessage *types.SignedSSVMessage) err
 	if err := c.validateMessage(msg); err != nil {
 		return errors.Wrap(err, "Message invalid")
 	}
+	if msg.GetID().GetRoleType() != types.RoleCommittee {
+		return types.NewError(types.CommitteeWrongRoleErrorCode, "msg role is invalid")
+	}
 
 	switch msg.GetType() {
 	case types.SSVConsensusMsgType:
@@ -154,18 +157,17 @@ func (c *Committee) ProcessMessage(signedSSVMessage *types.SignedSSVMessage) err
 			return errors.Wrap(err, "invalid PartialSignatureMessages")
 		}
 
-		if pSigMessages.Type == types.PostConsensusPartialSig {
-			runner, exists := c.Runners[pSigMessages.Slot]
-			if !exists {
-				return types.NewError(types.NoRunnerForSlotErrorCode, "no runner found for message's slot")
-			}
-			return runner.ProcessPostConsensus(pSigMessages)
+		if pSigMessages.Type != types.PostConsensusPartialSig {
+			return errors.Errorf("unknown partial signature message type: %v", pSigMessages.Type)
 		}
+		runner, exists := c.Runners[pSigMessages.Slot]
+		if !exists {
+			return types.NewError(types.NoRunnerForSlotErrorCode, "no runner found for message's slot")
+		}
+		return runner.ProcessPostConsensus(pSigMessages)
 	default:
 		return fmt.Errorf("unknown msg")
 	}
-	return nil
-
 }
 
 func (c *Committee) validateMessage(msg *types.SSVMessage) error {

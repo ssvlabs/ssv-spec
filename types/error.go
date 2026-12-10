@@ -88,6 +88,8 @@ const (
 	BeaconVoteNilCheckpointErrorCode
 	UnexpectedJustificationErrorCode
 	JustificationWithFullDataErrorCode
+
+	CommitteeWrongRoleErrorCode
 )
 
 type Error struct {

@@ -87,6 +87,7 @@ var AllTests = []tests.TestF{
 	committeesingleduty.PastMessageDutyDoesNotExist,
 	committeesingleduty.ProposalWithConsensusData,
 	committeesingleduty.WrongMessageID,
+	committeesingleduty.WrongRole,
 	committeesingleduty.StartWithNoSharesForDuty,
 	committeesingleduty.MissingSomeShares,
 
@@ -166,6 +167,7 @@ var AllTests = []tests.TestF{
 	valcheckduty.WrongValidatorPK,
 	valcheckduty.WrongDutyType,
 	valcheckduty.FarFutureDutySlot,
+	valcheckduty.WrongDecoding,
 
 	valcheckattestations.Slashable,
 	valcheckattestations.SourceHigherThanTarget,

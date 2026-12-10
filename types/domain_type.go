@@ -110,8 +110,7 @@ func mainnetForks() []*ForkData {
 			Domain: GenesisMainnet,
 		},
 		{
-			// TODO: Update this when the mainnet fork is known
-			Epoch:  0,
+			Epoch:  327_375,
 			Domain: AlanMainnet,
 		},
 	}
