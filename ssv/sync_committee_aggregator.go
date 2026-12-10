@@ -6,11 +6,11 @@ import (
 
 	"github.com/attestantio/go-eth2-client/spec/altair"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
 	"github.com/pkg/errors"
 
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 type SyncCommitteeAggregatorRunner struct {
@@ -125,7 +125,7 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.Par
 	duty := r.GetState().StartingDuty.(*types.ValidatorDuty)
 
 	// fetch contributions
-	contributions, ver, err := r.GetBeaconNode().GetSyncCommitteeContribution(duty.DutySlot(), selectionProofs, subnets)
+	contributions, _, err := r.GetBeaconNode().GetSyncCommitteeContribution(duty.DutySlot(), selectionProofs, subnets)
 	if err != nil {
 		return errors.Wrap(err, "could not get sync committee contribution")
 	}
@@ -134,10 +134,11 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.Par
 		return errors.Wrap(err, "could not marshal contributions")
 	}
 
-	// create consensus object
+	// create consensus object. The Version is part of the decided value, so operators stamp it identically:
+	// Gloas, as for the other duties (SIP #94 §2 and §4).
 	input := &types.ValidatorConsensusData{
 		Duty:    *duty,
-		Version: ver,
+		Version: gloas.DataVersionGloas,
 		DataSSZ: byts,
 	}
 
@@ -301,8 +302,8 @@ func (r *SyncCommitteeAggregatorRunner) generateContributionAndProof(contrib alt
 	return contribAndProof, contribAndProofRoot, nil
 }
 
-func (r *SyncCommitteeAggregatorRunner) expectedPreConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error) {
-	sszIndexes := make([]ssz.HashRoot, 0)
+func (r *SyncCommitteeAggregatorRunner) expectedPreConsensusRootsAndDomain() ([]types.HashRoot, phase0.DomainType, error) {
+	sszIndexes := make([]types.HashRoot, 0)
 	for _, index := range r.GetState().StartingDuty.(*types.ValidatorDuty).ValidatorSyncCommitteeIndices {
 		subnet, err := r.GetBeaconNode().SyncCommitteeSubnetID(phase0.CommitteeIndex(index))
 		if err != nil {
@@ -317,28 +318,28 @@ func (r *SyncCommitteeAggregatorRunner) expectedPreConsensusRootsAndDomain() ([]
 	return sszIndexes, types.DomainSyncCommitteeSelectionProof, nil
 }
 
-// expectedPostConsensusRootsAndDomain an INTERNAL function, returns the expected post-consensus roots to sign
-func (r *SyncCommitteeAggregatorRunner) expectedPostConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error) {
+// expectedPostConsensusSigningRoots an INTERNAL function, returns the expected post-consensus roots to sign
+func (r *SyncCommitteeAggregatorRunner) expectedPostConsensusSigningRoots() ([]PostConsensusSigningRoot, error) {
 	// get contributions
 	validatorConsensusData := &types.ValidatorConsensusData{}
 	err := validatorConsensusData.Decode(r.GetState().DecidedValue)
 	if err != nil {
-		return nil, types.DomainError, errors.Wrap(err, "could not create consensus data")
+		return nil, errors.Wrap(err, "could not create consensus data")
 	}
 	contributions, err := validatorConsensusData.GetSyncCommitteeContributions()
 	if err != nil {
-		return nil, phase0.DomainType{}, errors.Wrap(err, "could not get contributions")
+		return nil, errors.Wrap(err, "could not get contributions")
 	}
 
-	ret := make([]ssz.HashRoot, 0)
+	ret := make([]types.HashRoot, 0)
 	for _, contrib := range contributions {
 		contribAndProof, _, err := r.generateContributionAndProof(contrib.Contribution, contrib.SelectionProofSig)
 		if err != nil {
-			return nil, types.DomainError, errors.Wrap(err, "could not generate contribution and proof")
+			return nil, errors.Wrap(err, "could not generate contribution and proof")
 		}
 		ret = append(ret, contribAndProof)
 	}
-	return ret, types.DomainContributionAndProof, nil
+	return r.BaseRunner.expectedSigningRoots(r, ret, types.DomainContributionAndProof)
 }
 
 // executeDuty steps:

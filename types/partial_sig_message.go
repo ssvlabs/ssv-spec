@@ -16,8 +16,8 @@ const (
 	SelectionProofPartialSig = PartialSigMsgType(2)
 	// ContributionProofs is the partial selection proofs for sync committee contributions (it's an array of sigs)
 	ContributionProofs = PartialSigMsgType(3)
-	// ValidatorRegistrationPartialSig is a partial signature over a ValidatorRegistration object
-	ValidatorRegistrationPartialSig = PartialSigMsgType(4)
+	// Value 4 stays reserved for the ValidatorRegistration partial-sig type retired at Gloas; don't reuse the gap.
+
 	// VoluntaryExitPartialSig is a partial signature over a VoluntaryExit object
 	VoluntaryExitPartialSig = PartialSigMsgType(5)
 	// Value 6 stays unused.
@@ -29,7 +29,7 @@ const (
 	// RequestAuthPartialSig is a partial signature over a builder-specs BuilderRequestAuth object,
 	// authenticating direct validator→builder requests for a proposal slot (SIP #94 §5 extension).
 	// Carried by the RoleProposerPreferences runner (like ProposerPreferencesPartialSig); the two
-	// pre-consensus types are told apart only by their signing domain, not by PartialSigMsgType.
+	// pre-consensus types are told apart by their PartialSigMsgType, each under its own signing domain.
 	RequestAuthPartialSig = PartialSigMsgType(9)
 )
 

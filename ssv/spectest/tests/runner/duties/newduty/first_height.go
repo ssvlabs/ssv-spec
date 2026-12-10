@@ -21,7 +21,12 @@ func FirstHeight() tests.SpecTest {
 				Duty:      &testingutils.TestingSyncCommitteeContributionDutyFirstSlot,
 				Threshold: ks.Threshold,
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusCustomSlotContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, 0),
+					// The runner sends its proofs at the duty's slot, 0 here.
+					func() *types.PartialSignatureMessages {
+						msg := testingutils.PreConsensusCustomSlotContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, 0)
+						msg.Slot = 0
+						return msg
+					}(),
 					// broadcasts when starting a new duty
 				},
 			},
@@ -41,7 +46,7 @@ func FirstHeight() tests.SpecTest {
 				Duty:      &testingutils.TestingProposerDutyFirstSlot,
 				Threshold: ks.Threshold,
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusRandaoMsg(ks.Shares[1], 1),
+					testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingProposerDutyFirstSlot.Slot),
 					// broadcasts when starting a new duty
 				},
 			},

@@ -9,8 +9,8 @@ const (
 	RoleProposer                  = RunnerRole(2)
 	RoleSyncCommitteeContribution = RunnerRole(3)
 
-	RoleValidatorRegistration = RunnerRole(4)
-	RoleVoluntaryExit         = RunnerRole(5)
+	// Value 4 stays reserved for the validator-registration runner retired at Gloas.
+	RoleVoluntaryExit = RunnerRole(5)
 
 	// Gloas (ePBS) roles, per SIP #94. Value 6 stays unused.
 	RolePTCAttester         = RunnerRole(7)
@@ -30,8 +30,6 @@ func (r RunnerRole) String() string {
 		return "PROPOSER_RUNNER"
 	case RoleSyncCommitteeContribution:
 		return "SYNC_COMMITTEE_CONTRIBUTION_RUNNER"
-	case RoleValidatorRegistration:
-		return "VALIDATOR_REGISTRATION_RUNNER"
 	case RoleVoluntaryExit:
 		return "VOLUNTARY_EXIT_RUNNER"
 	case RolePTCAttester:

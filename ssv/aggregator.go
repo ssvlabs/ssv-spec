@@ -4,13 +4,13 @@ import (
 	"fmt"
 
 	"github.com/attestantio/go-eth2-client/spec"
-	"github.com/attestantio/go-eth2-client/spec/electra"
+	eth2gloas "github.com/attestantio/go-eth2-client/spec/gloas"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
 	"github.com/pkg/errors"
 
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 type AggregatorRunner struct {
@@ -95,7 +95,7 @@ func (r *AggregatorRunner) ProcessPreConsensus(signedMsg *types.PartialSignature
 	// TODO waitToSlotTwoThirds
 
 	// get block data
-	res, ver, err := r.GetBeaconNode().SubmitAggregateSelectionProof(duty.Slot, duty.CommitteeIndex, duty.CommitteeLength, duty.ValidatorIndex, fullSig)
+	res, _, err := r.GetBeaconNode().SubmitAggregateSelectionProof(duty.Slot, duty.CommitteeIndex, duty.CommitteeLength, duty.ValidatorIndex, fullSig)
 	if err != nil {
 		return errors.Wrap(err, "failed to submit aggregate and proof")
 	}
@@ -104,9 +104,10 @@ func (r *AggregatorRunner) ProcessPreConsensus(signedMsg *types.PartialSignature
 	if err != nil {
 		return errors.Wrap(err, "could not marshal aggregate and proof")
 	}
+	// The Version is part of the decided value, so operators stamp it identically: Gloas (SIP #94 §2).
 	input := &types.ValidatorConsensusData{
 		Duty:    *duty,
-		Version: ver,
+		Version: gloas.DataVersionGloas,
 		DataSSZ: byts,
 	}
 
@@ -223,23 +224,23 @@ func (r *AggregatorRunner) ProcessPostConsensus(signedMsg *types.PartialSignatur
 	return nil
 }
 
-func (r *AggregatorRunner) expectedPreConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error) {
-	return []ssz.HashRoot{types.SSZUint64(r.GetState().StartingDuty.DutySlot())}, types.DomainSelectionProof, nil
+func (r *AggregatorRunner) expectedPreConsensusRootsAndDomain() ([]types.HashRoot, phase0.DomainType, error) {
+	return []types.HashRoot{types.SSZUint64(r.GetState().StartingDuty.DutySlot())}, types.DomainSelectionProof, nil
 }
 
-// expectedPostConsensusRootsAndDomain an INTERNAL function, returns the expected post-consensus roots to sign
-func (r *AggregatorRunner) expectedPostConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error) {
+// expectedPostConsensusSigningRoots an INTERNAL function, returns the expected post-consensus roots to sign
+func (r *AggregatorRunner) expectedPostConsensusSigningRoots() ([]PostConsensusSigningRoot, error) {
 	cd := &types.ValidatorConsensusData{}
 	err := cd.Decode(r.GetState().DecidedValue)
 	if err != nil {
-		return nil, types.DomainError, errors.Wrap(err, "could not create consensus data")
+		return nil, errors.Wrap(err, "could not create consensus data")
 	}
 	_, hashRoot, err := cd.GetAggregateAndProof()
 	if err != nil {
-		return nil, phase0.DomainType{}, errors.Wrap(err, "could not get aggregate and proof")
+		return nil, errors.Wrap(err, "could not get aggregate and proof")
 	}
 
-	return []ssz.HashRoot{hashRoot}, types.DomainAggregateAndProof, nil
+	return r.BaseRunner.expectedSigningRoots(r, []types.HashRoot{hashRoot}, types.DomainAggregateAndProof)
 }
 
 // executeDuty steps:
@@ -327,52 +328,20 @@ func (r *AggregatorRunner) GetOperatorSigner() *types.OperatorSigner {
 	return r.operatorSigner
 }
 
-// Constructs a VersionedSignedAggregateAndProof from a VersionedAggregateAndProof and a signature
+// constructVersionedSignedAggregateAndProof constructs a signed aggregate and proof from a Gloas aggregate and
+// proof and a signature (SIP #94 §2).
 func constructVersionedSignedAggregateAndProof(aggregateAndProof spec.VersionedAggregateAndProof, signature phase0.BLSSignature) (*spec.VersionedSignedAggregateAndProof, error) {
-	ret := &spec.VersionedSignedAggregateAndProof{
+	if aggregateAndProof.Version != gloas.DataVersionGloas {
+		return nil, fmt.Errorf("unknown version %s for signed aggregate and proof", aggregateAndProof.Version.String())
+	}
+	if aggregateAndProof.Gloas == nil {
+		return nil, errors.New("nil Gloas aggregate and proof")
+	}
+	return &spec.VersionedSignedAggregateAndProof{
 		Version: aggregateAndProof.Version,
-	}
-
-	switch ret.Version {
-	case spec.DataVersionPhase0:
-		ret.Phase0 = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Phase0,
+		Gloas: &eth2gloas.SignedAggregateAndProof{
+			Message:   aggregateAndProof.Gloas,
 			Signature: signature,
-		}
-	case spec.DataVersionAltair:
-		ret.Altair = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Altair,
-			Signature: signature,
-		}
-	case spec.DataVersionBellatrix:
-		ret.Bellatrix = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Bellatrix,
-			Signature: signature,
-		}
-	case spec.DataVersionCapella:
-		ret.Capella = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Capella,
-			Signature: signature,
-		}
-	case spec.DataVersionDeneb:
-		ret.Deneb = &phase0.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Deneb,
-			Signature: signature,
-		}
-	case spec.DataVersionElectra:
-		ret.Electra = &electra.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Electra,
-			Signature: signature,
-		}
-	case spec.DataVersionFulu:
-		ret.Fulu = &electra.SignedAggregateAndProof{
-			Message:   aggregateAndProof.Fulu,
-			Signature: signature,
-		}
-
-	default:
-		return nil, fmt.Errorf("unknown version for signed aggregate and proof")
-	}
-
-	return ret, nil
+		},
+	}, nil
 }

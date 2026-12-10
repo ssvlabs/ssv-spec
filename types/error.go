@@ -14,7 +14,7 @@ const (
 	WrongMessageHeightErrorCode
 	SignerIsNotInCommitteeErrorCode
 	NonUniqueSignerErrorCode
-	ValidatorRegistrationNoConsensusDataErrorCode
+	_ // reserved: retired validator-registration duty
 	ValidatorExitNoConsensusDataErrorCode
 	UnknownDutyRoleDataErrorCode
 	UnknownBlockVersionErrorCode
@@ -41,8 +41,8 @@ const (
 	ReconstructSignatureErrorCode
 	SlashableAttestationErrorCode
 	DecidedWrongInstanceErrorCode
-	ValidatorRegistrationNoConsensusPhaseErrorCode
-	ValidatorRegistrationNoPostConsensusPhaseErrorCode
+	_ // reserved: retired validator-registration runner
+	_ // reserved: retired validator-registration runner
 	ValidatorExitNoConsensusPhaseErrorCode
 	ValidatorExitNoPostConsensusPhaseErrorCode
 	SSVMessageHasInvalidSignatureErrorCode
@@ -91,6 +91,38 @@ const (
 
 	CommitteeWrongRoleErrorCode
 	CommitteeUnexpectedPartialSigTypeErrorCode
+
+	// Gloas (ePBS), SIP #94.
+	ProposerBlockSlotMismatchErrorCode
+	BeaconVoteInvalidIndexErrorCode
+	SlashableProposalErrorCode
+	PTCAttesterNoConsensusPhaseErrorCode
+	PTCAttesterNoPostConsensusPhaseErrorCode
+	PTCAttesterNoObservationErrorCode
+	ProposerPreferencesNoConsensusPhaseErrorCode
+	ProposerPreferencesNoPostConsensusPhaseErrorCode
+	ProposerPreferencesNoPreferenceErrorCode
+	RequestAuthNoAuthErrorCode
+	ProposerDutySlotMismatchErrorCode
+	PTCAttesterWrongSlotErrorCode
+	RequestAuthWrongRootsCountErrorCode
+	ProposerPreferencesUnexpectedPartialSigTypeErrorCode
+	ProposerBlockProposerIndexMismatchErrorCode
+	ProposerBlockSubmitFailedErrorCode
+	ProposerEnvelopeSignFailedErrorCode
+	ProposerBidSlotMismatchErrorCode
+	ProposerBidParentRootMismatchErrorCode
+	ProposerPreferencesBroadcastFailedErrorCode
+	BeaconVoteSameSlotIndexErrorCode
+	ProposerBlockListLimitErrorCode
+	ProposerPreferencesTooManyBuilderEntriesErrorCode
+	ProposerBidFeeRecipientMismatchErrorCode
+	ProposerConsensusDataDecodeErrorCode
+	UnknownVersionErrorCode
+	AggregatorIndexMismatchErrorCode
+
+	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
+	errorCodesEnd
 )
 
 type Error struct {
