@@ -17,24 +17,19 @@ var TestingForkData = types.ForkData{Epoch: TestingDutyEpoch, Domain: TestingSSV
 // Consensus Data - Invalid Types
 // ==================================================
 
-var EncodeConsensusDataTest = func(cd *types.ProposerConsensusData) []byte {
+var EncodeConsensusDataTest = func(cd *types.ValidatorConsensusData) []byte {
 	encodedCD, _ := cd.Encode()
 	return encodedCD
 }
 
-var EncodeAggregatorCommitteeConsensusDataTest = func(cd *types.AggregatorCommitteeConsensusData) []byte {
-	encodedCD, _ := cd.Encode()
-	return encodedCD
-}
-
-var TestConsensusUnkownDutyTypeData = &types.ProposerConsensusData{
+var TestConsensusUnkownDutyTypeData = &types.ValidatorConsensusData{
 	Duty:    TestingUnknownDutyType,
 	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
 	Version: spec.DataVersionPhase0,
 }
 var TestConsensusUnkownDutyTypeDataByts, _ = TestConsensusUnkownDutyTypeData.Encode()
 
-var TestConsensusWrongDutyPKData = &types.ProposerConsensusData{
+var TestConsensusWrongDutyPKData = &types.ValidatorConsensusData{
 	Duty:    TestingWrongDutyPK,
 	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
 	Version: spec.DataVersionPhase0,

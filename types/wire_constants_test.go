@@ -71,10 +71,11 @@ func TestWireConstants(t *testing.T) {
 			want RunnerRole
 		}{
 			{"RoleCommittee", RoleCommittee, 0},
+			{"RoleAggregator", RoleAggregator, 1},
 			{"RoleProposer", RoleProposer, 2},
+			{"RoleSyncCommitteeContribution", RoleSyncCommitteeContribution, 3},
 			{"RoleValidatorRegistration", RoleValidatorRegistration, 4},
 			{"RoleVoluntaryExit", RoleVoluntaryExit, 5},
-			{"RoleAggregatorCommittee", RoleAggregatorCommittee, 6},
 			{"RolePTCAttester", RolePTCAttester, 7},
 			{"RoleProposerPreferences", RoleProposerPreferences, 8},
 			{"RoleUnknown", RoleUnknown, -1},
@@ -91,9 +92,10 @@ func TestWireConstants(t *testing.T) {
 		}{
 			{"PostConsensusPartialSig", PostConsensusPartialSig, 0},
 			{"RandaoPartialSig", RandaoPartialSig, 1},
+			{"SelectionProofPartialSig", SelectionProofPartialSig, 2},
+			{"ContributionProofs", ContributionProofs, 3},
 			{"ValidatorRegistrationPartialSig", ValidatorRegistrationPartialSig, 4},
 			{"VoluntaryExitPartialSig", VoluntaryExitPartialSig, 5},
-			{"AggregatorCommitteePartialSig", AggregatorCommitteePartialSig, 6},
 			{"PTCAttesterPartialSig", PTCAttesterPartialSig, 7},
 			{"ProposerPreferencesPartialSig", ProposerPreferencesPartialSig, 8},
 			{"RequestAuthPartialSig", RequestAuthPartialSig, 9},
@@ -111,8 +113,8 @@ func TestWireConstants(t *testing.T) {
 			{BNRoleAttester, RoleCommittee},
 			{BNRoleSyncCommittee, RoleCommittee},
 			{BNRoleProposer, RoleProposer},
-			{BNRoleAggregator, RoleAggregatorCommittee},
-			{BNRoleSyncCommitteeContribution, RoleAggregatorCommittee},
+			{BNRoleAggregator, RoleAggregator},
+			{BNRoleSyncCommitteeContribution, RoleSyncCommitteeContribution},
 			{BNRoleValidatorRegistration, RoleValidatorRegistration},
 			{BNRoleVoluntaryExit, RoleVoluntaryExit},
 			{BNRolePTCAttester, RolePTCAttester},
@@ -139,7 +141,8 @@ func TestWireConstants(t *testing.T) {
 		require.Equal(t, "PROPOSER_RUNNER", RoleProposer.String())
 		require.Equal(t, "VALIDATOR_REGISTRATION_RUNNER", RoleValidatorRegistration.String())
 		require.Equal(t, "VOLUNTARY_EXIT_RUNNER", RoleVoluntaryExit.String())
-		require.Equal(t, "AGGREGATOR_COMMITTEE_RUNNER", RoleAggregatorCommittee.String())
+		require.Equal(t, "AGGREGATOR_RUNNER", RoleAggregator.String())
+		require.Equal(t, "SYNC_COMMITTEE_CONTRIBUTION_RUNNER", RoleSyncCommitteeContribution.String())
 		require.Equal(t, "PTC_ATTESTER_RUNNER", RolePTCAttester.String())
 		require.Equal(t, "PROPOSER_PREFERENCES_RUNNER", RoleProposerPreferences.String())
 	})

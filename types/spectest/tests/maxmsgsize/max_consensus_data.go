@@ -32,9 +32,9 @@ func maxDataSSZ() []byte {
 	return dataSSZ[:]
 }
 
-func maxConsensusData() *types.ProposerConsensusData {
+func maxConsensusData() *types.ValidatorConsensusData {
 
-	return &types.ProposerConsensusData{
+	return &types.ValidatorConsensusData{
 		Duty:    maxValidatorDuty(),
 		Version: spec.DataVersionAltair,
 		DataSSZ: maxDataSSZ(),
@@ -43,7 +43,7 @@ func maxConsensusData() *types.ProposerConsensusData {
 
 func MaxConsensusData() *StructureSizeTest {
 	return NewStructureSizeTest(
-		"max ProposerConsensusData",
+		"max ValidatorConsensusData",
 		testdoc.StructureSizeTestMaxConsensusDataDoc,
 		maxConsensusData(),
 		MaxSizeFullConsensusData,

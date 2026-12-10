@@ -13,10 +13,7 @@ import (
 // ==================================================
 
 var SSVMsgSyncCommitteeContribution = func(qbftMsg *types.SignedSSVMessage, partialSigMsg *types.PartialSignatureMessages) *types.SSVMessage {
-	return ssvMsg(qbftMsg, partialSigMsg, TestingAggregatorCommitteeMsgID)
-}
-var SSVMsgSyncCommitteeContributionForKS = func(ks *TestKeySet, qbftMsg *types.SignedSSVMessage, partialSigMsg *types.PartialSignatureMessages) *types.SSVMessage {
-	return ssvMsg(qbftMsg, partialSigMsg, AggregatorCommitteeMsgIDForKeySet(ks))
+	return ssvMsg(qbftMsg, partialSigMsg, types.NewValidatorMsgID(TestingSSVDomainType, types.ValidatorPK(TestingValidatorPubKey), types.RoleSyncCommitteeContribution))
 }
 
 // ==================================================
@@ -27,106 +24,66 @@ var PreConsensusContributionProofMsg = func(msgSK, beaconSK *bls.SecretKey, msgI
 	return PreConsensusCustomSlotContributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot)
 }
 
-var PreConsensusContributionProofMsgWithSlot = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	return PreConsensusCustomSlotContributionProofMsg(msgSK, beaconSK, msgID, beaconID, slot)
-}
-
-var PreConsensusContributionProofMsgInconsistentBeaconSigners = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID, beaconID2 types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	msg := PreConsensusCustomSlotContributionProofMsg(msgSK, beaconSK, msgID, beaconID, slot)
-	msg.Messages[0].Signer = beaconID2
-	return msg
-}
-
-var PreConsensusContributionProofWrongBeaconSigMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, slot, false, true, false, TestingContributionProofIndexes)
-}
-
-var PreConsensusContributionProofWrongBeaconRootMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, slot, false, false, true, TestingContributionProofIndexes)
+var PreConsensusContributionProofWrongBeaconSigMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
+	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot+1, false, true)
 }
 
 var PreConsensusContributionProofNextEpochMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, TestingDutySlot2, false, false, false, TestingContributionProofIndexes)
+	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot2, TestingDutySlot2, false, false)
 }
 
 var PreConsensusCustomSlotContributionProofMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, slot, false, false, false, TestingContributionProofIndexes)
-}
-
-var PreConsensusContributionProofMsgWithValidatorIndex = func(msgSK, beaconSK *bls.SecretKey, validatorIndex phase0.ValidatorIndex, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
-	return PreConsensusCustomSlotContributionProofMsgWithValidatorIndex(msgSK, beaconSK, validatorIndex, msgID, beaconID, TestingDutySlot)
-}
-
-var PreConsensusCustomSlotContributionProofMsgWithValidatorIndex = func(msgSK, beaconSK *bls.SecretKey, validatorIndex phase0.ValidatorIndex, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, validatorIndex, msgID, beaconID, slot, false, false, false, TestingContributionProofIndexes)
+	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, slot, TestingDutySlot, false, false)
 }
 
 var PreConsensusWrongMsgSlotContributionProofMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, TestingDutySlot, false, false, false, TestingContributionProofIndexes)
+	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot+1, false, false)
 }
 
 var PreConsensusWrongOrderContributionProofMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, TestingDutySlot, true, false, false, TestingContributionProofIndexes)
+	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot, true, false)
 }
 
-var PreConsensusContributionProofTooManyRootsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	ret := contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, slot, false, false, false, TestingContributionProofIndexes)
+var PreConsensusContributionProofTooManyRootsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
+	ret := contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot, false, false)
 	msg := &types.PartialSignatureMessages{
-		Type:     types.AggregatorCommitteePartialSig,
-		Slot:     slot,
+		Type:     types.ContributionProofs,
+		Slot:     TestingDutySlot,
 		Messages: append(ret.Messages, ret.Messages[0]),
 	}
 	return msg
 }
 
-var PreConsensusContributionProofTooFewRootsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, slot phase0.Slot) *types.PartialSignatureMessages {
-	ret := contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, slot, false, false, false, TestingContributionProofIndexes)
+var PreConsensusContributionProofTooFewRootsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
+	ret := contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot, false, false)
 	msg := &types.PartialSignatureMessages{
-		Type:     types.AggregatorCommitteePartialSig,
+		Type:     types.ContributionProofs,
 		Slot:     TestingDutySlot,
 		Messages: ret.Messages[0:2],
 	}
 	return msg
 }
 
-var PreConsensusContributionProofWithValidatorSyncCommitteeIndices = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, validatorSyncCommitteeIndices []types.ValidatorSyncCommitteeIndex) *types.PartialSignatureMessages {
-	return contributionProofMsg(msgSK, beaconSK, TestingValidatorIndex, msgID, beaconID, TestingDutySlot, false, false, false, validatorSyncCommitteeIndices)
-}
-
 var contributionProofMsg = func(
 	sk, beaconsk *bls.SecretKey,
-	validatorIndex phase0.ValidatorIndex,
 	id, beaconid types.OperatorID,
 	slot phase0.Slot,
+	msgSlot phase0.Slot,
 	wrongMsgOrder bool,
 	wrongBeaconSig bool,
-	wrongBeaconRoot bool,
-	validatorSyncCommitteeIndices []types.ValidatorSyncCommitteeIndex,
 ) *types.PartialSignatureMessages {
 	signer := NewTestingKeyManager()
 	beacon := NewTestingBeaconNode()
 	d, _ := beacon.DomainData(1, types.DomainSyncCommitteeSelectionProof)
 
 	msgs := make([]*types.PartialSignatureMessage, 0)
-	// Deduplicate by subnet to match runner behavior (one selection proof per subnet)
-	seenSubnets := make(map[uint64]struct{})
-	for _, index := range validatorSyncCommitteeIndices {
-		subnet := beacon.SyncCommitteeSubnetID(phase0.CommitteeIndex(index))
-
-		if _, seen := seenSubnets[subnet]; seen {
-			continue
-		}
-		seenSubnets[subnet] = struct{}{}
-
+	for index := range TestingContributionProofIndexes {
+		subnet, _ := beacon.SyncCommitteeSubnetID(phase0.CommitteeIndex(index))
 		data := &altair.SyncAggregatorSelectionData{
 			Slot:              slot,
 			SubcommitteeIndex: subnet,
 		}
 		sig, root, _ := signer.SignBeaconObject(data, d, beaconsk.GetPublicKey().Serialize(), types.DomainSyncCommitteeSelectionProof)
-		if wrongBeaconRoot {
-			data.SubcommitteeIndex = subnet + 1
-			sig, root, _ = signer.SignBeaconObject(data, d, beaconsk.GetPublicKey().Serialize(), types.DomainSyncCommitteeSelectionProof)
-		}
 		if wrongBeaconSig {
 			sig, root, _ = signer.SignBeaconObject(data, d, Testing7SharesSet().ValidatorPK.Serialize(), types.DomainSyncCommitteeSelectionProof)
 		}
@@ -135,7 +92,7 @@ var contributionProofMsg = func(
 			PartialSignature: sig[:],
 			SigningRoot:      ensureRoot(root),
 			Signer:           beaconid,
-			ValidatorIndex:   validatorIndex,
+			ValidatorIndex:   TestingValidatorIndex,
 		}
 
 		msgs = append(msgs, msg)
@@ -148,8 +105,8 @@ var contributionProofMsg = func(
 	}
 
 	msg := &types.PartialSignatureMessages{
-		Type:     types.AggregatorCommitteePartialSig,
-		Slot:     slot,
+		Type:     types.ContributionProofs,
+		Slot:     TestingDutySlot,
 		Messages: msgs,
 	}
 	return msg
@@ -160,65 +117,56 @@ var contributionProofMsg = func(
 // ==================================================
 
 var PostConsensusSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
-	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, TestingDutySlot, keySet, false, false, false)
+	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, false, false, false)
 }
 
-var PostConsensusSyncCommitteeContributionMsgWithSlot = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, false, false, false)
+var PostConsensusSyncCommitteeContributionWrongOrderMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
+	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, false, false, true)
 }
 
-var PostConsensusSyncCommitteeContributionWrongOrderMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, false, false, true)
-}
-
-var PostConsensusSyncCommitteeContributionTooManyRootsMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	ret := postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, false, false, false)
+var PostConsensusSyncCommitteeContributionTooManyRootsMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
+	ret := postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, false, false, false)
 	ret.Messages = append(ret.Messages, ret.Messages[0])
 
 	msg := &types.PartialSignatureMessages{
 		Type:     types.PostConsensusPartialSig,
-		Slot:     slot,
+		Slot:     TestingDutySlot,
 		Messages: ret.Messages,
 	}
 	return msg
 }
 
-var PostConsensusSyncCommitteeContributionTooFewRootsMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	ret := postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, false, false, false)
+var PostConsensusSyncCommitteeContributionTooFewRootsMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
+	ret := postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, false, false, false)
 	msg := &types.PartialSignatureMessages{
 		Type:     types.PostConsensusPartialSig,
-		Slot:     slot,
+		Slot:     TestingDutySlot,
 		Messages: ret.Messages[0:2],
 	}
 
 	return msg
 }
 
-var PostConsensusWrongSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, true, false, false)
+var PostConsensusWrongSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
+	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, true, false, false)
 }
 
-var PostConsensusWrongValidatorIndexSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	msg := postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, true, false, false)
+var PostConsensusWrongValidatorIndexSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
+	msg := postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, true, false, false)
 	for _, m := range msg.Messages {
 		m.ValidatorIndex = TestingWrongValidatorIndex
 	}
 	return msg
 }
 
-var PostConsensusWrongSigSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, slot, keySet, false, true, false)
-}
-
-var PostConsensusCustomSlotSyncCommitteeContributionMsgWithValidatorIndex = func(sk *bls.SecretKey, validatorIndex phase0.ValidatorIndex, id types.OperatorID, keySet *TestKeySet, slot phase0.Slot) *types.PartialSignatureMessages {
-	return postConsensusSyncCommitteeContributionMsg(sk, id, validatorIndex, slot, keySet, false, false, false)
+var PostConsensusWrongSigSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
+	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, false, true, false)
 }
 
 var postConsensusSyncCommitteeContributionMsg = func(
 	sk *bls.SecretKey,
 	id types.OperatorID,
 	validatorIndex phase0.ValidatorIndex,
-	slot phase0.Slot,
 	keySet *TestKeySet,
 	wrongRoot bool,
 	wrongBeaconSig bool,
@@ -250,7 +198,7 @@ var postConsensusSyncCommitteeContributionMsg = func(
 			PartialSignature: signed,
 			SigningRoot:      root,
 			Signer:           id,
-			ValidatorIndex:   validatorIndex,
+			ValidatorIndex:   TestingValidatorIndex,
 		}
 
 		msgs = append(msgs, msg)
@@ -264,7 +212,7 @@ var postConsensusSyncCommitteeContributionMsg = func(
 
 	msg := &types.PartialSignatureMessages{
 		Type:     types.PostConsensusPartialSig,
-		Slot:     slot,
+		Slot:     TestingDutySlot,
 		Messages: msgs,
 	}
 
