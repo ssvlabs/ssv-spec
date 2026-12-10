@@ -35,6 +35,7 @@ var AllTests = []tests.TestF{
 	runner.GloasProposerJustifiedValueReproposed,
 	runner.GloasProposerNotBuilderOperator,
 	runner.GloasAttestationIndex,
+	runner.GloasProposerOwnBlockOtherPayloadRoot,
 	runner.DomainEpoch,
 
 	postconsensus.TooManyRoots,
