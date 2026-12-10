@@ -230,6 +230,7 @@ var AllTests = []tests.TestF{
 	proposerpreferences.RetainedDivergingPartialDropped,
 	proposerpreferences.ReemissionAppliesPartialsPriorPreferenceRejected,
 	proposerpreferences.ReemissionAfterSubmitStaysFinished,
+	proposerpreferences.ReemissionAfterSubmitNewDependentRoot,
 	proposerpreferences.NoPreference,
 	proposerpreferences.RoundFailures,
 	proposerpreferences.MalformedPartialsNotRetained,
