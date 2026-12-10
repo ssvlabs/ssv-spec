@@ -272,6 +272,7 @@ const ProposerPreferencesReemissionAfterSubmitStaysFinishedDoc = "Tests a same-s
 const ProposerPreferencesReemissionAfterSubmitNewDependentRootDoc = "Tests a re-emission after the slot's preference was submitted, under a changed dependent root (SIP #94 §5): the new preference has another signing root, so the prior completion does not carry over; the new preference is signed, reaches quorum and is submitted"
 const ProposerPreferencesMalformedPartialsNotRetainedDoc = "Tests that a malformed packet (SIP #94 §5/§7) is rejected before any of its partials is retained: two preference partials, more request-auth partials than MaxBuilderEntries, and a partial for an unknown validator, each arriving before its slot's duty has started"
 const ProposerPreferencesTargetGasLimitDoc = "Tests which target gas limit a preference signs (SIP #94 §5): the operator's configured gas limit when there is one, even if it equals the default or is below it, else the gas-limit schedule's latest entry at or before the proposal's epoch, else the default"
+const ProposerPreferencesTargetGasLimitOverrideAndLowScheduleDoc = "Tests two more target gas limit cases (SIP #94 §5): the operator's configured gas limit when the schedule holds only an entry after the proposal epoch, and a scheduled gas limit below the default with no operator gas limit, used as is"
 
 // Documentation for ptcattester tests
 const PTCAttesterAbstainDoc = "Tests the SIP #94 §3 abstain rule: no block seen for the slot, so the operator signs nothing and rejects peer partials"
