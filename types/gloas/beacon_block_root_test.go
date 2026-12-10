@@ -159,8 +159,8 @@ func TestPopulatedContainersMatchGoEth2Client(t *testing.T) {
 // ExecutionPayloadEnvelope, or the cluster's signature would not verify for the envelope the beacon node
 // publishes. The full types are go-eth2-client's, as this package does not define them.
 //
-// Both roots come from the same library here too. SIP #94 §6 also asks for a fixed expected root produced
-// independently; this test is not that.
+// Both roots come from the same library here too. TestBlindedEnvelopeFixedRoot checks them against a fixed root
+// produced independently, as SIP #94 §6 also asks.
 func TestBlindedEnvelopeRootMatchesGoEth2ClientFullEnvelope(t *testing.T) {
 	full := populatedFullEnvelope(t)
 	fullRoot, err := full.HashTreeRoot()

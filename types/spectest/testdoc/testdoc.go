@@ -210,3 +210,4 @@ const ValidatorConsensusDataTestGloasBlockAttestingIndicesOverLimitDoc = "Test v
 const ValidatorConsensusDataTestNonGloasVersionDoc = "Test validation error for consensus data whose version is not Gloas"
 const ValidatorConsensusDataTestAggregatorNonGloasVersionDoc = "Test that aggregator consensus data whose Version is not Gloas is rejected, though its AggregateAndProof decodes"
 const ValidatorConsensusDataTestSyncCommitteeContributionNonGloasVersionDoc = "Test that sync committee contribution consensus data whose Version is not Gloas is rejected, though its contributions decode"
+const BlindedExecutionPayloadEnvelopeFixedRootTestDoc = "Test the hash tree root of the blinded form of a populated full Gloas envelope against a fixed root computed outside this repository from the full envelope (SIP #94 §6: blinded-to-full root equivalence tested against a fixed expected root)"
