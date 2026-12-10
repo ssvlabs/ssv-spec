@@ -10,7 +10,7 @@ import (
 // PastRound tests a round change msg with past round
 func PastRound() tests.SpecTest {
 	pre := testingutils.BaseInstance()
-	pre.State.Round = 12
+	pre.State.Round = 11 // highest round below CutoffRound, so the instance still processes messages
 	ks := testingutils.Testing4SharesSet()
 
 	prepareMsgs := []*types.SignedSSVMessage{
