@@ -44,6 +44,7 @@ const BlindedExecutionPayloadEnvelopeEncodingSpecTestType = "Blinded execution p
 
 // Documentation for BlindedExecutionPayloadEnvelopeEncodingSpecTest
 const BlindedExecutionPayloadEnvelopeEncodingTestDoc = "Test encoding and decoding of a Gloas BlindedExecutionPayloadEnvelope (SIP #94 §6) with hash tree root verification"
+const BlindedExecutionPayloadEnvelopeFixedRootTestDoc = "Test the hash tree root of the blinded form of a populated full Gloas envelope against a fixed root computed outside this repository from the full envelope (SIP #94 §6: blinded-to-full root equivalence tested against a fixed expected root)"
 
 // ProposerPreferencesEncodingSpecTest
 const ProposerPreferencesEncodingSpecTestType = "Proposer preferences encoding: validation of proposer preferences encoding"
