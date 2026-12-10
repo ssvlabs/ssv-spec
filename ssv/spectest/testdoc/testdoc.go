@@ -177,6 +177,7 @@ const GloasProposerJustifiedValueReproposedDoc = "Tests that a justified value i
 const GloasProposerEnvelopeOnlyPacketDoc = "Tests that the block root must be present in a post-consensus packet (SIP #94 §4): a packet carrying the envelope entry alone is rejected whole"
 const GloasAttestationIndexDoc = "Tests where the attestation data index comes from (SIP #94 §2): the round-1 leader proposes the index its own beacon node returned, and every operator signs and submits the attestation data with the index the committee decided, not the one its own beacon node returned"
 const GloasProposerOwnBlockOtherPayloadRootDoc = "Tests that the builder-operator test compares the whole envelope, not the block root alone (SIP #94 §6): the decided value carries this operator's own block with a payload root other than its own envelope's, so every operator signs the block and the derived envelope and the block is submitted, but this operator publishes no reveal"
+const GloasProposerEnvelopeExecutionRequestsRootDoc = "Tests that the envelope's execution_requests_root is the bid's, not the root of the block's parent_execution_requests (SIP #94 §6): the decided block's two roots differ, and every operator signs the envelope with the bid's root"
 
 // Documentation for runner/preconsensus tests
 const PreConsensusDuplicateMsgDoc = "Tests pre-consensus message processing with duplicate messages"

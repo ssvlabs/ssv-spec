@@ -40,6 +40,7 @@ var AllTests = []tests.TestF{
 	runner.GloasProposerNotBuilderOperator,
 	runner.GloasAttestationIndex,
 	runner.GloasProposerOwnBlockOtherPayloadRoot,
+	runner.GloasProposerEnvelopeExecutionRequestsRoot,
 	runner.DomainEpoch,
 
 	postconsensus.TooManyRoots,
