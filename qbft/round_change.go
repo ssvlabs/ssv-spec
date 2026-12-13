@@ -43,6 +43,13 @@ func (i *Instance) uponRoundChange(
 	}
 
 	if justifiedRoundChangeMsg != nil {
+		// A quorum for a future round this operator leads moves it to that round before proposing,
+		// since CreateProposal proposes for State.Round.
+		if justifiedRound := justifiedRoundChangeMsg.QBFTMessage.Round; justifiedRound > i.State.Round {
+			if !i.advanceRound(justifiedRound) {
+				return nil
+			}
+		}
 
 		roundChangeJustificationSignedMessages, _ := justifiedRoundChangeMsg.QBFTMessage.GetRoundChangeJustifications() // no need to check error, check on isValidRoundChange
 
@@ -85,9 +92,9 @@ func (i *Instance) uponRoundChange(
 }
 
 func (i *Instance) uponChangeRoundPartialQuorum(newRound Round, instanceStartValue []byte) error {
-	i.State.Round = newRound
-	i.State.ProposalAcceptedForCurrentRound = nil
-	i.config.GetTimer().TimeoutForRound(i.State.Round)
+	if !i.advanceRound(newRound) {
+		return nil
+	}
 	roundChange, err := CreateRoundChange(i.State, i.signer, newRound, instanceStartValue)
 	if err != nil {
 		return errors.Wrap(err, "failed to create round change message")
