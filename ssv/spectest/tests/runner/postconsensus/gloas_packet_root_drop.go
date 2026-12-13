@@ -11,9 +11,11 @@ import (
 // GloasPacketRootDrop tests that a Gloas (ePBS) proposer drops a whole post-consensus packet whose entries do not
 // match the decided value's roots one to one (SIP #94 §4), even when it carries a valid block share. Operators 1
 // and 2 send valid block-only packets; operator 3's packet carries its valid block share next to either an
-// unexpected root (in both orders) or a second copy of the block root. If operator 3's block share counted,
-// the block would reach quorum and be broadcast, so no broadcast shows that the whole packet was dropped.
-// The positive control, block-only packets reaching quorum, is GloasBlockOnlyQuorum.
+// unexpected root (in both orders) or a second copy of the block root, and is rejected. Operator 4's valid
+// packet then brings the block to quorum and it is broadcast. Quorum is acted on only when first crossed, so had
+// operator 3's block share been kept, the block would have crossed quorum on operator 3's rejected packet and
+// operator 4's packet would broadcast nothing. The positive control, block-only packets reaching quorum, is
+// GloasBlockOnlyQuorum.
 func GloasPacketRootDrop() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	version := gloas.DataVersionGloas
@@ -31,6 +33,10 @@ func GloasPacketRootDrop() tests.SpecTest {
 				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerBlockOnlyMsgV(ks.Shares[1], 1, version))),
 				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerBlockOnlyMsgV(ks.Shares[2], 2, version))),
 				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, op3Packet)),
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerBlockOnlyMsgV(ks.Shares[4], 4, version))),
+			},
+			BeaconBroadcastedRoots: []string{
+				testingutils.GetSSZRootNoError(testingutils.TestingSignedBeaconBlockV(ks, version)),
 			},
 			DontStartDuty:     true,
 			ExpectedErrorCode: errCode,
