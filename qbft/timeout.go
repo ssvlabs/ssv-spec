@@ -44,7 +44,8 @@ func (i *Instance) UponRoundTimeout() error {
 // If newRound reaches the cutoff, the instance stops there: it returns false, arms no timer, and the
 // caller must not broadcast a round change or proposal for that round. Otherwise it arms the round timer
 // and returns true. Every round advance (timeout, f+1 round-change speedup, leader jump to a justified
-// round) goes through here, so all three stop the same way at the cutoff (SIP-105).
+// round, future justified proposal) goes through here, so all of them stop the same way at the cutoff
+// (SIP-105).
 func (i *Instance) advanceRound(newRound Round) bool {
 	i.State.Round = newRound
 	i.State.ProposalAcceptedForCurrentRound = nil

@@ -20,13 +20,15 @@ func (i *Instance) uponProposal(msg *ProcessingMessage, proposeMsgContainer *Msg
 	}
 
 	newRound := msg.QBFTMessage.Round
-	i.State.ProposalAcceptedForCurrentRound = msg
 
-	// A future justified proposal should bump us into future round and reset timer
-	if msg.QBFTMessage.Round > i.State.Round {
-		i.config.GetTimer().TimeoutForRound(msg.QBFTMessage.Round)
+	// A future justified proposal moves the instance into its round, with a new timer. At the cutoff the
+	// instance stops there instead, without preparing.
+	if newRound > i.State.Round {
+		if !i.advanceRound(newRound) {
+			return nil
+		}
 	}
-	i.State.Round = newRound
+	i.State.ProposalAcceptedForCurrentRound = msg
 
 	// value root
 	r, err := HashDataRoot(msg.SignedMessage.FullData)
