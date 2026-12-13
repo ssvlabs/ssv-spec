@@ -67,6 +67,7 @@ var AllTests = []tests.TestF{
 	postconsensus.Quorum10Operators,
 	postconsensus.Quorum13Operators,
 	postconsensus.GloasBlockOnlyQuorum,
+	postconsensus.GloasPacketRootDrop,
 	postconsensus.InvalidDecidedValue,
 	postconsensus.InvalidThenQuorum,
 	postconsensus.InvalidQuorumThenValidQuorum,
