@@ -135,6 +135,28 @@ var PostConsensusProposerMsgFor = func(sk *bls.SecretKey, id types.OperatorID, p
 	}
 }
 
+// PostConsensusProposerBlockPlusUnexpectedRootMsgV is a two-entry packet: the operator's valid block entry and
+// a validly signed entry for a root the decided value does not have (a wrong-slot block). unexpectedFirst puts
+// the unexpected entry first. Receivers drop the whole packet, valid block share included (SIP #94 §4).
+var PostConsensusProposerBlockPlusUnexpectedRootMsgV = func(sk *bls.SecretKey, id types.OperatorID, version spec.DataVersion, unexpectedFirst bool) *types.PartialSignatureMessages {
+	msg := PostConsensusProposerBlockOnlyMsgV(sk, id, version)
+	unexpected := PostConsensusWrongProposerMsgV(sk, id, version).Messages[0]
+	if unexpectedFirst {
+		msg.Messages = []*types.PartialSignatureMessage{unexpected, msg.Messages[0]}
+	} else {
+		msg.Messages = append(msg.Messages, unexpected)
+	}
+	return msg
+}
+
+// PostConsensusProposerBlockTwiceMsgV is a two-entry packet carrying the operator's valid block entry twice.
+// Each expected root may be covered at most once, so receivers drop the whole packet (SIP #94 §4).
+var PostConsensusProposerBlockTwiceMsgV = func(sk *bls.SecretKey, id types.OperatorID, version spec.DataVersion) *types.PartialSignatureMessages {
+	msg := PostConsensusProposerBlockOnlyMsgV(sk, id, version)
+	msg.Messages = append(msg.Messages, msg.Messages[0])
+	return msg
+}
+
 var PostConsensusProposerTooManyRootsMsgV = func(sk *bls.SecretKey, id types.OperatorID, version spec.DataVersion) *types.PartialSignatureMessages {
 	ret := postConsensusBeaconBlockMsgV(sk, id, false, false, version)
 	ret.Messages = append(ret.Messages, ret.Messages[0])
