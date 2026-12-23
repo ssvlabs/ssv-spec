@@ -10,6 +10,7 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/operator"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
 	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
@@ -39,11 +40,23 @@ var AllTests = []SpecTest{
 	partialsigmessage.InconsistentSignedMessage(),
 
 	share.Encoding(),
+	share.Valid(),
+	share.ZeroValidatorPubKey(),
+	share.UnknownDomain(),
 
 	committeemember.HasQuorum(),
 	committeemember.HasQuorum3f1(),
 	committeemember.NoQuorumDuplicate(),
 	committeemember.QuorumWithDuplicate(),
+	committeemember.Valid(),
+	committeemember.FaultyNodesMismatch(),
+	committeemember.InvalidOperator(),
+	committeemember.DuplicateOperator(),
+	committeemember.CommitteeIDMismatch(),
+	committeemember.UnknownDomain(),
+
+	operator.Valid(),
+	operator.ZeroIDOrNil(),
 
 	encryption.SimpleEncrypt(),
 	encryption.EncryptBLSSK(),
@@ -115,6 +128,8 @@ var AllTests = []SpecTest{
 	signedssvmsg.NoSignatures(),
 	signedssvmsg.SignersAndSignaturesWithDifferentLength(),
 	signedssvmsg.NonUniqueSigner(),
+	signedssvmsg.InvalidSSVMessageType(),
+	signedssvmsg.InvalidSSVMessageRole(),
 
 	duty.MapAttester(),
 	duty.MapProposer(),
@@ -127,7 +142,15 @@ var AllTests = []SpecTest{
 	duty.MapProposerPreferences(),
 	duty.MapUnknownRole(),
 
+	duty.Valid(),
+	duty.SyncCommitteeZeroCommitteeMetadata(),
+	duty.UnknownType(),
+	duty.CommitteeIndexOutOfBounds(),
+
 	beaconvote.BeaconVoteEncoding(),
+	beaconvote.Valid(),
+	beaconvote.NilCheckpoint(),
+	beaconvote.SourceNotLessThanTarget(),
 
 	maxmsgsize.MaxConsensusData(),
 	maxmsgsize.MaxBeaconVote(),

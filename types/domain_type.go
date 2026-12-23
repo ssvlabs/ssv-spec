@@ -1,9 +1,11 @@
 package types
 
 import (
+	"math"
+	"slices"
+
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	"github.com/pkg/errors"
-	"math"
 )
 
 // NetworkID are intended to separate different SSV networks. A network can have many forks in it.
@@ -20,17 +22,22 @@ var (
 // DomainType is a unique identifier for signatures, 2 identical pieces of data signed with different domains will result in different sigs
 type DomainType [4]byte
 
+// knownDomainTypes lists the SSV domains this spec defines.
+var knownDomainTypes = []DomainType{
+	GenesisMainnet, AlanMainnet, BooleMainnet,
+	PrimusTestnet,
+	ShifuTestnet, ShifuV2Testnet,
+	JatoTestnet, JatoV2Testnet, JatoAlanTestnet,
+}
+
+// KnownDomainTypes returns the SSV domains this spec defines.
+func KnownDomainTypes() []DomainType {
+	return slices.Clone(knownDomainTypes)
+}
+
 // IsKnown returns true if the domain matches one of the explicitly defined SSV domains in this spec.
 func (d DomainType) IsKnown() bool {
-	switch d {
-	case GenesisMainnet, AlanMainnet, BooleMainnet,
-		PrimusTestnet,
-		ShifuTestnet, ShifuV2Testnet,
-		JatoTestnet, JatoV2Testnet, JatoAlanTestnet:
-		return true
-	default:
-		return false
-	}
+	return slices.Contains(knownDomainTypes, d)
 }
 
 // DomainTypes represent specific forks for specific chains, messages are signed with the domain type making 2 messages from different domains incompatible
