@@ -17,16 +17,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/aggregatorcommitteeconsensusdata"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beacon"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
-	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/share"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedssvmsg"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssvmsg"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssz"
+	validatorconsensusdata "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata"
+	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata/proposer"
 	comparable "github.com/ssvlabs/ssv-spec/types/testingutils/comparable"
 )
 
@@ -82,10 +81,10 @@ func TestJson(t *testing.T) {
 				typedTest := &consensusdataproposer.ProposerSpecTest{}
 				require.NoError(t, json.Unmarshal(byts, &typedTest))
 				typedTest.Run(t)
-			case reflect.TypeOf(&proposerconsensusdata.EncodingTest{}).String():
+			case reflect.TypeOf(&validatorconsensusdata.EncodingTest{}).String():
 				byts, err := json.Marshal(test)
 				require.NoError(t, err)
-				typedTest := &proposerconsensusdata.EncodingTest{}
+				typedTest := &validatorconsensusdata.EncodingTest{}
 				require.NoError(t, json.Unmarshal(byts, &typedTest))
 				typedTest.Run(t)
 			case reflect.TypeOf(&partialsigmessage.EncodingTest{}).String():
@@ -130,10 +129,10 @@ func TestJson(t *testing.T) {
 				typedTest := &signedssvmsg.SignedSSVMessageTest{}
 				require.NoError(t, json.Unmarshal(byts, &typedTest))
 				typedTest.Run(t)
-			case reflect.TypeOf(&proposerconsensusdata.ProposerConsensusDataTest{}).String():
+			case reflect.TypeOf(&validatorconsensusdata.ValidatorConsensusDataTest{}).String():
 				byts, err := json.Marshal(test)
 				require.NoError(t, err)
-				typedTest := &proposerconsensusdata.ProposerConsensusDataTest{}
+				typedTest := &validatorconsensusdata.ValidatorConsensusDataTest{}
 				require.NoError(t, json.Unmarshal(byts, &typedTest))
 				typedTest.Run(t)
 			case reflect.TypeOf(&partialsigmessage.MsgSpecTest{}).String():
@@ -176,18 +175,6 @@ func TestJson(t *testing.T) {
 				byts, err := json.Marshal(test)
 				require.NoError(t, err)
 				typedTest := &maxmsgsize.StructureSizeTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&aggregatorcommitteeconsensusdata.AggregatorCommitteeConsensusDataTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &aggregatorcommitteeconsensusdata.AggregatorCommitteeConsensusDataTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&aggregatorcommitteeconsensusdata.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &aggregatorcommitteeconsensusdata.EncodingTest{}
 				require.NoError(t, json.Unmarshal(byts, &typedTest))
 				typedTest.Run(t)
 			default:

@@ -7,7 +7,7 @@ import (
 
 const (
 	MaxSizePartialSignatureMessage                 = 144
-	MaxSizePartialSignatureMessages                = 726932
+	MaxSizePartialSignatureMessages                = 217748
 	MaxSizePartialSignatureMessagesForPreConsensus = 1892
 )
 
@@ -26,7 +26,7 @@ func maxPartialSignatureMessage() *types.PartialSignatureMessage {
 func maxPartialSignatureMessages() *types.PartialSignatureMessages {
 
 	msgs := make([]*types.PartialSignatureMessage, 0)
-	for i := 0; i < 5048; i++ {
+	for i := 0; i < 1512; i++ {
 		msgs = append(msgs, maxPartialSignatureMessage())
 	}
 
