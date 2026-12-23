@@ -46,15 +46,15 @@ func committeeDutySlotF(runner *ssv.Runner) func() phase0.Slot {
 	}
 }
 
-// proposerDutySlotF resolves the running duty's slot for the proposer value check's running-slot bind
-// (ProposerValueCheckF). It reports 0 — "no running duty" — when the runner has not started one, so the
-// bind is skipped rather than compared against a stand-in slot; a started proposal duty always has a
-// non-zero (post-genesis) slot. A missing runner means the construction site never back-patched the
-// reference, a wiring bug, so it fails loudly rather than silently skipping the bind on every value.
-func proposerDutySlotF(runner *ssv.Runner) func() phase0.Slot {
+// runningDutySlotF resolves the running duty's slot for the running-slot bind of the proposer and aggregator
+// value checks (ProposerValueCheckF, AggregatorValueCheckF). It reports 0 — "no running duty" — when the
+// runner has not started one, so the bind is skipped rather than compared against a stand-in slot; a duty of
+// slot 0, the genesis slot, skips it too. A missing runner means the construction site never back-patched
+// the reference, a wiring bug, so it fails loudly rather than silently skipping the bind on every value.
+func runningDutySlotF(runner *ssv.Runner) func() phase0.Slot {
 	return func() phase0.Slot {
 		if runner == nil || *runner == nil {
-			panic("proposer value check has no runner: the value check was built without back-patching the runner reference")
+			panic("value check has no runner: the value check was built without back-patching the runner reference")
 		}
 		state := (*runner).GetBaseRunner().State
 		if state == nil || state.StartingDuty == nil {
@@ -222,10 +222,11 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 		case types.RoleProposer:
 			valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
 				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex, shareInstance.SharePubKey,
-				shareInstance.FeeRecipientAddress, proposerDutySlotF(&valCheckRunner))
+				shareInstance.FeeRecipientAddress, runningDutySlotF(&valCheckRunner))
 		case types.RoleAggregator:
 			valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
+				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex,
+				runningDutySlotF(&valCheckRunner))
 		case types.RoleSyncCommitteeContribution:
 			valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
 				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
@@ -393,10 +394,10 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 	case types.RoleProposer:
 		valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
 			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, share.SharePubKey,
-			share.FeeRecipientAddress, proposerDutySlotF(&valCheckRunner))
+			share.FeeRecipientAddress, runningDutySlotF(&valCheckRunner))
 	case types.RoleAggregator:
 		valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)
+			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, runningDutySlotF(&valCheckRunner))
 	case types.RoleSyncCommitteeContribution:
 		valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
 			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)

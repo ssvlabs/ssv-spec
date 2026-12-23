@@ -133,6 +133,7 @@ var AllTests = []tests.TestF{
 	consensus.InvalidSignature,
 	consensus.DecidedSlashableAttestation,
 	consensus.DecidedValueWrongSlot,
+	consensus.DecidedAggregatorValueWrongSlot,
 	consensus.NoSigners,
 	consensus.NonUniqueSigners,
 	consensus.ZeroSigner,
@@ -249,6 +250,7 @@ var AllTests = []tests.TestF{
 
 	valcheckaggregator.LongAggregationBits,
 	valcheckaggregator.AggregatorIndex,
+	valcheckaggregator.Slots,
 
 	dutyexe.WrongDutyRole,
 	dutyexe.WrongDutyPubKey,

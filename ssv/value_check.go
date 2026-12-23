@@ -180,19 +180,32 @@ func ProposerValueCheckF(
 }
 
 // AggregatorValueCheckF validates the aggregator QBFT value: the consensus data (a Gloas AggregateAndProof, see
-// ValidatorConsensusData.Validate), the duty, and that the aggregate and proof names the duty's validator as its
-// aggregator (SIP #94 §2): its key signs the aggregate and proof, and the network rejects one whose
-// aggregator_index is another validator's.
+// ValidatorConsensusData.Validate), the duty, and that the aggregate and proof is the duty's:
+//   - it names the duty's validator as its aggregator (SIP #94 §2): that validator's key signs it
+//   - its attestation is of the duty's slot, which the selection proof is for
+//
+// The network rejects an aggregate and proof that fails either, so signing one would lose the duty.
+//
+// runningDutySlot binds the value to the running duty's slot, as in ProposerValueCheckF: production callers
+// must pass a real provider, and nil skips the bind for isolated value-check tests.
 func AggregatorValueCheckF(
 	signer types.BeaconSigner,
 	network types.BeaconNetwork,
 	validatorPK types.ValidatorPK,
 	validatorIndex phase0.ValidatorIndex,
+	runningDutySlot func() phase0.Slot,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
 		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
 			return errors.Wrap(err, "failed decoding consensus data")
+		}
+		// An instance decided on another slot's value can never serve the running duty. A nil provider or a 0
+		// slot (no running duty) skips the bind.
+		if runningDutySlot != nil {
+			if want := runningDutySlot(); want != 0 && cd.Duty.Slot != want {
+				return types.NewError(types.AggregatorDutySlotMismatchErrorCode, "consensus data duty slot does not match running duty slot")
+			}
 		}
 		if err := cd.Validate(); err != nil {
 			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
@@ -208,6 +221,9 @@ func AggregatorValueCheckF(
 		}
 		if aggregateAndProof.Gloas.AggregatorIndex != cd.Duty.ValidatorIndex {
 			return types.NewError(types.AggregatorIndexMismatchErrorCode, "aggregate and proof aggregator index does not match duty validator index")
+		}
+		if aggregateAndProof.Gloas.Aggregate.Data.Slot != cd.Duty.Slot {
+			return types.NewError(types.AggregatorAggregateSlotMismatchErrorCode, "aggregate slot does not match duty slot")
 		}
 		return nil
 	}

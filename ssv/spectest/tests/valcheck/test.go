@@ -20,7 +20,7 @@ type SpecTest struct {
 	Documentation  string
 	Network        types.BeaconNetwork
 	RunnerRole     types.RunnerRole
-	DutySlot       phase0.Slot // Running duty slot: the RoleCommittee vote check's slot, and the RoleProposer running-slot bind (0 skips the proposer bind, so leave it unset unless testing that bind)
+	DutySlot       phase0.Slot // Running duty slot: the RoleCommittee vote check's slot, and the RoleProposer and RoleAggregator running-slot bind (0 skips the bind, so leave it unset unless testing that bind)
 	Input          []byte
 	ExpectedSource phase0.Checkpoint        // Specify expected source epoch for beacon vote value check
 	ExpectedTarget phase0.Checkpoint        // Specify expected target epoch for beacon vote value check
@@ -85,7 +85,8 @@ func (test *SpecTest) valCheckF(signer types.BeaconSigner) qbft.ProposedValueChe
 		return ssv.ProposerValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex,
 			shareValidatorsPK[0], testingutils.TestingFeeRecipient, func() phase0.Slot { return test.DutySlot })
 	case types.RoleAggregator:
-		return ssv.AggregatorValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex)
+		return ssv.AggregatorValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex,
+			func() phase0.Slot { return test.DutySlot })
 	case types.RoleSyncCommitteeContribution:
 		return ssv.SyncCommitteeContributionValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex)
 	default:
