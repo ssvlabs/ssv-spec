@@ -13,7 +13,8 @@ import (
 var TestingSSVDomainType = types.JatoTestnet
 var TestingForkData = types.ForkData{Epoch: TestingDutyEpoch, Domain: TestingSSVDomainType}
 
-// TestingKnownDomainTypes lists every domain DomainType.IsKnown accepts
+// TestingKnownDomainTypes pins the domains the spec defines (types.KnownDomainTypes): the vectors expect each to
+// be accepted, and TestKnownDomainTypes fails when the two lists differ.
 var TestingKnownDomainTypes = []types.DomainType{
 	types.GenesisMainnet, types.AlanMainnet, types.BooleMainnet,
 	types.PrimusTestnet,

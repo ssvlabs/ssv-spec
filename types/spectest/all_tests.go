@@ -10,6 +10,7 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/operator"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
 	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
@@ -53,6 +54,9 @@ var AllTests = []SpecTest{
 	committeemember.DuplicateOperator(),
 	committeemember.CommitteeIDMismatch(),
 	committeemember.UnknownDomain(),
+
+	operator.Valid(),
+	operator.ZeroIDOrNil(),
 
 	encryption.SimpleEncrypt(),
 	encryption.EncryptBLSSK(),

@@ -40,6 +40,13 @@ const CommitteeMemberValidationDuplicateOperatorDoc = "Test validation error for
 const CommitteeMemberValidationCommitteeIDMismatchDoc = "Test validation error for a committee member whose CommitteeID doesn't match its committee's operator IDs"
 const CommitteeMemberValidationUnknownDomainDoc = "Test validation error for a committee member with a domain type not defined in the spec"
 
+// OperatorValidationTest
+const OperatorValidationTestType = "Operator validation: validation of operator fields"
+
+// Documentation for OperatorValidationTest
+const OperatorValidationValidDoc = "Test that a valid operator is accepted"
+const OperatorValidationZeroIDOrNilDoc = "Test validation error for an operator that has ID 0 or is nil"
+
 // DutySpecTest
 const DutySpecTestType = "Duty: validation of beacon role to runner role conversion"
 

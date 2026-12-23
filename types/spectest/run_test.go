@@ -9,17 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/committeemember"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
-
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/aggregatorcommitteeconsensusdata"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beacon"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/committeemember"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/operator"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
 	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
@@ -66,11 +65,10 @@ func TestJson(t *testing.T) {
 	}
 
 	fmt.Printf("running %d tests\n", len(untypedTests))
-	for name, test := range untypedTests {
-		var header struct{ Name string }
-		require.NoError(t, json.Unmarshal(test, &header))
-		t.Run(header.Name, func(t *testing.T) {
-			testType := strings.Split(name, "_")[0]
+	for key, test := range untypedTests {
+		// A key is the test's type and its full name, joined by "_"
+		testType, testName, _ := strings.Cut(key, "_")
+		t.Run(testName, func(t *testing.T) {
 			typedTest := newJSONTest(testType)
 			if typedTest == nil {
 				t.Fatalf("unsupported test type %s", testType)
@@ -107,6 +105,7 @@ func newJSONTest(testType string) SpecTest {
 		&committeemember.ValidationTest{},
 		&share.ValidationTest{},
 		&duty.ValidationTest{},
+		&operator.ValidationTest{},
 	} {
 		if reflect.TypeOf(test).String() == testType {
 			return test
