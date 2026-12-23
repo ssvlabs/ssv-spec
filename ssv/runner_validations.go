@@ -81,8 +81,8 @@ func (b *BaseRunner) ValidatePostConsensusMsg(runner Runner, psigMsgs *types.Par
 			return errors.Wrap(err, "failed to derive the post-consensus roots of the decided value")
 		}
 
-		// The slot to validate partials against is the running duty's — as in the committee case above — not the decided value's own Duty.Slot, so the check never depends on trusting the decided
-		// value's contents.
+		// The slot to validate partials against is the running duty's — as in the committee case above — not
+		// the decided value's own Duty.Slot, so the check never depends on trusting the decided value's contents.
 		if err := b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot()); err != nil {
 			return err
 		}

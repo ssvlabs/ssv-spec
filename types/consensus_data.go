@@ -118,7 +118,6 @@ func (b *BeaconVote) Validate() error {
 	return nil
 }
 
-// ValidatorConsensusData holds all relevant data about proposer duty for consensus
 // ValidatorConsensusData holds all relevant duty and data Decided on by consensus
 type ValidatorConsensusData struct {
 	// Duty max size is
