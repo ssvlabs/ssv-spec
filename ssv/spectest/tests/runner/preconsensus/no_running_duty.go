@@ -21,14 +21,28 @@ func NoRunningDuty() tests.SpecTest {
 		testdoc.PreConsensusNoRunningDutyDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
+				Name:   "sync committee contribution",
+				Runner: testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:   &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages: []*types.SignedSSVMessage{
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1))),
+				},
+				PostDutyRunnerStateRoot: noRunningDutySyncCommitteeContributionSC().Root(),
+				PostDutyRunnerState:     noRunningDutySyncCommitteeContributionSC().ExpectedState,
+				DontStartDuty:           true,
+				ExpectedErrorCode:       types.NoRunningDutyErrorCode,
+			},
+			{
 				Name:   "voluntary exit",
 				Runner: testingutils.VoluntaryExitRunner(ks),
 				Duty:   &testingutils.TestingVoluntaryExitDuty,
 				Messages: []*types.SignedSSVMessage{
 					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgVoluntaryExit(nil, testingutils.PreConsensusVoluntaryExitMsg(ks.Shares[1], 1))),
 				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: types.NoRunningDutyErrorCode,
+				PostDutyRunnerStateRoot: noRunningDutyVoluntaryExitSC().Root(),
+				PostDutyRunnerState:     noRunningDutyVoluntaryExitSC().ExpectedState,
+				DontStartDuty:           true,
+				ExpectedErrorCode:       types.NoRunningDutyErrorCode,
 			},
 			{
 				Name:   "ptc attestation",
@@ -54,40 +68,17 @@ func NoRunningDuty() tests.SpecTest {
 		ks,
 	)
 
-	// Aggregator Committee duty
-	multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
-		Name:   "sync committee contribution",
-		Runner: testingutils.AggregatorCommitteeRunner(ks),
-		Duty:   testingutils.TestingSyncCommitteeContributionDuty,
-		Messages: []*types.SignedSSVMessage{
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1))),
-		},
-		DontStartDuty:     true,
-		ExpectedErrorCode: types.NoRunningDutyErrorCode,
-	})
 	for _, version := range testingutils.SupportedAggregatorVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{
-			{
-				Name:   fmt.Sprintf("aggregator (%s)", version.String()),
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingAggregatorDuty(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version))),
-				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: types.NoRunningDutyErrorCode,
+		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
+			Name:   fmt.Sprintf("aggregator (%s)", version.String()),
+			Runner: testingutils.AggregatorRunner(ks),
+			Duty:   testingutils.TestingAggregatorDuty(version),
+			Messages: []*types.SignedSSVMessage{
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version))),
 			},
-			{
-				Name:   fmt.Sprintf("aggregator committee mixed (%s)", version.String()),
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingAggregatorCommitteeDutyMixed(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[1], 1, version))),
-				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: types.NoRunningDutyErrorCode,
-			},
-		}...)
+			DontStartDuty:     true,
+			ExpectedErrorCode: types.NoRunningDutyErrorCode,
+		})
 	}
 
 	// proposerV creates a test specification for versioned proposer.
@@ -99,8 +90,10 @@ func NoRunningDuty() tests.SpecTest {
 			Messages: []*types.SignedSSVMessage{
 				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[1], ks.Shares[1], 1, 1, version))),
 			},
-			DontStartDuty:     true,
-			ExpectedErrorCode: types.NoRunningDutyErrorCode,
+			PostDutyRunnerStateRoot: noRunningDutyProposerSC(version).Root(),
+			PostDutyRunnerState:     noRunningDutyProposerSC(version).ExpectedState,
+			DontStartDuty:           true,
+			ExpectedErrorCode:       types.NoRunningDutyErrorCode,
 		}
 	}
 

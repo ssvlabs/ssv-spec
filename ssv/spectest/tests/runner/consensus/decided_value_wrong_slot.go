@@ -27,7 +27,7 @@ func DecidedValueWrongSlot() tests.SpecTest {
 	if err != nil {
 		panic(err.Error())
 	}
-	wrongValue, err := (&types.ProposerConsensusData{Duty: *wrongDuty, Version: version, DataSSZ: dataSSZ}).Encode()
+	wrongValue, err := (&types.ValidatorConsensusData{Duty: *wrongDuty, Version: version, DataSSZ: dataSSZ}).Encode()
 	if err != nil {
 		panic(err.Error())
 	}

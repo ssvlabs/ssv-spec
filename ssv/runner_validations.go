@@ -15,28 +15,20 @@ func (b *BaseRunner) ValidatePreConsensusMsg(runner Runner, psigMsgs *types.Part
 		return types.NewError(types.NoRunningDutyErrorCode, "no running duty")
 	}
 
-	if _, ok := runner.(*AggregatorCommitteeRunner); ok {
-		// For aggregator committee runner, a special validation is applied
-		// since committee views may differ between operators.
-		return b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot())
-	} else {
-		// For other runner types, the pre-consensus is for a single validator,
-		// and more strict validation can be applied.
-		if err := b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot()); err != nil {
-			return err
-		}
-
-		if err := b.validateValidatorIndexInPartialSigMsg(psigMsgs); err != nil {
-			return err
-		}
-
-		roots, domain, err := runner.expectedPreConsensusRootsAndDomain()
-		if err != nil {
-			return err
-		}
-
-		return b.verifyExpectedRoot(runner, psigMsgs, roots, domain)
+	if err := b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot()); err != nil {
+		return err
 	}
+
+	if err := b.validateValidatorIndexInPartialSigMsg(psigMsgs); err != nil {
+		return err
+	}
+
+	roots, domain, err := runner.expectedPreConsensusRootsAndDomain()
+	if err != nil {
+		return err
+	}
+
+	return b.verifyExpectedRoot(runner, psigMsgs, roots, domain)
 }
 
 // Verify each signature in container removing the invalid ones
@@ -82,13 +74,6 @@ func (b *BaseRunner) ValidatePostConsensusMsg(runner Runner, psigMsgs *types.Par
 		}
 
 		return b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot())
-	case *AggregatorCommitteeRunner:
-		decidedValue := &types.AggregatorCommitteeConsensusData{}
-		if err := decidedValue.Decode(decidedValueBytes); err != nil {
-			return errors.Wrap(err, "failed to parse decided value to AggregatorCommitteeConsensusData")
-		}
-
-		return b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot())
 	default:
 		// Deriving the roots decodes the decided value, so a malformed one is rejected before the packet is checked.
 		expectedRoots, err := runner.expectedPostConsensusSigningRoots()
@@ -96,9 +81,8 @@ func (b *BaseRunner) ValidatePostConsensusMsg(runner Runner, psigMsgs *types.Par
 			return errors.Wrap(err, "failed to derive the post-consensus roots of the decided value")
 		}
 
-		// The slot to validate partials against is the running duty's — as in the committee/aggregator cases
-		// above — not the decided value's own Duty.Slot, so the check never depends on trusting the decided
-		// value's contents.
+		// The slot to validate partials against is the running duty's — as in the committee case above — not
+		// the decided value's own Duty.Slot, so the check never depends on trusting the decided value's contents.
 		if err := b.validatePartialSigMsgForSlot(psigMsgs, b.State.StartingDuty.DutySlot()); err != nil {
 			return err
 		}
@@ -156,6 +140,25 @@ func (b *BaseRunner) verifyExpectedPostConsensusRoots(psigMsgs *types.PartialSig
 		}
 	}
 	return nil
+}
+
+// expectedSigningRoots returns the signing roots of objs under the domain of the running duty's epoch, each one
+// required, for a runner whose post-consensus packet signs all of them under one domain.
+func (b *BaseRunner) expectedSigningRoots(runner Runner, objs []types.HashRoot, domainType phase0.DomainType) ([]PostConsensusSigningRoot, error) {
+	epoch := b.BeaconNetwork.EstimatedEpochAtSlot(b.State.StartingDuty.DutySlot())
+	domain, err := runner.GetBeaconNode().DomainData(epoch, domainType)
+	if err != nil {
+		return nil, errors.Wrap(err, "could not get post-consensus root domain")
+	}
+	ret := make([]PostConsensusSigningRoot, 0, len(objs))
+	for _, obj := range objs {
+		root, err := types.ComputeETHSigningRoot(obj, domain)
+		if err != nil {
+			return nil, errors.Wrap(err, "could not compute ETH signing root")
+		}
+		ret = append(ret, PostConsensusSigningRoot{Root: root})
+	}
+	return ret, nil
 }
 
 func (b *BaseRunner) verifyExpectedRoot(runner Runner, psigMsgs *types.PartialSignatureMessages, expectedRootObjs []types.HashRoot, domain phase0.DomainType) error {

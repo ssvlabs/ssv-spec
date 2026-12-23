@@ -84,8 +84,10 @@ func (test *SpecTest) valCheckF(signer types.BeaconSigner) qbft.ProposedValueChe
 		// The validator's fee recipient is the testing share's, as in the runner tests. A vector does not carry it.
 		return ssv.ProposerValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex,
 			shareValidatorsPK[0], testingutils.TestingFeeRecipient, func() phase0.Slot { return test.DutySlot })
-	case types.RoleAggregatorCommittee:
-		return ssv.AggregatorCommitteeValueCheckF(signer, test.Network)
+	case types.RoleAggregator:
+		return ssv.AggregatorValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex)
+	case types.RoleSyncCommitteeContribution:
+		return ssv.SyncCommitteeContributionValueCheckF(signer, test.Network, pubKeyBytes, testingutils.TestingValidatorIndex)
 	default:
 		panic("unknown role")
 	}

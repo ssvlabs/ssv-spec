@@ -26,6 +26,19 @@ func NilSSVMessage() tests.SpecTest {
 		testdoc.PostConsensusNilMsgDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
+				Name: "sync committee contribution",
+				Runner: decideRunner(
+					testingutils.SyncCommitteeContributionRunner(ks),
+					&testingutils.TestingSyncCommitteeContributionDuty,
+					testingutils.TestSyncCommitteeContributionConsensusData,
+				),
+				Duty:                    &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages:                []*types.SignedSSVMessage{invalidMsg},
+				PostDutyRunnerStateRoot: "f58387d4d4051a2de786e4cbf9dc370a8b19a544f52af04f71195feb3863fc5c",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       expectedErrorCode,
+			},
+			{
 				Name: "proposer",
 				Runner: decideRunner(
 					testingutils.ProposerRunner(ks),
@@ -41,46 +54,21 @@ func NilSSVMessage() tests.SpecTest {
 		ks,
 	)
 
-	// Aggregator committee duty
-	multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
-		Name: "sync committee contribution",
-		Runner: decideAggregatorCommitteeRunner(
-			testingutils.AggregatorCommitteeRunner(ks),
-			testingutils.TestingSyncCommitteeContributionDuty,
-			testingutils.TestSyncCommitteeContributionConsensusData,
-		),
-		Duty:              testingutils.TestingSyncCommitteeContributionDuty,
-		Messages:          []*types.SignedSSVMessage{invalidMsg},
-		DontStartDuty:     true,
-		ExpectedErrorCode: expectedErrorCode,
-	})
 	for _, version := range testingutils.SupportedAggregatorVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{
-			{
-				Name: fmt.Sprintf("aggregator (%s)", version.String()),
-				Runner: decideAggregatorCommitteeRunner(
-					testingutils.AggregatorCommitteeRunner(ks),
-					testingutils.TestingAggregatorDuty(version),
-					testingutils.TestAggregatorConsensusData(version),
-				),
-				Duty:              testingutils.TestingAggregatorDuty(version),
-				Messages:          []*types.SignedSSVMessage{invalidMsg},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCode,
-			},
-			{
-				Name: fmt.Sprintf("aggregator committee mixed (%s)", version.String()),
-				Runner: decideAggregatorCommitteeRunner(
-					testingutils.AggregatorCommitteeRunner(ks),
-					testingutils.TestingAggregatorCommitteeDutyMixed(version),
-					testingutils.TestAggregatorCommitteeConsensusData(version),
-				),
-				Duty:              testingutils.TestingAggregatorCommitteeDutyMixed(version),
-				Messages:          []*types.SignedSSVMessage{invalidMsg},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCode,
-			},
-		}...)
+		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
+			Name: fmt.Sprintf("aggregator (%s)", version.String()),
+			Runner: decideRunner(
+				testingutils.AggregatorRunner(ks),
+				testingutils.TestingAggregatorDuty(version),
+				testingutils.TestAggregatorConsensusData(version),
+			),
+			Duty:                    testingutils.TestingAggregatorDuty(version),
+			Messages:                []*types.SignedSSVMessage{invalidMsg},
+			PostDutyRunnerStateRoot: "1fb182fb19e446d61873abebc0ac85a3a9637b51d139cdbd7d8cb70cf7ffec82",
+			DontStartDuty:           true,
+			ExpectedErrorCode:       expectedErrorCode,
+		},
+		)
 	}
 
 	for _, version := range testingutils.SupportedAttestationVersions {

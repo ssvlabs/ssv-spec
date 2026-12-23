@@ -11,64 +11,6 @@ const BeaconVoteEncodingSpecTestType = "Beacon vote encoding: validation of beac
 
 // Documentation for BeaconVoteEncodingSpecTest
 const BeaconVoteEncodingTestDoc = "Test encoding and decoding of BeaconVote (SIP #94 §2) with hash tree root verification"
-const BeaconVotePreGloasEncodingTestDoc = "Test that the pre-Gloas 112-byte encoding of a vote, without its AttestationDataIndex, does not decode as the 120-byte BeaconVote (SIP #94 §2)"
-
-// PayloadAttestationDataEncodingSpecTest
-const PayloadAttestationDataEncodingSpecTestType = "Payload attestation data encoding: validation of payload attestation data encoding"
-
-// Documentation for PayloadAttestationDataEncodingSpecTest
-const PayloadAttestationDataEncodingTestDoc = "Test encoding and decoding of PayloadAttestationData (SIP #94 §3) with hash tree root verification"
-const PayloadAttestationDataInvalidBooleanTestDoc = "Test that a PayloadAttestationData whose payload_present byte is neither 0 nor 1 does not decode"
-
-// PayloadAttestationMessageEncodingSpecTest
-const PayloadAttestationMessageEncodingSpecTestType = "Payload attestation message encoding: validation of payload attestation message encoding"
-
-// Documentation for PayloadAttestationMessageEncodingSpecTest
-const PayloadAttestationMessageEncodingTestDoc = "Test encoding and decoding of PayloadAttestationMessage (SIP #94 §3) with hash tree root verification"
-
-// SignedBeaconBlockEncodingSpecTest
-const SignedBeaconBlockEncodingSpecTestType = "Signed beacon block encoding: validation of Gloas signed beacon block encoding"
-
-// Documentation for SignedBeaconBlockEncodingSpecTest
-const SignedBeaconBlockEncodingTestDoc = "Test encoding and decoding of a Gloas SignedBeaconBlock (SIP #94 §4) with its ePBS body fields populated, with hash tree root verification"
-const SignedBeaconBlockDevnet6EncodingTestDoc = "Test encoding and decoding of a real Gloas SignedBeaconBlock from lighthouse v8.2.0 (glamsterdam-devnet-6): the codec must byte-round-trip a real CL wire format"
-
-// SignedExecutionPayloadBidEncodingSpecTest
-const SignedExecutionPayloadBidEncodingSpecTestType = "Signed execution payload bid encoding: validation of Gloas signed execution payload bid encoding"
-
-// Documentation for SignedExecutionPayloadBidEncodingSpecTest
-const SignedExecutionPayloadBidEncodingTestDoc = "Test encoding and decoding of a Gloas SignedExecutionPayloadBid (SIP #94 §4) with hash tree root verification"
-
-// BlindedExecutionPayloadEnvelopeEncodingSpecTest
-const BlindedExecutionPayloadEnvelopeEncodingSpecTestType = "Blinded execution payload envelope encoding: validation of Gloas blinded execution payload envelope encoding"
-
-// Documentation for BlindedExecutionPayloadEnvelopeEncodingSpecTest
-const BlindedExecutionPayloadEnvelopeEncodingTestDoc = "Test encoding and decoding of a Gloas BlindedExecutionPayloadEnvelope (SIP #94 §6) with hash tree root verification"
-const BlindedExecutionPayloadEnvelopeFixedRootTestDoc = "Test the hash tree root of the blinded form of a populated full Gloas envelope against a fixed root computed outside this repository from the full envelope (SIP #94 §6: blinded-to-full root equivalence tested against a fixed expected root)"
-
-// ProposerPreferencesEncodingSpecTest
-const ProposerPreferencesEncodingSpecTestType = "Proposer preferences encoding: validation of proposer preferences encoding"
-
-// Documentation for ProposerPreferencesEncodingSpecTest
-const ProposerPreferencesEncodingTestDoc = "Test encoding and decoding of ProposerPreferences (SIP #94 §5) with hash tree root verification"
-
-// SignedProposerPreferencesEncodingSpecTest
-const SignedProposerPreferencesEncodingSpecTestType = "Signed proposer preferences encoding: validation of signed proposer preferences encoding"
-
-// Documentation for SignedProposerPreferencesEncodingSpecTest
-const SignedProposerPreferencesEncodingTestDoc = "Test encoding and decoding of SignedProposerPreferences (SIP #94 §5) with hash tree root verification"
-
-// BuilderRequestAuthEncodingSpecTest
-const BuilderRequestAuthEncodingSpecTestType = "Builder request auth encoding: validation of builder request auth encoding"
-
-// Documentation for BuilderRequestAuthEncodingSpecTest
-const BuilderRequestAuthEncodingTestDoc = "Test encoding and decoding of BuilderRequestAuth (SIP #94 §5) with hash tree root verification"
-
-// SignedBuilderRequestAuthEncodingSpecTest
-const SignedBuilderRequestAuthEncodingSpecTestType = "Signed builder request auth encoding: validation of signed builder request auth encoding"
-
-// Documentation for SignedBuilderRequestAuthEncodingSpecTest
-const SignedBuilderRequestAuthEncodingTestDoc = "Test encoding and decoding of SignedBuilderRequestAuth (SIP #94 §5) with hash tree root verification"
 
 // CommitteeMemberTest
 const CommitteeMemberTestType = "Committee member: validation of committee member quorum requirements"
@@ -89,8 +31,8 @@ const MapProposerTestDoc = "Test mapping of BNRoleProposer"
 const MapSyncCommitteeContributionTestDoc = "Test mapping of BNRoleSyncCommitteeContribution"
 const MapSyncCommitteeTestDoc = "Test mapping of BNRoleSyncCommittee"
 const MapUnknownRoleTestDoc = "Test mapping of an unknown role"
-const MapVoluntaryExitTestDoc = "Test mapping of BNRoleVoluntaryExit"
 const MapValidatorRegistrationTestDoc = "Test that the validator-registration duty, deprecated at Gloas (SIP #94 §5), maps to no runner"
+const MapVoluntaryExitTestDoc = "Test mapping of BNRoleVoluntaryExit"
 const MapPTCAttesterTestDoc = "Test mapping of BNRolePTCAttester"
 const MapProposerPreferencesTestDoc = "Test mapping of BNRoleProposerPreferences"
 
@@ -129,8 +71,6 @@ const StructureSizeTestExpectedProposalSignedSSVMessageDoc = "Test the expected 
 const StructureSizeTestExpectedPartialSignatureSignedSSVMessageDoc = "Test the expected size of a SignedSSVMessage containing partial signature messages with full data"
 const StructureSizeTestMaxBeaconVoteDoc = "Test the maximum size of a beacon vote with source and target checkpoints"
 const StructureSizeTestMaxConsensusDataDoc = "Test the maximum size of a validator consensus data with maximum SSZ data"
-const StructureSizeTestMaxAggregatorCommitteeConsensusDataDoc = "Test the maximum size of an aggregator committee consensus data with maximum SSZ data"
-const StructureSizeTestMaxGloasAttestationDoc = "Test the encoded size of the largest Gloas attestation the beacon chain produces: aggregation bits for every validator of every committee of a slot"
 const StructureSizeTestMaxPartialSignatureMessageDoc = "Test the maximum size of a single partial signature message"
 const StructureSizeTestMaxPartialSignatureMessagesDoc = "Test the maximum size of partial signature messages collection"
 const StructureSizeTestMaxPartialSignatureMessagesForPreConsensusDoc = "Test the maximum size of partial signature messages for pre-consensus phase"
@@ -188,51 +128,31 @@ const PartialSignatureMessageEncodingTestType = "Partial signature messages enco
 // Documentation for PartialSignatureMessageEncodingTest
 const PartialSignatureMessageEncodingTestDoc = "Test encoding and decoding of partial signature messages with hash tree root verification"
 
-// ValAggregatorCommitteeConsensusDataTest
-const AggregatorCommitteeConsensusDataTestType = "Aggregator committee consensus data: validation of aggregator committee consensus data"
+// SSZSpecTest
 
-// AggregatorCommitteeConsensusDataEncodingTest
-const AggregatorCommitteeConsensusDataEncodingTestType = "Aggregator committee consensus data encoding"
+// Documentation for SSZSpecTest
 
-const AggregatorCommitteeConsensusDataTestInvalidNoValidatorsDoc = "Test validation error for invalid agg committee consensus data with no validators"
-const AggregatorCommitteeConsensusDataTestDuplicatedCommitteeIndexDoc = "Test validation error for invalid agg committee consensus data with duplicated committee index"
-const AggregatorCommitteeConsensusDataTestMissingCommitteeIndexDoc = "Test validation error for invalid agg committee consensus data with missing committee index"
-const AggregatorCommitteeConsensusDataTestUnusedCommitteeIndexDoc = "Test validation error for invalid agg committee consensus data with unused committee index"
-const AggregatorCommitteeConsensusDataTestInvalidAttestationDecodingDoc = "Test validation error for invalid agg committee consensus data with attestation decoding error"
-const AggregatorCommitteeConsensusDataTestInvalidNonGloasVersionDoc = "Test validation error for invalid agg committee consensus data whose version is not Gloas"
-const AggregatorCommitteeConsensusDataTestInvalidCommitteeIndexLenDoc = "Test validation error for invalid agg committee consensus data with wrong committee index length"
-const AggregatorCommitteeConsensusDataTestInvalidContributionLenDoc = "Test validation error for invalid agg committee consensus data with wrong contribution length"
-const AggregatorCommitteeConsensusDataTestInvalidDuplicatedSubnetDoc = "Test validation error for invalid agg committee consensus data with duplicated subnet"
-const AggregatorCommitteeConsensusDataTestInvalidSubnetMismatchDoc = "Test validation error for invalid agg committee consensus data with subnet mismatch"
-const AggregatorCommitteeConsensusDataTestMissingSubnetDoc = "Test validation error for invalid agg committee consensus data with missing subnet"
-const AggregatorCommitteeConsensusDataTestUnusedSubnetDoc = "Test validation error for invalid agg committee consensus data with unused subnet"
-const AggregatorCommitteeConsensusDataTestAggregatorNoJustificationsDoc = "Test aggregator agg committee consensus data with no pre-consensus justifications"
-const AggregatorCommitteeConsensusDataTestAggregatorValidationDoc = "Test validation of valid agg committee consensus data with AggregateAndProof"
-const AggregatorCommitteeConsensusDataTestSyncCommitteeContributionValidationDoc = "Test validation of valid agg committee consensus data with sync committee contribution"
-const AggregatorCommitteeConsensusDataTestSyncCommitteeContributionNoJustificationsDoc = "Test sync committee contribution agg committee consensus data with no sync committee contribution pre-consensus justifications"
+// ValidatorConsensusDataTest
+const ValidatorConsensusDataTestType = "Validator consensus data: validation of validator consensus data"
 
-// ProposerConsensusDataTest
-const ProposerConsensusDataTestType = "Validator consensus data: validation of validator consensus data"
+// Documentation for ValidatorConsensusDataTest
+const ValidatorConsensusDataTestAggregatorNoJustificationsDoc = "Test validation of aggregator consensus data (Gloas AggregateAndProof) without pre-consensus justifications"
+const ValidatorConsensusDataTestAggregatorValidationDoc = "Test validation of valid aggregator consensus data (Gloas AggregateAndProof)"
+const ValidatorConsensusDataTestProposerNoJustificationsDoc = "Test proposer consensus data with no pre-consensus justifications"
+const ValidatorConsensusDataTestSyncCommitteeContributionValidationDoc = "Test validation of valid consensus data with sync committee contribution"
+const ValidatorConsensusDataTestSyncCommitteeContributionNoJustificationsDoc = "Test sync committee contribution consensus data with no sync committee contribution pre-consensus justifications"
+const ValidatorConsensusDataTestVoluntaryExitDoc = "Test validation error for voluntary exit consensus data which has no consensus data"
+const ValidatorConsensusDataTestInvalidAggregatorDoc = "Test validation of aggregator consensus data whose data does not decode as a Gloas AggregateAndProof"
+const ValidatorConsensusDataTestInvalidDutyDoc = "Test validation error for consensus data with unknown duty role"
+const ValidatorConsensusDataTestInvalidSyncCommitteeContributionDoc = "Test validation error for invalid consensus data with sync committee contribution using incorrect data"
 
-// Documentation for ProposerConsensusDataTest
-const ProposerConsensusDataTestGloasBlockDoc = "Test validation of valid consensus data with Gloas block"
-const ProposerConsensusDataTestInvalidGloasBlockDoc = "Test validation error for invalid consensus data with empty Gloas proposal data"
-const ProposerConsensusDataTestGloasBlockListOverLimitDoc = "Test validation error for consensus data whose Gloas block holds a list over its limit"
-const ProposerConsensusDataTestGloasBlockAttestingIndicesOverLimitDoc = "Test validation error for consensus data whose Gloas block has an attester slashing with an attestation over the attesting-indices limit"
-const ProposerConsensusDataTestNonGloasVersionDoc = "Test validation error for consensus data whose version is not Gloas"
-const ProposerConsensusDataTestProposerNoJustificationsDoc = "Test proposer consensus data with no pre-consensus justifications"
-const ProposerConsensusDataTestVoluntaryExitDoc = "Test validation error for voluntary exit consensus data which has no consensus data"
-const ProposerConsensusDataTestInvalidDutyDoc = "Test validation error for consensus data with unknown duty role"
+// ValidatorConsensusDataEncodingTest
+const ValidatorConsensusDataEncodingTestType = "Validator consensus data encoding"
 
-// ProposerConsensusDataEncodingTest
-const ProposerConsensusDataEncodingTestType = "Validator consensus data encoding"
-
-// Documentation for ProposerConsensusDataEncodingTest
-const ProposerConsensusDataEncodingTestProposerDoc = "Test encoding and decoding of proposer consensus data with Gloas block"
-
-// AggregatorCommitteeConsensusDataEncodingTest
-const AggregatorCommitteeConsensusDataEncodingTestAggregatorDoc = "Test encoding and decoding of aggregator consensus data"
-const AggregatorCommitteeConsensusDataEncodingTestSyncCommitteeContributionDoc = "Test encoding and decoding of sync committee contribution consensus data"
+// Documentation for ValidatorConsensusDataEncodingTest
+const ValidatorConsensusDataEncodingTestProposerDoc = "Test encoding and decoding of proposer consensus data with Gloas block"
+const ValidatorConsensusDataEncodingTestAggregatorDoc = "Test encoding and decoding of aggregator consensus data (Gloas AggregateAndProof)"
+const ValidatorConsensusDataEncodingTestSyncCommitteeContributionDoc = "Test encoding and decoding of sync committee contribution consensus data"
 
 // ShareEncodingTest
 const ShareEncodingTestType = "Share encoding"
@@ -259,3 +179,35 @@ const ProposerSpecTestType = "Proposer: validation of proposer consensus data"
 const ProposerSpecTestVersionedBlockValidationDoc = "Test validation of valid consensus data with versioned Gloas block"
 const ProposerSpecTestVersionedBlockUnknownVersionDoc = "Test validation error for consensus data with unknown block version"
 const ProposerSpecTestVersionedBlockConsensusDataNilDoc = "Test validation error for consensus data with nil block data"
+
+// Gloas (ePBS), SIP #94
+const BeaconVotePreGloasEncodingTestDoc = "Test that the pre-Gloas 112-byte encoding of a vote, without its AttestationDataIndex, does not decode as the 120-byte BeaconVote (SIP #94 §2)"
+const PayloadAttestationDataEncodingSpecTestType = "Payload attestation data encoding: validation of payload attestation data encoding"
+const PayloadAttestationDataEncodingTestDoc = "Test encoding and decoding of PayloadAttestationData (SIP #94 §3) with hash tree root verification"
+const PayloadAttestationDataInvalidBooleanTestDoc = "Test that a PayloadAttestationData whose payload_present byte is neither 0 nor 1 does not decode"
+const PayloadAttestationMessageEncodingSpecTestType = "Payload attestation message encoding: validation of payload attestation message encoding"
+const PayloadAttestationMessageEncodingTestDoc = "Test encoding and decoding of PayloadAttestationMessage (SIP #94 §3) with hash tree root verification"
+const SignedBeaconBlockEncodingSpecTestType = "Signed beacon block encoding: validation of Gloas signed beacon block encoding"
+const SignedBeaconBlockEncodingTestDoc = "Test encoding and decoding of a Gloas SignedBeaconBlock (SIP #94 §4) with its ePBS body fields populated, with hash tree root verification"
+const SignedBeaconBlockDevnet6EncodingTestDoc = "Test encoding and decoding of a real Gloas SignedBeaconBlock from lighthouse v8.2.0 (glamsterdam-devnet-6): the codec must byte-round-trip a real CL wire format"
+const SignedExecutionPayloadBidEncodingSpecTestType = "Signed execution payload bid encoding: validation of Gloas signed execution payload bid encoding"
+const SignedExecutionPayloadBidEncodingTestDoc = "Test encoding and decoding of a Gloas SignedExecutionPayloadBid (SIP #94 §4) with hash tree root verification"
+const BlindedExecutionPayloadEnvelopeEncodingSpecTestType = "Blinded execution payload envelope encoding: validation of Gloas blinded execution payload envelope encoding"
+const BlindedExecutionPayloadEnvelopeEncodingTestDoc = "Test encoding and decoding of a Gloas BlindedExecutionPayloadEnvelope (SIP #94 §6) with hash tree root verification"
+const ProposerPreferencesEncodingSpecTestType = "Proposer preferences encoding: validation of proposer preferences encoding"
+const ProposerPreferencesEncodingTestDoc = "Test encoding and decoding of ProposerPreferences (SIP #94 §5) with hash tree root verification"
+const SignedProposerPreferencesEncodingSpecTestType = "Signed proposer preferences encoding: validation of signed proposer preferences encoding"
+const SignedProposerPreferencesEncodingTestDoc = "Test encoding and decoding of SignedProposerPreferences (SIP #94 §5) with hash tree root verification"
+const BuilderRequestAuthEncodingSpecTestType = "Builder request auth encoding: validation of builder request auth encoding"
+const BuilderRequestAuthEncodingTestDoc = "Test encoding and decoding of BuilderRequestAuth (SIP #94 §5) with hash tree root verification"
+const SignedBuilderRequestAuthEncodingSpecTestType = "Signed builder request auth encoding: validation of signed builder request auth encoding"
+const SignedBuilderRequestAuthEncodingTestDoc = "Test encoding and decoding of SignedBuilderRequestAuth (SIP #94 §5) with hash tree root verification"
+const StructureSizeTestMaxGloasAttestationDoc = "Test the encoded size of the largest Gloas attestation the beacon chain produces: aggregation bits for every validator of every committee of a slot"
+const ValidatorConsensusDataTestGloasBlockDoc = "Test validation of valid consensus data with Gloas block"
+const ValidatorConsensusDataTestInvalidGloasBlockDoc = "Test validation error for invalid consensus data with empty Gloas proposal data"
+const ValidatorConsensusDataTestGloasBlockListOverLimitDoc = "Test validation error for consensus data whose Gloas block holds a list over its limit"
+const ValidatorConsensusDataTestGloasBlockAttestingIndicesOverLimitDoc = "Test validation error for consensus data whose Gloas block has an attester slashing with an attestation over the attesting-indices limit"
+const ValidatorConsensusDataTestNonGloasVersionDoc = "Test validation error for consensus data whose version is not Gloas"
+const ValidatorConsensusDataTestAggregatorNonGloasVersionDoc = "Test that aggregator consensus data whose Version is not Gloas is rejected, though its AggregateAndProof decodes"
+const ValidatorConsensusDataTestSyncCommitteeContributionNonGloasVersionDoc = "Test that sync committee contribution consensus data whose Version is not Gloas is rejected, though its contributions decode"
+const BlindedExecutionPayloadEnvelopeFixedRootTestDoc = "Test the hash tree root of the blinded form of a populated full Gloas envelope against a fixed root computed outside this repository from the full envelope (SIP #94 §6: blinded-to-full root equivalence tested against a fixed expected root)"

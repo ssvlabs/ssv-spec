@@ -124,7 +124,7 @@ func (r *ProposerRunner) ProcessPreConsensus(signedMsg *types.PartialSignatureMe
 	if err != nil {
 		return errors.Wrap(err, "could not marshal proposal data")
 	}
-	input := &types.ProposerConsensusData{
+	input := &types.ValidatorConsensusData{
 		Duty:    *duty,
 		Version: gloas.DataVersionGloas,
 		DataSSZ: byts,
@@ -138,7 +138,7 @@ func (r *ProposerRunner) ProcessPreConsensus(signedMsg *types.PartialSignatureMe
 }
 
 func (r *ProposerRunner) ProcessConsensus(signedMsg *types.SignedSSVMessage) error {
-	decided, decidedValue, err := r.BaseRunner.baseConsensusMsgProcessing(r, signedMsg, &types.ProposerConsensusData{})
+	decided, decidedValue, err := r.BaseRunner.baseConsensusMsgProcessing(r, signedMsg, &types.ValidatorConsensusData{})
 	if err != nil {
 		return errors.Wrap(err, "failed processing consensus message")
 	}
@@ -148,7 +148,7 @@ func (r *ProposerRunner) ProcessConsensus(signedMsg *types.SignedSSVMessage) err
 		return nil
 	}
 
-	cd := decidedValue.(*types.ProposerConsensusData)
+	cd := decidedValue.(*types.ValidatorConsensusData)
 	duty := r.BaseRunner.State.StartingDuty.(*types.ValidatorDuty)
 
 	// Post-consensus entries, each under its own domain: the block root always and, on the self-build path,
@@ -322,7 +322,7 @@ func (r *ProposerRunner) decidedPostConsensus() (*decidedProposal, error) {
 		return r.decided, nil
 	}
 
-	cd := &types.ProposerConsensusData{}
+	cd := &types.ValidatorConsensusData{}
 	if err := cd.Decode(state.DecidedValue); err != nil {
 		return nil, errors.Wrap(err, "could not create consensus data")
 	}

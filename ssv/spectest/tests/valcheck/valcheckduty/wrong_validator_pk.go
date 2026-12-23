@@ -11,12 +11,13 @@ import (
 
 // WrongValidatorPK tests duty.PubKey wrong
 func WrongValidatorPK() tests.SpecTest {
-	consensusDataBytsF := func(cd *types.ProposerConsensusData) []byte {
+	consensusDataBytsF := func(cd *types.ValidatorConsensusData) []byte {
+		// Deep-copy through an SSZ round trip.
 		b, err := cd.Encode()
 		if err != nil {
 			panic(err.Error())
 		}
-		cdCopy := &types.ProposerConsensusData{}
+		cdCopy := &types.ValidatorConsensusData{}
 		if err := cdCopy.Decode(b); err != nil {
 			panic(err.Error())
 		}
@@ -41,11 +42,18 @@ func WrongValidatorPK() tests.SpecTest {
 				// No error since input doesn't contain validator public key
 			},
 			{
-				Name:       "aggregator committee",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      testingutils.TestAggregatorCommitteeConsensusDataBytesForDuty(testingutils.TestingAggregatorCommitteeDutyMixed(gloas.DataVersionGloas), gloas.DataVersionGloas),
-				// No error since input doesn't contain validator public key
+				Name:              "sync committee aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				Input:             consensusDataBytsF(testingutils.TestSyncCommitteeContributionConsensusData),
+				ExpectedErrorCode: expectedErrCode,
+			},
+			{
+				Name:              "aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleAggregator,
+				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas)),
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
 				Name:              "proposer",

@@ -11,13 +11,13 @@ import (
 
 // FarFutureDutySlot tests duty.Slot higher than expected
 func FarFutureDutySlot() tests.SpecTest {
-	consensusDataBytsF := func(cd *types.ProposerConsensusData) []byte {
+	consensusDataBytsF := func(cd *types.ValidatorConsensusData) []byte {
 		// Deep-copy through an SSZ round trip.
 		b, err := cd.Encode()
 		if err != nil {
 			panic(err.Error())
 		}
-		cdCopy := &types.ProposerConsensusData{}
+		cdCopy := &types.ValidatorConsensusData{}
 		if err := cdCopy.Decode(b); err != nil {
 			panic(err.Error())
 		}
@@ -42,25 +42,25 @@ func FarFutureDutySlot() tests.SpecTest {
 				// No error since input doesn't contain slot
 			},
 			{
-				Name:       "aggregator committee",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      testingutils.TestAggregatorCommitteeConsensusDataBytesForDuty(testingutils.TestingAggregatorCommitteeDutyMixed(gloas.DataVersionGloas), gloas.DataVersionGloas),
-				// No error since input doesn't contain slot
+				Name:              "sync committee aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				Input:             consensusDataBytsF(testingutils.TestSyncCommitteeContributionConsensusData),
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
-				Name:       "aggregator committee",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      testingutils.TestAggregatorCommitteeConsensusDataBytesForDuty(testingutils.TestingAggregatorCommitteeDutyMixed(gloas.DataVersionGloas), gloas.DataVersionGloas),
-				// No error since input doesn't contain slot
+				Name:              "aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleAggregator,
+				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas)),
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
+				Name:       "proposer",
+				Network:    types.BeaconTestNetwork,
+				RunnerRole: types.RoleProposer,
 				// The value must be Gloas-versioned — another Version would trip the version guard before
 				// the far-future check this test pins (that guard has its own vector in valcheckproposer).
-				Name:              "proposer",
-				Network:           types.BeaconTestNetwork,
-				RunnerRole:        types.RoleProposer,
 				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas)),
 				ExpectedErrorCode: expectedErrCode,
 			},

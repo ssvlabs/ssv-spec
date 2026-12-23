@@ -17,26 +17,43 @@ var SupportedAggregatorVersions = []spec.DataVersion{gloas.DataVersionGloas}
 // Versioned Aggregator Duty
 // ==================================================
 
-var TestingAggregatorDuty = func(version spec.DataVersion) *types.AggregatorCommitteeDuty {
-	return TestingAggregatorCommitteeDutyOnlyAggregator(version)
+var TestingAggregatorDuty = func(version spec.DataVersion) *types.ValidatorDuty {
+	return &types.ValidatorDuty{
+		Type:                    types.BNRoleAggregator,
+		PubKey:                  TestingValidatorPubKey,
+		Slot:                    TestingDutySlotV(version),
+		ValidatorIndex:          TestingValidatorIndex,
+		CommitteeIndex:          22,
+		CommitteesAtSlot:        36,
+		CommitteeLength:         128,
+		ValidatorCommitteeIndex: 11,
+	}
 }
 
-var TestingAggregatorDutyNextEpoch = func(version spec.DataVersion) *types.AggregatorCommitteeDuty {
-	d := TestingAggregatorCommitteeDutyOnlyAggregator(version)
-	d.Slot = TestingDutySlotNextEpochV(version)
-	for i := range d.ValidatorDuties {
-		d.ValidatorDuties[i].Slot = TestingDutySlotNextEpochV(version)
+var TestingAggregatorDutyNextEpoch = func(version spec.DataVersion) *types.ValidatorDuty {
+	return &types.ValidatorDuty{
+		Type:                    types.BNRoleAggregator,
+		PubKey:                  TestingValidatorPubKey,
+		Slot:                    TestingDutySlotNextEpochV(version),
+		ValidatorIndex:          TestingValidatorIndex,
+		CommitteeIndex:          22,
+		CommitteesAtSlot:        36,
+		CommitteeLength:         128,
+		ValidatorCommitteeIndex: 11,
 	}
-	return d
 }
 
-var TestingAggregatorDutyFirstSlot = func() *types.AggregatorCommitteeDuty {
-	d := TestingAggregatorCommitteeDutyOnlyAggregator(gloas.DataVersionGloas)
-	d.Slot = 0
-	for i := range d.ValidatorDuties {
-		d.ValidatorDuties[i].Slot = 0
+var TestingAggregatorDutyFirstSlot = func() *types.ValidatorDuty {
+	return &types.ValidatorDuty{
+		Type:                    types.BNRoleAggregator,
+		PubKey:                  TestingValidatorPubKey,
+		Slot:                    0,
+		ValidatorIndex:          TestingValidatorIndex,
+		CommitteeIndex:          22,
+		CommitteesAtSlot:        36,
+		CommitteeLength:         128,
+		ValidatorCommitteeIndex: 11,
 	}
-	return d
 }
 
 // ==================================================
@@ -47,8 +64,8 @@ var TestingAggregatorDutyFirstSlot = func() *types.AggregatorCommitteeDuty {
 // attestation data carries the payload-status index and the duty slot, so fixtures must match the data the runner
 // aggregates over.
 
-var TestingAggregateAndProofV = func(version spec.DataVersion, aggregatorIndex phase0.ValidatorIndex) ssz.Marshaler {
-	return TestingGloasAggregateAndProofV(aggregatorIndex, version)
+var TestingAggregateAndProofV = func(version spec.DataVersion) ssz.Marshaler {
+	return TestingGloasAggregateAndProofV(TestingValidatorIndex, version)
 }
 
 var TestingVersionedSignedAggregateAndProof = func(ks *TestKeySet, version spec.DataVersion) *spec.VersionedSignedAggregateAndProof {
@@ -62,12 +79,12 @@ var TestingSignedAggregateAndProof = func(ks *TestKeySet, version spec.DataVersi
 	return TestingGloasSignedAggregateAndProofV(ks, TestingValidatorIndex, version)
 }
 
-var TestingAggregateAndProofBytesV = func(version spec.DataVersion, aggregatorIndex phase0.ValidatorIndex) []byte {
-	return TestingGloasAggregateAndProofBytesV(aggregatorIndex, version)
+var TestingAggregateAndProofBytesV = func(version spec.DataVersion) []byte {
+	return TestingGloasAggregateAndProofBytesV(TestingValidatorIndex, version)
 }
 
-var TestingWrongAggregateAndProofV = func(version spec.DataVersion, aggregatorIndex phase0.ValidatorIndex) ssz.Marshaler {
-	return TestingWrongGloasAggregateAndProofV(aggregatorIndex, version)
+var TestingWrongAggregateAndProofV = func(version spec.DataVersion) ssz.Marshaler {
+	return TestingWrongGloasAggregateAndProofV(TestingValidatorIndex, version)
 }
 
 var TestingGloasAggregateAndProofV = func(aggregatorIndex phase0.ValidatorIndex, version spec.DataVersion) *eth2gloas.AggregateAndProof {

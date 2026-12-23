@@ -45,13 +45,14 @@ func FutureMessage() tests.SpecTest {
 		[]*tests.MsgProcessingSpecTest{
 			{
 				Name:   "sync committee contribution",
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingSyncCommitteeContributionDuty,
+				Runner: testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:   &testingutils.TestingSyncCommitteeContributionDuty,
 				Messages: []*types.SignedSSVMessage{
-					futureMsgF(testingutils.TestSyncCommitteeContributionConsensusData, testingutils.TestingAggregatorCommitteeMsgID[:]),
+					futureMsgF(testingutils.TestSyncCommitteeContributionConsensusData, testingutils.SyncCommitteeContributionMsgID),
 				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCommitteeCode,
+				PostDutyRunnerStateRoot: "68fd25b1cb30902e7b7b3e7ff674c3862ff956954a06fac0df485961b8bb3934",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       expectedErrorCode,
 			},
 			{
 				Name:   "proposer",
@@ -60,8 +61,9 @@ func FutureMessage() tests.SpecTest {
 				Messages: []*types.SignedSSVMessage{
 					futureMsgF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas), testingutils.ProposerMsgID),
 				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCode,
+				PostDutyRunnerStateRoot: "58b946451dc5ccbd52fbc9e6bbe0ac888253d1708be018a3ff0b07762dd28891",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       expectedErrorCode,
 			},
 			{
 				Name:   "voluntary exit",
@@ -72,6 +74,7 @@ func FutureMessage() tests.SpecTest {
 						testingutils.VoluntaryExitMsgID, testingutils.TestAttesterConsensusDataByts,
 						qbft.Height(testingutils.TestingDutySlot)),
 				},
+				PostDutyRunnerStateRoot: "2ac409163b617c79a2a11d3919d6834d24c5c32f06113237a12afcf43e7757a0",
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PreConsensusVoluntaryExitMsg(ks.Shares[1], 1), // broadcasts when starting a new duty
 				},
@@ -84,13 +87,14 @@ func FutureMessage() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
 			Name:   fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner: testingutils.AggregatorCommitteeRunner(ks),
+			Runner: testingutils.AggregatorRunner(ks),
 			Duty:   testingutils.TestingAggregatorDuty(version),
 			Messages: []*types.SignedSSVMessage{
-				futureMsgF(testingutils.TestAggregatorConsensusData(version), testingutils.TestingAggregatorCommitteeMsgID[:]),
+				futureMsgF(testingutils.TestAggregatorConsensusData(version), testingutils.AggregatorMsgID),
 			},
-			DontStartDuty:     true,
-			ExpectedErrorCode: expectedErrorCommitteeCode,
+			PostDutyRunnerStateRoot: "bdc7c2150e0f2d4669e112848f5140b52aba0367b60ff2b594d5a5bef3587834",
+			DontStartDuty:           true,
+			ExpectedErrorCode:       expectedErrorCode,
 		},
 		)
 	}

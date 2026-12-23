@@ -21,7 +21,7 @@ import (
 func GloasBlocks() tests.SpecTest {
 	gloasDuty := testingutils.TestingProposerDutyV(gloas.DataVersionGloas)
 
-	encode := func(cd *types.ProposerConsensusData) []byte {
+	encode := func(cd *types.ValidatorConsensusData) []byte {
 		byts, err := cd.Encode()
 		if err != nil {
 			panic(err.Error())
@@ -76,14 +76,14 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "undecodable gloas block",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: []byte("garbage")}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: []byte("garbage")}),
 				ExpectedErrorCode: types.QBFTValueInvalidErrorCode,
 			},
 			{
 				Name:              "block slot does not match duty slot",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: slotMismatchBlock}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: slotMismatchBlock}),
 				ExpectedErrorCode: types.ProposerBlockSlotMismatchErrorCode,
 			},
 			{
@@ -93,7 +93,7 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "block proposer index does not match duty validator index",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: wrongProposerIndexBytes}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: wrongProposerIndexBytes}),
 				ExpectedErrorCode: types.ProposerBlockProposerIndexMismatchErrorCode,
 			},
 			{
@@ -102,7 +102,7 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "bid slot does not match block slot",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: bidSlotMismatchBytes}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: bidSlotMismatchBytes}),
 				ExpectedErrorCode: types.ProposerBidSlotMismatchErrorCode,
 			},
 			{
@@ -110,7 +110,7 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "bid parent block root does not match block parent root",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: bidParentMismatchBytes}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: bidParentMismatchBytes}),
 				ExpectedErrorCode: types.ProposerBidParentRootMismatchErrorCode,
 			},
 			{
@@ -138,7 +138,7 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "self-build with zero payload_root",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: selfBuildZeroPayloadRoot}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: selfBuildZeroPayloadRoot}),
 				ExpectedErrorCode: types.QBFTValueInvalidErrorCode,
 			},
 			{
@@ -147,7 +147,7 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "external bid with non-zero payload_root",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: externalNonZeroPayload}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: externalNonZeroPayload}),
 				ExpectedErrorCode: types.QBFTValueInvalidErrorCode,
 			},
 			{
@@ -156,7 +156,7 @@ func GloasBlocks() tests.SpecTest {
 				Name:              "non-gloas version",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             encode(&types.ProposerConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas - 1, DataSSZ: gloasBlockBytes}),
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas - 1, DataSSZ: gloasBlockBytes}),
 				ExpectedErrorCode: types.QBFTValueInvalidErrorCode,
 			},
 			{

@@ -27,7 +27,7 @@ func TestProposerPostConsensusRootsFollowDecidedValue(t *testing.T) {
 	for _, slot := range []phase0.Slot{testingutils.TestingDutySlotGloas, testingutils.TestingDutySlotGloasNextEpoch} {
 		duty := testingutils.TestingProposerDutyForSlot(slot)
 		proposal := testingutils.TestingGloasProposalData(slot)
-		consensusData := &types.ProposerConsensusData{
+		consensusData := &types.ValidatorConsensusData{
 			Duty:    *duty,
 			Version: gloas.DataVersionGloas,
 			DataSSZ: testingutils.TestingGloasProposalDataBytes(slot),

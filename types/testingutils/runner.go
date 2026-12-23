@@ -72,14 +72,6 @@ var CommitteeRunnerWithShareMap = func(shareMap map[phase0.ValidatorIndex]*types
 	return baseRunnerWithShareMap(types.RoleCommittee, shareMap)
 }
 
-var AggregatorCommitteeRunner = func(keySet *TestKeySet) ssv.Runner {
-	return baseRunner(types.RoleAggregatorCommittee, keySet)
-}
-
-var AggregatorCommitteeRunnerWithShareMap = func(shareMap map[phase0.ValidatorIndex]*types.Share) ssv.Runner {
-	return baseRunnerWithShareMap(types.RoleAggregatorCommittee, shareMap)
-}
-
 var AttesterRunner7Operators = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleCommittee, keySet)
 }
@@ -88,8 +80,16 @@ var ProposerRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleProposer, keySet)
 }
 
+var AggregatorRunner = func(keySet *TestKeySet) ssv.Runner {
+	return baseRunner(types.RoleAggregator, keySet)
+}
+
 var SyncCommitteeRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleCommittee, keySet)
+}
+
+var SyncCommitteeContributionRunner = func(keySet *TestKeySet) ssv.Runner {
+	return baseRunner(types.RoleSyncCommitteeContribution, keySet)
 }
 
 var VoluntaryExitRunner = func(keySet *TestKeySet) ssv.Runner {
@@ -194,7 +194,7 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 		}
 
 		// Identifier
-		if role == types.RoleCommittee || role == types.RoleAggregatorCommittee {
+		if role == types.RoleCommittee {
 			committee := make([]uint64, 0)
 			for _, op := range keySetInstance.Committee() {
 				committee = append(committee, op.Signer)
@@ -223,8 +223,12 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 			valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
 				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex, shareInstance.SharePubKey,
 				shareInstance.FeeRecipientAddress, proposerDutySlotF(&valCheckRunner))
-		case types.RoleAggregatorCommittee:
-			valCheck = ssv.AggregatorCommitteeValueCheckF(km, types.BeaconTestNetwork)
+		case types.RoleAggregator:
+			valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
+				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
+		case types.RoleSyncCommitteeContribution:
+			valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
+				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
 		default:
 			valCheck = nil
 		}
@@ -295,8 +299,8 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 			0, nil, // gas limit and schedule: none
 			builderEntries, // nil but for the construction vectors
 		)
-	case types.RoleAggregatorCommittee:
-		runner, err = ssv.NewAggregatorCommitteeRunner(
+	case types.RoleAggregator:
+		runner, err = ssv.NewAggregatorRunner(
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
@@ -305,6 +309,19 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 			km,
 			opSigner,
 			valCheck,
+			TestingHighestDecidedSlot,
+		)
+	case types.RoleSyncCommitteeContribution:
+		runner, err = ssv.NewSyncCommitteeAggregatorRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			contr,
+			beacon,
+			net,
+			km,
+			opSigner,
+			valCheck,
+			TestingHighestDecidedSlot,
 		)
 	case UnknownDutyType:
 		runner, err = ssv.NewCommitteeRunner(
@@ -347,7 +364,7 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 	var valCheckRunner ssv.Runner
 	// Identifier
 	var identifier types.MessageID
-	if role == types.RoleCommittee || role == types.RoleAggregatorCommittee {
+	if role == types.RoleCommittee {
 		committee := make([]uint64, 0)
 		for _, op := range keySet.Committee() {
 			committee = append(committee, op.Signer)
@@ -377,8 +394,12 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 		valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
 			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, share.SharePubKey,
 			share.FeeRecipientAddress, proposerDutySlotF(&valCheckRunner))
-	case types.RoleAggregatorCommittee:
-		valCheck = ssv.AggregatorCommitteeValueCheckF(km, types.BeaconTestNetwork)
+	case types.RoleAggregator:
+		valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
+			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)
+	case types.RoleSyncCommitteeContribution:
+		valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
+			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)
 	default:
 		valCheck = nil
 	}
@@ -453,8 +474,8 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 			preferencesConfig.gasLimitSchedule,
 			preferencesConfig.builderEntries,
 		)
-	case types.RoleAggregatorCommittee:
-		runner, err = ssv.NewAggregatorCommitteeRunner(
+	case types.RoleAggregator:
+		runner, err = ssv.NewAggregatorRunner(
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
@@ -463,6 +484,19 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 			km,
 			opSigner,
 			valCheck,
+			TestingHighestDecidedSlot,
+		)
+	case types.RoleSyncCommitteeContribution:
+		runner, err = ssv.NewSyncCommitteeAggregatorRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			contr,
+			NewTestingBeaconNode(),
+			net,
+			km,
+			opSigner,
+			valCheck,
+			TestingHighestDecidedSlot,
 		)
 	case UnknownDutyType:
 		runner, err = ssv.NewCommitteeRunner(
@@ -486,7 +520,7 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 }
 
 // //////////////////////////////// For SSV Tests ////////////////////////////////////////////////////////////////
-var SSVDecidingMsgsForHeight = func(consensusData *types.ProposerConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
+var SSVDecidingMsgsForHeight = func(consensusData *types.ValidatorConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
 	byts, _ := consensusData.Encode()
 	r, _ := qbft.HashDataRoot(byts)
 	fullData, _ := consensusData.MarshalSSZ()
@@ -494,7 +528,7 @@ var SSVDecidingMsgsForHeight = func(consensusData *types.ProposerConsensusData, 
 	return SSVDecidingMsgsForHeightWithRoot(r, fullData, msgIdentifier, height, keySet)
 }
 
-var SSVExpectedDecidingMsgsForHeight = func(consensusData *types.ProposerConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
+var SSVExpectedDecidingMsgsForHeight = func(consensusData *types.ValidatorConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
 	byts, _ := consensusData.Encode()
 	r, _ := qbft.HashDataRoot(byts)
 	fullData, _ := consensusData.MarshalSSZ()
@@ -577,7 +611,7 @@ var SSVExpectedDecidingMsgsForHeightWithRoot = func(root [32]byte, fullData, msg
 }
 
 // //////////////////// For QBFT TESTS /////////////////////////////////////////////////////////////////////////
-var DecidingMsgsForHeight = func(consensusData *types.ProposerConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
+var DecidingMsgsForHeight = func(consensusData *types.ValidatorConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
 	byts, _ := consensusData.Encode()
 	r, _ := qbft.HashDataRoot(byts)
 	fullData, _ := consensusData.MarshalSSZ()
@@ -585,7 +619,7 @@ var DecidingMsgsForHeight = func(consensusData *types.ProposerConsensusData, msg
 	return DecidingMsgsForHeightWithRoot(r, fullData, msgIdentifier, height, keySet)
 }
 
-var ExpectedDecidingMsgsForHeight = func(consensusData *types.ProposerConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
+var ExpectedDecidingMsgsForHeight = func(consensusData *types.ValidatorConsensusData, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
 	byts, _ := consensusData.Encode()
 	r, _ := qbft.HashDataRoot(byts)
 	fullData, _ := consensusData.MarshalSSZ()

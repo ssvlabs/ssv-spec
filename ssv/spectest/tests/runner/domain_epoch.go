@@ -27,7 +27,7 @@ func DomainEpoch() tests.SpecTest {
 	// Proposer: the randao reveal, the block root and the §6 envelope root.
 	proposerDuty := testingutils.TestingProposerDutyForSlot(slot)
 	proposal := testingutils.TestingGloasProposalData(slot)
-	consensusData := &types.ProposerConsensusData{
+	consensusData := &types.ValidatorConsensusData{
 		Duty:    *proposerDuty,
 		Version: gloas.DataVersionGloas,
 		DataSSZ: testingutils.TestingGloasProposalDataBytes(slot),

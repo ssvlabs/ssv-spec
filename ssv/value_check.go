@@ -119,7 +119,7 @@ func ProposerValueCheckF(
 	runningDutySlot func() phase0.Slot,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
-		cd := &types.ProposerConsensusData{}
+		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
 			return types.WrapError(types.ProposerConsensusDataDecodeErrorCode, errors.Wrap(err, "failed decoding consensus data"))
 		}
@@ -179,19 +179,67 @@ func ProposerValueCheckF(
 	}
 }
 
-func AggregatorCommitteeValueCheckF(
+// AggregatorValueCheckF validates the aggregator QBFT value: the consensus data (a Gloas AggregateAndProof, see
+// ValidatorConsensusData.Validate), the duty, and that the aggregate and proof names the duty's validator as its
+// aggregator (SIP #94 §2): its key signs the aggregate and proof, and the network rejects one whose
+// aggregator_index is another validator's.
+func AggregatorValueCheckF(
 	signer types.BeaconSigner,
 	network types.BeaconNetwork,
+	validatorPK types.ValidatorPK,
+	validatorIndex phase0.ValidatorIndex,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
-		cd := &types.AggregatorCommitteeConsensusData{}
+		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
-			return types.WrapError(types.AggCommConsensusDataDecodeErrorCode, errors.Wrap(err, "failed decoding aggregator committee consensus data"))
+			return errors.Wrap(err, "failed decoding consensus data")
 		}
 		if err := cd.Validate(); err != nil {
-			return errors.Wrap(err, "invalid value")
+			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
 		}
 
+		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleAggregator, validatorPK, validatorIndex); err != nil {
+			return errors.Wrap(err, "duty invalid")
+		}
+
+		aggregateAndProof, _, err := cd.GetAggregateAndProof()
+		if err != nil {
+			return errors.Wrap(err, "could not get aggregate and proof")
+		}
+		if aggregateAndProof.Gloas.AggregatorIndex != cd.Duty.ValidatorIndex {
+			return types.NewError(types.AggregatorIndexMismatchErrorCode, "aggregate and proof aggregator index does not match duty validator index")
+		}
+		return nil
+	}
+}
+
+func SyncCommitteeContributionValueCheckF(
+	signer types.BeaconSigner,
+	network types.BeaconNetwork,
+	validatorPK types.ValidatorPK,
+	validatorIndex phase0.ValidatorIndex,
+) qbft.ProposedValueCheckF {
+	return func(data []byte) error {
+		cd := &types.ValidatorConsensusData{}
+		if err := cd.Decode(data); err != nil {
+			return errors.Wrap(err, "failed decoding consensus data")
+		}
+		if err := cd.Validate(); err != nil {
+			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
+		}
+
+		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleSyncCommitteeContribution, validatorPK, validatorIndex); err != nil {
+			return errors.Wrap(err, "duty invalid")
+		}
+
+		//contributions, _ := cd.GetSyncCommitteeContributions()
+		//
+		//for _, c := range contributions {
+		//	// TODO check we have selection proof for contribution
+		//	// TODO check slot == duty slot
+		//	// TODO check beacon block root somehow? maybe all beacon block roots should be equal?
+		//
+		//}
 		return nil
 	}
 }

@@ -9,7 +9,6 @@ import (
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
-	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -23,10 +22,12 @@ func ValidDecided() tests.SpecTest {
 		testdoc.ConsensusValidDecidedDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
-				Name:     "sync committee contribution",
-				Runner:   testingutils.AggregatorCommitteeRunner(ks),
-				Duty:     testingutils.TestingSyncCommitteeContributionDuty,
-				Messages: testingutils.SSVDecidingMsgsForAggregatorCommitteeRunnerForKS(testingutils.TestingSyncCommitteeContributionDuty, ks, gloas.DataVersionGloas),
+				Name:                    "sync committee contribution",
+				Runner:                  testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:                    &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages:                testingutils.SSVDecidingMsgsV(testingutils.TestSyncCommitteeContributionConsensusData, ks, types.RoleSyncCommitteeContribution),
+				PostDutyRunnerStateRoot: validDecidedSyncCommitteeContributionSC().Root(),
+				PostDutyRunnerState:     validDecidedSyncCommitteeContributionSC().ExpectedState,
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1),
 					testingutils.PostConsensusSyncCommitteeContributionMsg(ks.Shares[1], 1, ks),
@@ -39,9 +40,9 @@ func ValidDecided() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
 			Name:     fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner:   testingutils.AggregatorCommitteeRunner(ks),
+			Runner:   testingutils.AggregatorRunner(ks),
 			Duty:     testingutils.TestingAggregatorDuty(version),
-			Messages: testingutils.SSVDecidingMsgsForAggregatorCommitteeRunnerForKS(testingutils.TestingAggregatorDuty(version), ks, version),
+			Messages: testingutils.SSVDecidingMsgsV(testingutils.TestAggregatorConsensusData(version), ks, types.RoleAggregator),
 			OutputMessages: []*types.PartialSignatureMessages{
 				testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version),
 				testingutils.PostConsensusAggregatorMsg(ks.Shares[1], 1, version),
@@ -88,10 +89,12 @@ func ValidDecided() tests.SpecTest {
 	// proposerV creates a test specification for versioned proposer.
 	proposerV := func(version spec.DataVersion) *tests.MsgProcessingSpecTest {
 		return &tests.MsgProcessingSpecTest{
-			Name:     fmt.Sprintf("proposer (%s)", version.String()),
-			Runner:   testingutils.ProposerRunner(ks),
-			Duty:     testingutils.TestingProposerDutyV(version),
-			Messages: testingutils.SSVDecidingMsgsV(testingutils.TestProposerConsensusDataV(version), ks, types.RoleProposer),
+			Name:                    fmt.Sprintf("proposer (%s)", version.String()),
+			Runner:                  testingutils.ProposerRunner(ks),
+			Duty:                    testingutils.TestingProposerDutyV(version),
+			Messages:                testingutils.SSVDecidingMsgsV(testingutils.TestProposerConsensusDataV(version), ks, types.RoleProposer),
+			PostDutyRunnerStateRoot: validDecidedProposerSC(version).Root(),
+			PostDutyRunnerState:     validDecidedProposerSC(version).ExpectedState,
 			OutputMessages: []*types.PartialSignatureMessages{
 				testingutils.PreConsensusRandaoMsgV(ks.Shares[1], 1, version),
 				testingutils.PostConsensusProposerMsgV(ks.Shares[1], 1, version),

@@ -14,6 +14,8 @@ const (
 	WrongMessageHeightErrorCode
 	SignerIsNotInCommitteeErrorCode
 	NonUniqueSignerErrorCode
+	_ // reserved: retired validator-registration duty
+	ValidatorExitNoConsensusDataErrorCode
 	UnknownDutyRoleDataErrorCode
 	UnknownBlockVersionErrorCode
 	IncorrectNumberOfSignaturesErrorCode
@@ -75,21 +77,6 @@ const (
 	InstanceAlreadyRunningErrorCode
 	StartInstanceErrorCode
 	TimeoutInstanceErrorCode
-	AggCommAggCommIdxCntMismatchErrorCode
-	AggCommCommIdxMismatchErrorCode
-	AggCommUnusedCommIdxErrorCode
-	AggCommDuplicatedCommIdxErrorCode
-	AggCommSubnetNotInSCSubnetsErrorCode
-	AggCommSCCSubnetDuplicateErrorCode
-	AggCommUnusedSubnetErrorCode
-	AggCommConsensusDataNoValidatorErrorCode
-	AggCommConsensusDataDecodeErrorCode
-	ProposerConsensusDataDecodeErrorCode
-	PostConsensusQuorumWithInvalidSignatures
-	InvalidAggregatorCommitteeDutyErrorCode
-	UnknownVersionErrorCode
-	AggCommAttestationDecodingErrorCode
-	CommitteeWrongRoleErrorCode
 
 	// Validation errors for protocol-facing core types.
 	SSVMessageDataTooLargeErrorCode
@@ -102,6 +89,10 @@ const (
 	UnexpectedJustificationErrorCode
 	JustificationWithFullDataErrorCode
 
+	CommitteeWrongRoleErrorCode
+	CommitteeUnexpectedPartialSigTypeErrorCode
+
+	// Gloas (ePBS), SIP #94.
 	ProposerBlockSlotMismatchErrorCode
 	BeaconVoteInvalidIndexErrorCode
 	SlashableProposalErrorCode
@@ -126,6 +117,9 @@ const (
 	ProposerBlockListLimitErrorCode
 	ProposerPreferencesTooManyBuilderEntriesErrorCode
 	ProposerBidFeeRecipientMismatchErrorCode
+	ProposerConsensusDataDecodeErrorCode
+	UnknownVersionErrorCode
+	AggregatorIndexMismatchErrorCode
 
 	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
 	errorCodesEnd

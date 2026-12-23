@@ -7,7 +7,6 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbeaconblock"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedexecutionpayloadbid"
 
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/aggregatorcommitteeconsensusdata"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beacon"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/builderrequestauth"
@@ -18,14 +17,14 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationdata"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationmessage"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
-	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/share"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbuilderrequestauth"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedproposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedssvmsg"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssvmsg"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata"
+	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata/proposer"
 )
 
 type SpecTest interface {
@@ -45,6 +44,7 @@ var AllTests = []SpecTest{
 	partialsigmessage.SigValid(),
 	partialsigmessage.PartialSigValid(),
 	partialsigmessage.PartialRootValid(),
+	partialsigmessage.ValidContributionProofMetaData(),
 	partialsigmessage.InconsistentSignedMessage(),
 
 	share.Encoding(),
@@ -57,36 +57,29 @@ var AllTests = []SpecTest{
 	encryption.SimpleEncrypt(),
 	encryption.EncryptBLSSK(),
 
-	proposerconsensusdata.InvalidDuty(),
+	validatorconsensusdata.InvalidDuty(),
 
-	proposerconsensusdata.ProposerConsensusDataEncoding(),
-	proposerconsensusdata.GloasBlockValidation(),
-	proposerconsensusdata.InvalidGloasBlockValidation(),
-	proposerconsensusdata.GloasBlockListOverLimitValidation(),
-	proposerconsensusdata.GloasBlockAttestingIndicesOverLimitValidation(),
-	proposerconsensusdata.NonGloasVersionValidation(),
-	proposerconsensusdata.ProposerNoJustifications(),
+	validatorconsensusdata.ProposerConsensusDataEncoding(),
+	validatorconsensusdata.GloasBlockValidation(),
+	validatorconsensusdata.InvalidGloasBlockValidation(),
+	validatorconsensusdata.GloasBlockListOverLimitValidation(),
+	validatorconsensusdata.GloasBlockAttestingIndicesOverLimitValidation(),
+	validatorconsensusdata.NonGloasVersionValidation(),
+	validatorconsensusdata.ProposerNoJustifications(),
 
-	proposerconsensusdata.WrongDutyTypeVoluntaryExit(),
+	validatorconsensusdata.AggregatorConsensusDataEncoding(),
+	validatorconsensusdata.AggregatorValidation(),
+	validatorconsensusdata.AggregatorNoJustifications(),
+	validatorconsensusdata.InvalidAggregatorValidation(),
+	validatorconsensusdata.AggregatorNonGloasVersion(),
 
-	aggregatorcommitteeconsensusdata.AggregatorConsensusDataEncoding(),
-	aggregatorcommitteeconsensusdata.SyncCommitteeContributionConsensusDataEncoding(),
+	validatorconsensusdata.SyncCommitteeContributionConsensusDataEncoding(),
+	validatorconsensusdata.SyncCommitteeContributionValidation(),
+	validatorconsensusdata.SyncCommitteeContributionNoJustifications(),
+	validatorconsensusdata.InvalidSyncCommitteeContributionValidation(),
+	validatorconsensusdata.SyncCommitteeContributionNonGloasVersion(),
 
-	aggregatorcommitteeconsensusdata.AggregatorValidation(),
-	aggregatorcommitteeconsensusdata.AggregatorNoJustifications(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationCommitteeIndexesLength(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationNoValidators(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationDuplicateCommitteeIndex(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationMissingCommitteeIndex(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationUnusedCommitteeIndex(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationAttestationDecoding(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationNonGloasVersion(),
-
-	aggregatorcommitteeconsensusdata.SyncCommitteeContributionValidation(),
-	aggregatorcommitteeconsensusdata.SyncCommitteeContributionNoJustifications(),
-	aggregatorcommitteeconsensusdata.InvalidSyncCommitteeContributionDuplicatedSubnet(),
-	aggregatorcommitteeconsensusdata.InvalidSyncCommitteeContributionMissingSubnet(),
-	aggregatorcommitteeconsensusdata.InvalidSyncCommitteeContributionUnusedSubnet(),
+	validatorconsensusdata.VoluntaryExit(),
 
 	consensusdataproposer.VersionedBlockValidation(),
 	consensusdataproposer.VersionedBlockUnknownVersion(),
@@ -109,8 +102,8 @@ var AllTests = []SpecTest{
 	duty.MapAggregator(),
 	duty.MapSyncCommittee(),
 	duty.MapSyncCommitteeContribution(),
-	duty.MapVoluntaryExit(),
 	duty.MapValidatorRegistration(),
+	duty.MapVoluntaryExit(),
 	duty.MapPTCAttester(),
 	duty.MapProposerPreferences(),
 	duty.MapUnknownRole(),
@@ -132,7 +125,6 @@ var AllTests = []SpecTest{
 
 	maxmsgsize.MaxConsensusData(),
 	maxmsgsize.MaxBeaconVote(),
-	maxmsgsize.MaxAggregatorCommitteeConsensusData(),
 	maxmsgsize.MaxGloasAttestation(),
 	maxmsgsize.MaxQBFTMessageWithNoJustification(),
 	maxmsgsize.MaxQBFTMessageWith1Justification(),

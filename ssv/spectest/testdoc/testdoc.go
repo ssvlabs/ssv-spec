@@ -11,6 +11,10 @@ const MultiCommitteeSpecTestType = "Multi committee: multiple committee tests"
 // Test type strings for ssv/spectest/tests/partialsigcontainer
 const PartialSigContainerTestType = "Partial signature container: validation of signature aggregation and quorum verification"
 
+// Test type strings for ssv/spectest/tests/valcheck
+const ValCheckSpecTestType = "Value check: validations for input of different runner roles"
+const MultiValCheckSpecTestType = "Multi value check: multiple value check tests"
+
 // Test type strings for ssv/spectest/tests/runner/construction
 const RunnerConstructionSpecTestType = "Runner construction: validation of runner construction"
 
@@ -23,12 +27,6 @@ const SyncCommitteeAggregatorProofSpecTestType = "Sync committee aggregator proo
 
 // Documentation for happy flow tests
 const HappyFlowDoc = "Tests a full runner happy flow"
-const GloasProposerLateEnvelopeQuorumDoc = "Tests that a Gloas (ePBS) self-build proposer publishes the SIP #94 §6 reveal when the envelope root reaches quorum only after the block root: operator 3 signs block-only so the block finishes first, and the builder operator keeps accepting post-consensus packets until operator 4 completes the envelope quorum, then publishes."
-
-// Documentation for aggregator committee
-const AggregatorCommitteeDutyHappyFlowDoc = "Testing aggregator committee runner with complete duty flow for both aggregator and sync committee contribution"
-const AggregatorCommitteeDutyMaxValidatorsDoc = "Testing aggregator committee runner with complete duty flow for both aggregator and sync committee contribution and the maximum number of validators"
-const AggregatorCommitteeDutyWithDifferentSlotsDoc = "Testing aggregator committee runner with duties that have different slots"
 
 // Documentation for committee/multipleduty tests
 const CommitteeSequencedHappyFlowDutiesDoc = "Tests complete happy flow execution for sequences of duties including consensus and post-consensus phases"
@@ -41,9 +39,11 @@ const CommitteeSequencedDecidedDutiesDoc = "Tests decision phase for sequences o
 // Documentation for committee/singleduty tests
 const CommitteeValidBeaconVoteDoc = "Tests committee behavior when processing proposal messages with valid beacon vote data"
 const CommitteeWrongBeaconVoteDoc = "Tests committee behavior when processing proposal messages with invalid beacon vote data (source >= target)"
+const CommitteeWrongRoleDoc = "Tests that the processing of a message with a wrong runner role raises an error"
+const CommitteeUnexpectedPartialSigTypeDoc = "Tests that a committee rejects a partial signature message whose type is not post-consensus"
 const CommitteeWrongMessageIDDoc = "Tests committee behavior when processing messages with incorrect message IDs that don't match the committee ID"
 const CommitteePastMsgDutyNotFinishedDoc = "Tests committee behavior when processing past proposal messages for a duty that has not finished (consensus already finished)"
-const CommitteeProposalWithConsensusDataDoc = "Tests committee behavior when processing proposal messages with other consensus data instead of BeaconVote objects"
+const CommitteeProposalWithConsensusDataDoc = "Tests committee behavior when processing proposal messages with ValidatorConsensusData instead of BeaconVote objects"
 const CommitteeStartDutyDoc = "Tests basic duty starting for attestations and sync committees without consensus messages"
 const CommitteeStartNoDutyDoc = "Tests committee behavior when starting with an empty duty (no attestation or sync committee duties)"
 const CommitteeStartWithNoSharesForDutyDoc = "Tests committee behavior when starting a duty for validators that the committee doesn't have shares for"
@@ -52,14 +52,6 @@ const CommitteeMissingSomeSharesDoc = "Tests complete duty execution for a commi
 const CommitteePastMsgDutyDoesNotExistDoc = "Tests committee behavior when processing past proposal messages for a duty that doesn't exist"
 const CommitteePastMsgDutyFinishedDoc = "Tests committee behavior when processing past messages for a duty that has finished"
 const CommitteeDecidedDoc = "Tests committee runner decision phase for attestations and sync committees without completing post-consensus"
-
-const CommitteeInvalidSigDoc = "Tests that the processing of a message with an invalid signature raises an error"
-const CommitteeMismatchCommitteeIDDoc = "Tests that the processing of a message with a different committee ID raises an error"
-const CommitteeWrongRoleDoc = "Tests that the processing of a message with a wrong runner role raises an error"
-
-// Documentation for committee mixed duties tests
-const CommitteeMixedDutiesDoc = "Tests happy flow execution for a committee that has both a committee duty and an aggregator committee duty on the same slot"
-const CommitteeMixedDutiesMultipleSlotsDoc = "Tests happy flow execution for a committee that has both a committee duty and an aggregator committee duty on the same slot, through multiple slots"
 
 // Documentation for dutyexe tests
 const DutyExeWrongDutyPubKeyDoc = "Tests decided value with duty validator pubkey != the duty runner's pubkey"
@@ -93,15 +85,12 @@ const ConsensusFutureDecidedNoInstanceDoc = "Tests consensus decided message pro
 const ConsensusFutureMessageDoc = "Tests consensus message processing with future messages"
 const ConsensusInvalidDecidedValueDoc = "Tests consensus message processing with invalid decided values"
 const ConsensusDecidedSlashableAttestationDoc = "Test that attempting to sign a slashable attestation results in an error"
-const ConsensusDecidedValueWrongSlotDoc = "Tests that a decided value for a slot other than the running duty's is rejected by the value check's running-slot bind (SIP #94 §4)"
 const ConsensusFutureDecidedDoc = "Tests consensus decided message processing with future messages"
 
 // Documentation for runner/construction tests
 const RunnerConstructionManySharesDoc = "Test that only committee runner can be constructed with multiple shares"
 const RunnerConstructionNoSharesDoc = "Test that all runners cannot be constructed without shares"
 const RunnerConstructionOneShareDoc = "Test that all runners can be constructed with one share"
-const RunnerConstructionBuilderEntriesAtCapDoc = "Test that the proposer-preferences runner can be constructed with 8 builder entries, the SIP #94 §5 cap"
-const RunnerConstructionBuilderEntriesOverCapDoc = "Test that the proposer-preferences runner cannot be constructed with 9 builder entries: the SIP #94 §5 cap counts configured entries, including two that share auth data"
 
 // Documentation for runner/duties/newduty tests
 const NewDutyPostWrongDecidedDoc = "Tests new duty start after a wrong decided value, expecting error"
@@ -116,6 +105,8 @@ const NewDutyPostDecidedDoc = "Tests new duty start after a previous duty has be
 const NewDutyDuplicateDutyFinishedDoc = "Tests new duty start with duplicate duty that has finished"
 const NewDutyDuplicateDutyNotFinishedDoc = "Tests new duty start with duplicate duty that has not finished"
 
+// Documentation for runner/duties/proposer tests
+
 // Documentation for runner/duties/synccommitteeaggregator tests
 const SyncCommitteeAggregatorProofAllAggregatorDoc = "Tests sync committee aggregator proof validation when all selection proofs are aggregators"
 const SyncCommitteeAggregatorProofNoneAggregatorDoc = "Tests sync committee aggregator proof validation when none of the selection proofs are aggregators"
@@ -128,6 +119,8 @@ const PostConsensusInvalidMsgDoc = "Tests post-consensus message processing with
 const PostConsensusDuplicateMsgDoc = "Tests post-consensus message processing with duplicate SignedPartialSignatureMessages from the same signer, expecting correct handling of duplicates"
 const PostConsensusInvalidMsgSigDoc = "Tests post-consensus message processing with invalid message signature. No error is generated since the SignedPartialSignatureMessage.Signature is no longer checked"
 const PostConsensusInvalidMsgSlotDoc = "Tests post-consensus message processing with invalid message slot, expecting error"
+const PostConsensusInvalidSignedMsgDiffLengthDoc = "Tests post-consensus message processing with invalid signed message (different signature lengths)"
+const PostConsensusInvalidSignedMsgEmptySignatureDoc = "Tests post-consensus message processing with invalid signed message (empty signature)"
 const PostConsensusInvalidSignedMsgNoSignatureDoc = "Tests post-consensus message processing with invalid signed message (no signatures)"
 const PostConsensusInvalidSignedMsgNoSignersDoc = "Tests post-consensus message processing with invalid signed message (no signers)"
 const PostConsensusInvalidThenQuorumDoc = "Tests post-consensus quorum formation with an invalid message followed by a valid quorum, expecting error then successful termination"
@@ -163,26 +156,10 @@ const PostConsensusPartialInvalidSignatureQuorumThenValidQuorumDoc = "Tests post
 const PostConsensusPostFinishDoc = "Tests post-consensus message processing after duty is finished"
 const PostConsensusPreDecidedDoc = "Tests post-consensus message processing before duty is decided, expecting error"
 const PostConsensusUnknownSignerDoc = "Tests post-consensus message processing with unknown signer, expecting error"
-const PostConsensusGloasBlockOnlyDoc = "Tests that a Gloas (ePBS) self-build proposer finalizes on a block-only post-consensus packet: the SIP #94 §6 envelope root is optional, so when the envelope partial-sigs miss quorum the block partial-sigs alone still submit the block and finish the duty, broadcasting no envelope reveal."
-const PostConsensusGloasPacketRootDropDoc = "Tests that a Gloas (ePBS) proposer drops a whole post-consensus packet whose entries do not match the decided roots one to one (SIP #94 §4): a valid block share next to an unexpected root, in either order, or the block root carried twice. The valid block share in the dropped packet is not counted: the block first reaches quorum, and is broadcast, on the next valid packet."
-const GloasProposerEnvelopeFirstOrderDoc = "Tests that a Gloas self-build proposer submits the block before the SIP #94 §6 reveal whatever the post-consensus packet entry order: entries are matched by root"
-const GloasProposerBadEnvelopeShareDoc = "Tests that a bad SIP #94 §6 envelope share does not strand the block: the block submits while the envelope fails reconstruction and is not published"
-const GloasProposerBadBlockShareDoc = "Tests that a bad block share does not strand the SIP #94 §6 envelope: the envelope quorum is held until the block submit is attempted, then both submit, block first"
-const GloasProposerBadSharesDoc = "Tests that one operator's bad block share and bad SIP #94 §6 envelope share strand neither root: each drops the share, and the envelope, still at quorum without it, reconstructs from the valid shares at once"
-const GloasProposerFailedBlockSubmitDoc = "Tests that the SIP #94 §6 reveal publishes when this operator's own block submit fails: it gates on the submit being attempted, not on it succeeding"
-const GloasProposerFailedEnvelopeSignDoc = "Tests that an operator whose signer fails on the SIP #94 §6 envelope root still broadcasts its block share: the post-consensus packet goes out block-only and the signing error is returned"
-const GloasProposerNotBuilderOperatorDoc = "Tests that only the builder operator publishes the SIP #94 §6 reveal: an operator whose own produce was another self-build block, or an external bid, signs both post-consensus roots and submits the decided block but publishes no envelope"
-const GloasProposerExternalBidDoc = "Tests the SIP #94 §4 external-build path end to end: an external bid win returns a bare block and no envelope, so the proposed value carries a zero payload_root, the post-consensus packet carries the block entry alone, the block is submitted and no reveal is published"
-const DomainEpochDoc = "Tests the epoch the Gloas duties sign for (SIP #94 §3/§5/§6): the epoch of the duty's slot, which is the proposal slot for the proposer-preferences duty, whose dependent root is that epoch's too; each duty runs its happy flow in an epoch whose fork version and dependent root differ from every other epoch's"
-const GloasProposerJustifiedValueReproposedDoc = "Tests that a justified value is re-proposed unchanged, payload_root included, whatever the re-proposing leader's own bid was (SIP #94 §4): an operator whose own produce is an external bid leads the next round and proposes the self-build value its peers prepared"
-const GloasProposerEnvelopeOnlyPacketDoc = "Tests that the block root must be present in a post-consensus packet (SIP #94 §4): a packet carrying the envelope entry alone is rejected whole"
-const GloasAttestationIndexDoc = "Tests where the attestation data index comes from (SIP #94 §2): the round-1 leader proposes the index its own beacon node returned, and every operator signs and submits the attestation data with the index the committee decided, not the one its own beacon node returned"
-const GloasProposerOwnBlockOtherPayloadRootDoc = "Tests that the builder-operator test compares the whole envelope, not the block root alone (SIP #94 §6): the decided value carries this operator's own block with a payload root other than its own envelope's, so every operator signs the block and the derived envelope and the block is submitted, but this operator publishes no reveal"
-const GloasProposerEnvelopeExecutionRequestsRootDoc = "Tests that the envelope's execution_requests_root is the bid's, not the root of the block's parent_execution_requests (SIP #94 §6): the decided block's two roots differ, and every operator signs the envelope with the bid's root"
 
 // Documentation for runner/preconsensus tests
+const PreConsensusDuplicateMsgDifferentRootsDoc = "Tests pre-consensus message processing with duplicate messages having different roots, expecting error"
 const PreConsensusDuplicateMsgDoc = "Tests pre-consensus message processing with duplicate messages"
-const PreConsensusDuplicatedContributionSubnetDoc = "Tests pre-consensus message creation for sync committee contribution for a duty with sync committee indices that produce duplicate subnets; the final message should only have one selection proof per subnet."
 const PreConsensusInconsistentBeaconSignerDoc = "Tests pre-consensus message processing with inconsistent beacon signer, expecting error"
 const PreConsensusInconsistentOperatorSignerDoc = "Tests pre-consensus message processing with inconsistent operator signer, expecting error"
 const PreConsensusInvalidBeaconSignatureInQuorumDoc = "Tests pre-consensus message processing with invalid beacon signature in quorum, expecting error"
@@ -197,7 +174,6 @@ const PreConsensusInvalidSignedMessageNoSignatureDoc = "Tests pre-consensus mess
 const PreConsensusInvalidSignedMessageNoSignersDoc = "Tests pre-consensus message processing with invalid signed message (no signers)"
 const PreConsensusInvalidSignedMessageDoc = "Tests pre-consensus message processing with invalid signed message, expecting error"
 const PreConsensusInvalidThenQuorumDoc = "Tests pre-consensus message processing with an invalid message then a valid quorum, expecting error then successful termination"
-const PreConsensusInvalidQuorumDoc = "Tests pre-consensus message processing with a quorum that has as invalid message, and ensures that it does not start consensus"
 const PreConsensusNilMsgDoc = "Tests pre-consensus message processing with nil SignedSSVMessage, expecting error"
 const PreConsensusNoRunningDutyDoc = "Tests pre-consensus message processing when there is no running duty: an error, except for the PTC and proposer-preferences runners, which retain the partial for its slot's duty (SIP #94 §3/§5)"
 const PreConsensusPostDecidedDoc = "Tests pre-consensus message processing after duty is decided"
@@ -215,28 +191,19 @@ const PreConsensusValidMsg7OperatorsDoc = "Tests pre-consensus message processin
 const PreConsensusValidMsg10OperatorsDoc = "Tests pre-consensus message processing with 10 operators"
 const PreConsensusValidMsg13OperatorsDoc = "Tests pre-consensus message processing with 13 operators"
 const PreConsensusValidMsgDoc = "Tests pre-consensus message processing across different runner types"
-const PreConsensusAggregatorCommitteeSingleValidatorNotSelectedDoc = "Tests pre-consensus message processing for the aggregator committee runner that achieves a single-validator quorum that is not selected. Ensure runner does not start consensus and does not terminate the duty."
-const PreConsensusAggregatorCommitteeAggregatorSingleValidatorSelectedDoc = "Tests pre-consensus message processing for the aggregator committee runner that achieves a single-validator quorum (of aggregator duty) that is selected. Ensure runner starts consensus."
-const PreConsensusAggregatorCommitteeContributorSingleValidatorSelectedDoc = "Tests pre-consensus message processing for the aggregator committee runner that achieves a single-validator quorum (of contributor duty) that is selected. Ensure runner starts consensus."
-const PreConsensusAggregatorCommitteeAllMessagesReceivedAndNoAggregatorsDoc = "Tests pre-consensus message processing for the aggregator committee runner that receives messages from all committee members but no validator is selected as aggregator. Ensure terminates the duty."
-const PreConsensusAggregatorCommitteeAllSelectionsCheckedAndNoAggregatorsDoc = "Tests pre-consensus message processing for the aggregator committee runner that received a quorum of messages and checks all possible duties for selection, but no validator is selected as aggregator. Ensure terminates the duty."
-const PreConsensusAggregatorCommitteeIgnoreIfAlreadyStartedConsensusDoc = "Tests pre-consensus message processing for the aggregator committee runner that receives a quorum of pre-consensus messages (starting consensus), and then receives the last pre-consensus message that could add more aggregators, but should be dropped because consensus already started."
 
 // Documentation for valcheckattestation tests
 const ValCheckAttestationBeaconVoteDataNilDoc = "Tests attestation value check with nil attestation data"
 const ValCheckAttestationMajoritySlashableDoc = "Tests attestation value check with majority slashable attestation"
 const ValCheckAttestationMinoritySlashableDoc = "Tests attestation value check with minority slashable attestation (source and target different from previous)"
-const ValCheckAttestationMinoritySlashableLastShareDoc = "Tests attestation value check rejecting a vote that is slashable for the last of the shares only: every share is checked, not only the first"
 const ValCheckAttestationSlashableDoc = "Tests attestation value check with slashable attestation"
 const ValCheckAttestationSourceHigherThanTargetDoc = "Tests attestation value check with source epoch higher than target epoch"
 const ValCheckAttestationValidNonSlashableSlotDoc = "Tests attestation value check with valid non-slashable slot"
 const ValCheckAttestationValidDoc = "Tests attestation value check with valid attestation"
 const ValCheckAttestationUnmatchedSourceEpochDoc = "Tests attestation value check with unmatched expected source epoch from operator's own view (source epoch differs from expected)"
 const ValCheckAttestationUnmatchedTargetEpochDoc = "Tests attestation value check with unmatched target epoch from operator's own view (target epoch differs from expected)"
-const ValCheckAttestationInvalidIndexDoc = "Tests attestation value check rejecting an attestation data index above 1 (SIP #94 §2)"
-const ValCheckAttestationInvalidIndexAboveTwoDoc = "Tests attestation value check rejecting attestation data indices 3 and the largest uint64 (SIP #94 §2: only 0 and 1 are valid)"
-const ValCheckAttestationSameSlotIndexDoc = "Tests the same-slot rule of the attestation value check (SIP #94 §2): an operator whose own view establishes that the voted block was proposed in the duty's slot rejects index 1 for it, and accepts index 0 for it, index 1 for another block, and index 1 when it has no such view"
-const ValCheckAttestationCrossIndexEquivocationDoc = "Tests that the decided attestation index goes into the slashability data (SIP #94 §2): a vote differing from a signed one only in the index is a double vote"
+const ValCheckAttestationUnmatchedSourceRootDoc = "Tests attestation value check with unmatched expected source root from operator's own view (source root differs from expected)"
+const ValCheckAttestationUnmatchedTargetRootDoc = "Tests attestation value check with unmatched target root from operator's own view (target root differs from expected)"
 
 // Documentation for valcheckduty tests
 const ValCheckDutyFarFutureDutySlotDoc = "Tests duty value check with duty slot too far in the future"
@@ -244,7 +211,30 @@ const ValCheckDutyWrongDutyTypeDoc = "Tests duty value check with wrong duty typ
 const ValCheckDutyWrongValidatorIndexDoc = "Tests duty value check with wrong validator index across different roles"
 const ValCheckDutyWrongValidatorPKDoc = "Tests duty value check with wrong validator public key across different roles"
 
-// Documentation for proposerpreferences tests
+// Documentation for valcheckproposer tests
+const ValCheckBadDecodingDoc = "Tests value check with bad decoding for role"
+
+// Gloas (ePBS, SIP #94)
+const GloasProposerLateEnvelopeQuorumDoc = "Tests that a Gloas (ePBS) self-build proposer publishes the SIP #94 §6 reveal when the envelope root reaches quorum only after the block root: operator 3 signs block-only so the block finishes first, and the builder operator keeps accepting post-consensus packets until operator 4 completes the envelope quorum, then publishes."
+const ConsensusDecidedValueWrongSlotDoc = "Tests that a decided value for a slot other than the running duty's is rejected by the value check's running-slot bind (SIP #94 §4)"
+const RunnerConstructionBuilderEntriesAtCapDoc = "Test that the proposer-preferences runner can be constructed with 8 builder entries, the SIP #94 §5 cap"
+const RunnerConstructionBuilderEntriesOverCapDoc = "Test that the proposer-preferences runner cannot be constructed with 9 builder entries: the SIP #94 §5 cap counts configured entries, including two that share auth data"
+const PostConsensusGloasBlockOnlyDoc = "Tests that a Gloas (ePBS) self-build proposer finalizes on a block-only post-consensus packet: the SIP #94 §6 envelope root is optional, so when the envelope partial-sigs miss quorum the block partial-sigs alone still submit the block and finish the duty, broadcasting no envelope reveal."
+const PostConsensusGloasPacketRootDropDoc = "Tests that a Gloas (ePBS) proposer drops a whole post-consensus packet whose entries do not match the decided roots one to one (SIP #94 §4): a valid block share next to an unexpected root, in either order, or the block root carried twice. The valid block share in the dropped packet is not counted: the block first reaches quorum, and is broadcast, on the next valid packet."
+const GloasProposerEnvelopeFirstOrderDoc = "Tests that a Gloas self-build proposer submits the block before the SIP #94 §6 reveal whatever the post-consensus packet entry order: entries are matched by root"
+const GloasProposerBadEnvelopeShareDoc = "Tests that a bad SIP #94 §6 envelope share does not strand the block: the block submits while the envelope fails reconstruction and is not published"
+const GloasProposerBadBlockShareDoc = "Tests that a bad block share does not strand the SIP #94 §6 envelope: the envelope quorum is held until the block submit is attempted, then both submit, block first"
+const GloasProposerBadSharesDoc = "Tests that one operator's bad block share and bad SIP #94 §6 envelope share strand neither root: each drops the share, and the envelope, still at quorum without it, reconstructs from the valid shares at once"
+const GloasProposerFailedBlockSubmitDoc = "Tests that the SIP #94 §6 reveal publishes when this operator's own block submit fails: it gates on the submit being attempted, not on it succeeding"
+const GloasProposerFailedEnvelopeSignDoc = "Tests that an operator whose signer fails on the SIP #94 §6 envelope root still broadcasts its block share: the post-consensus packet goes out block-only and the signing error is returned"
+const GloasProposerNotBuilderOperatorDoc = "Tests that only the builder operator publishes the SIP #94 §6 reveal: an operator whose own produce was another self-build block, or an external bid, signs both post-consensus roots and submits the decided block but publishes no envelope"
+const GloasProposerExternalBidDoc = "Tests the SIP #94 §4 external-build path end to end: an external bid win returns a bare block and no envelope, so the proposed value carries a zero payload_root, the post-consensus packet carries the block entry alone, the block is submitted and no reveal is published"
+const DomainEpochDoc = "Tests the epoch the Gloas duties sign for (SIP #94 §3/§5/§6): the epoch of the duty's slot, which is the proposal slot for the proposer-preferences duty, whose dependent root is that epoch's too; each duty runs its happy flow in an epoch whose fork version and dependent root differ from every other epoch's"
+const GloasProposerJustifiedValueReproposedDoc = "Tests that a justified value is re-proposed unchanged, payload_root included, whatever the re-proposing leader's own bid was (SIP #94 §4): an operator whose own produce is an external bid leads the next round and proposes the self-build value its peers prepared"
+const GloasProposerEnvelopeOnlyPacketDoc = "Tests that the block root must be present in a post-consensus packet (SIP #94 §4): a packet carrying the envelope entry alone is rejected whole"
+const ValCheckAttestationInvalidIndexDoc = "Tests attestation value check rejecting an attestation data index above 1 (SIP #94 §2)"
+const ValCheckAttestationSameSlotIndexDoc = "Tests the same-slot rule of the attestation value check (SIP #94 §2): an operator whose own view establishes that the voted block was proposed in the duty's slot rejects index 1 for it, and accepts index 0 for it, index 1 for another block, and index 1 when it has no such view"
+const ValCheckAttestationCrossIndexEquivocationDoc = "Tests that the decided attestation index goes into the slashability data (SIP #94 §2): a vote differing from a signed one only in the index is a double vote"
 const ProposerPreferencesConcurrentLookaheadSlotsDoc = "Tests two concurrently-active proposal slots (SIP #94 §5): each is an independent per-slot flow, so both reach quorum and submit"
 const ProposerPreferencesReemissionCarriesOverPreferenceSharesDoc = "Tests SIP #94 §5 preference-share carry-over across a same-slot re-emission: a byte-identical re-derived preference (unchanged dependent_root) keeps the same signing root, so already-collected shares carry over instead of resetting — two pre-re-emission shares plus one after complete the quorum and submit"
 const ProposerPreferencesDivergingDependentRootDoc = "Tests SIP #94 §5 honest convergence under a dependent-root split: a diverging peer partial is rejected and the matching minority stays below quorum"
@@ -257,7 +247,6 @@ const ProposerPreferencesUnexpectedPartialSigTypeDoc = "Tests that the proposer-
 const ProposerPreferencesBuilderRequestAuthSharedDataDedupDoc = "Tests SIP #94 §5 dedup: three entries with two sharing auth data freeze two auths, not three, so the round broadcasts a two-partial container"
 const ProposerPreferencesBuilderRequestAuthCapAtMaxDoc = "Tests a configuration at the SIP #94 §5 cap on builder entries: all MaxBuilderEntries distinct entries are frozen and broadcast in one container"
 const ProposerPreferencesBuilderRequestAuthWrongRootDoc = "Tests SIP #94 §5/§7 per-builder isolation on the receive side: a peer whose multi-entry container carries one divergent (non-frozen) auth entry has that entry ignored, not the whole packet rejected, so the entries matching a frozen root still collect and reach quorum"
-
 const ProposerPreferencesBuilderRequestAuthReemissionCarryOverDoc = "Tests SIP #94 §5 auth-share carry-over across a same-slot re-emission: auth roots carry no dependent_root, so already-collected shares carry over instead of restarting from zero (the pair to ReemissionReplacesSlot's preference reset) — two pre-re-emission shares plus one after complete the quorum and submit"
 const ProposerPreferencesBuilderRequestAuthIndependentOfPreferenceDoc = "Tests SIP #94 §5 independence: auth partials arriving after the preference round has finished still reach per-root quorum and submit"
 const ProposerPreferencesBuilderRequestAuthExceedsMaxDoc = "Tests the SIP #94 §7 receive-side bound: a RequestAuthPartialSig container carrying more than MaxBuilderEntries entries is rejected (RequestAuthWrongRootsCountErrorCode), not partially processed"
@@ -275,12 +264,8 @@ const ProposerPreferencesReemissionAfterSubmitStaysFinishedDoc = "Tests a same-s
 const ProposerPreferencesReemissionAfterSubmitNewDependentRootDoc = "Tests a re-emission after the slot's preference was submitted, under a changed dependent root (SIP #94 §5): the new preference has another signing root, so the prior completion does not carry over; the new preference is signed, reaches quorum and is submitted"
 const ProposerPreferencesMalformedPartialsNotRetainedDoc = "Tests that a malformed packet (SIP #94 §5/§7) is rejected before any of its partials is retained: two preference partials, more request-auth partials than MaxBuilderEntries, and a partial for an unknown validator, each arriving before its slot's duty has started"
 const ProposerPreferencesTargetGasLimitDoc = "Tests which target gas limit a preference signs (SIP #94 §5): the operator's configured gas limit when there is one, even if it equals the default or is below it, else the gas-limit schedule's latest entry at or before the proposal's epoch, else the default"
-const ProposerPreferencesTargetGasLimitOverrideAndLowScheduleDoc = "Tests two more target gas limit cases (SIP #94 §5): the operator's configured gas limit when the schedule holds only an entry after the proposal epoch, and a scheduled gas limit below the default with no operator gas limit, used as is"
-
-// Documentation for ptcattester tests
 const PTCAttesterAbstainDoc = "Tests the SIP #94 §3 abstain rule: no block seen for the slot, so the operator signs nothing and rejects peer partials"
 const PTCAttesterFalseObservationDoc = "Tests that an observation reporting payload_present or blob_data_available as False is signed and submitted like any other (SIP #94 §3): the operator signs the data its beacon node returned, its peers' partials over the same data reach quorum, and the submitted message carries that data"
-const PTCAttesterAbstainAfterObservedDutyDoc = "Tests that an abstaining duty does not keep the previous duty's observation (SIP #94 §3): after a duty with a frozen observation, a duty for a slot with no block freezes nothing, so a peer partial for that slot is rejected for lack of an observation"
 const PTCAttesterObservationDoc = "Tests the SIP #94 §3 observation lifecycle at duty start: a rejected duplicate duty keeps the running duty's frozen observation, and payload attestation data for another slot is rejected without freezing anything"
 const PTCAttesterRetainedPartialsAppliedAtDutyStartDoc = "Tests SIP #94 §3 retention: three peers' partials that arrive before this operator's duty starts are retained and, once its observation is frozen, replayed, reaching quorum and submitting the payload attestation message"
 const PTCAttesterRetainedDivergingPartialDroppedDoc = "Tests that retained PTC partials (SIP #94 §3) are checked against the observation once it is frozen: a diverging one is skipped without failing the duty, while the matching ones still apply and reach quorum with this operator's own"
@@ -289,16 +274,17 @@ const PTCAttesterRetainedPartialReconstructFailureReturnedDoc = "Tests that repl
 const PTCAttesterRetainedPartialsBySlotDoc = "Tests which duty start uses, keeps or drops a slot's retained PTC partials (SIP #94 §3): an abstaining duty reconstructs nothing from them, a duty for an earlier slot keeps them, and a duty for a later slot drops them"
 const PTCAttesterMalformedPartialsNotRetainedDoc = "Tests that a malformed PTC packet arriving before the duty starts (SIP #94 §3/§7) is rejected and not retained: one with two partials, and one for an unknown validator"
 const PTCAttesterDivergingObservationDoc = "Tests SIP #94 §3 honest convergence under a minority split: a diverging peer partial is rejected and the matching minority stays below quorum"
-
-// Documentation for valcheckproposer tests
 const ValCheckProposerGloasBidFeeRecipientDoc = "Tests the fee recipient of a proposed Gloas block's bid (SIP #94 §4): an external bid is accepted when it pays the validator's fee recipient and rejected when it names any other address, whatever it pays, and a self-build bid is not checked"
 const ValCheckProposerGloasBlockListLimitsDoc = "Tests the list limits of a proposed Gloas block (SIP #94 §4): a block holding every list at its Gloas limit is accepted, and one with any list a single element over it is rejected, as the beacon chain rejects it"
 const ValCheckProposerGloasBlocksDoc = "Tests the Gloas proposer value check (SIP #94 §4): the Version pin, the block slot and proposer index pins, the bid slot and parent root pins, the running-slot bind, the payload_root presence rule, and slashing protection"
 
-// Documentation for valcheckaggcommittee
-const ValCheckAggCommitteeNoValidatorsDoc = "Tests agg committee value check with no validators"
-const ValCheckAggCommitteeLongAggregationBitsDoc = "Tests that the aggregator-committee value check decodes the aggregate as the Gloas attestation (SIP #94 §2): aggregation bits one longer than the Electra bound are accepted"
-const ValCheckAggCommitteeValidDoc = "Tests agg committee value valid case"
-
-// Documentation for valcheck
-const ValCheckBadDecodingDoc = "Tests value check with bad decoding for role"
+// Documentation for valcheckaggregator tests
+const ValCheckAggregatorLongAggregationBitsDoc = "Tests that the aggregator value check decodes the aggregate as the Gloas attestation (SIP #94 §2), whose aggregation bits are a progressive bitlist with no bound of their own: an aggregate one bit longer than an Electra attestation may be is accepted"
+const ValCheckAggregatorIndexDoc = "Tests that the aggregator value check requires the aggregate and proof's aggregator index to equal the duty's validator index (SIP #94 §2): a value whose duty names the validator but whose aggregate and proof names another aggregator is rejected, a matching one is accepted"
+const GloasAttestationIndexDoc = "Tests where the attestation data index comes from (SIP #94 §2): the round-1 leader proposes the index its own beacon node returned, and every operator signs and submits the attestation data with the index the committee decided, not the one its own beacon node returned"
+const GloasProposerOwnBlockOtherPayloadRootDoc = "Tests that the builder-operator test compares the whole envelope, not the block root alone (SIP #94 §6): the decided value carries this operator's own block with a payload root other than its own envelope's, so every operator signs the block and the derived envelope and the block is submitted, but this operator publishes no reveal"
+const GloasProposerEnvelopeExecutionRequestsRootDoc = "Tests that the envelope's execution_requests_root is the bid's, not the root of the block's parent_execution_requests (SIP #94 §6): the decided block's two roots differ, and every operator signs the envelope with the bid's root"
+const ProposerPreferencesTargetGasLimitOverrideAndLowScheduleDoc = "Tests two more target gas limit cases (SIP #94 §5): the operator's configured gas limit when the schedule holds only an entry after the proposal epoch, and a scheduled gas limit below the default with no operator gas limit, used as is"
+const ValCheckAttestationMinoritySlashableLastShareDoc = "Tests attestation value check rejecting a vote that is slashable for the last of the shares only: every share is checked, not only the first"
+const ValCheckAttestationInvalidIndexAboveTwoDoc = "Tests attestation value check rejecting attestation data indices 3 and the largest uint64 (SIP #94 §2: only 0 and 1 are valid)"
+const PTCAttesterAbstainAfterObservedDutyDoc = "Tests that an abstaining duty does not keep the previous duty's observation (SIP #94 §3): after a duty with a frozen observation, a duty for a slot with no block freezes nothing, so a peer partial for that slot is rejected for lack of an observation"

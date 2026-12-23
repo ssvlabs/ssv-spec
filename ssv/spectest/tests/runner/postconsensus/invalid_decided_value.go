@@ -4,6 +4,8 @@ import (
 	"crypto/rsa"
 	"fmt"
 
+	"github.com/attestantio/go-eth2-client/spec/phase0"
+
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
@@ -19,10 +21,8 @@ import (
 func InvalidDecidedValue() tests.SpecTest {
 
 	ks := testingutils.Testing4SharesSet()
-	// An invalid value for the duty's own slot: it carries an unknown duty type and no block.
-	dutySlot := testingutils.TestingDutySlotV(gloas.DataVersionGloas)
-	consensusDataByts := func() []byte {
-		cd := &types.ProposerConsensusData{
+	consensusDataByts := func(dutySlot phase0.Slot) []byte {
+		cd := &types.ValidatorConsensusData{
 			Duty: types.ValidatorDuty{
 				Type:                    100,
 				PubKey:                  testingutils.TestingValidatorPubKey,
@@ -45,6 +45,32 @@ func InvalidDecidedValue() tests.SpecTest {
 		testdoc.PostConsensusInvalidDecidedValueDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
+				Name:   "sync committee contribution",
+				Runner: testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:   &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages: []*types.SignedSSVMessage{
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1))),
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[2], ks.Shares[2], 2, 2))),
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[3], ks.Shares[3], 3, 3))),
+
+					testingutils.TestingCommitMultiSignerMessageWithHeightIdentifierAndFullData(
+						[]*rsa.PrivateKey{
+							ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3],
+						},
+						[]types.OperatorID{1, 2, 3},
+						qbft.Height(testingutils.TestingSyncCommitteeContributionDuty.DutySlot()),
+						testingutils.SyncCommitteeContributionMsgID,
+						consensusDataByts(testingutils.TestingSyncCommitteeContributionDuty.DutySlot()),
+					),
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSyncCommitteeContributionMsg(ks.Shares[1], 1, ks))), // no qbft msg to mock the missing decided value
+				},
+				PostDutyRunnerStateRoot: "aff4af0dbbead81d6cb9dd4ff734d4660712a8b5ab8e9016a3f86e2c2ead7549",
+				OutputMessages: []*types.PartialSignatureMessages{
+					testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1),
+				},
+				ExpectedErrorCode: expectedErrCode,
+			},
+			{
 				Name:   "proposer",
 				Runner: testingutils.ProposerRunner(ks),
 				Duty:   testingutils.TestingProposerDutyV(gloas.DataVersionGloas),
@@ -60,10 +86,11 @@ func InvalidDecidedValue() tests.SpecTest {
 						[]types.OperatorID{1, 2, 3},
 						qbft.Height(testingutils.TestingProposerDutyV(gloas.DataVersionGloas).DutySlot()),
 						testingutils.ProposerMsgID,
-						consensusDataByts(),
+						consensusDataByts(testingutils.TestingProposerDutyV(gloas.DataVersionGloas).DutySlot()),
 					),
 					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerMsgV(ks.Shares[1], 1, gloas.DataVersionGloas))),
 				},
+				PostDutyRunnerStateRoot: "d03cef76867bcb4540191a8e93a735b460ce5844271f718508a3821c404331a2",
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PreConsensusRandaoMsgV(testingutils.Testing4SharesSet().Shares[1], 1, gloas.DataVersionGloas),
 				},
@@ -73,85 +100,34 @@ func InvalidDecidedValue() tests.SpecTest {
 		ks,
 	)
 
-	// Aggregator committee duty
-	multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
-		Name:   "sync committee contribution",
-		Runner: testingutils.AggregatorCommitteeRunner(ks),
-		Duty:   testingutils.TestingSyncCommitteeContributionDuty,
-		Messages: []*types.SignedSSVMessage{
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1))),
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[2], ks.Shares[2], 2, 2))),
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PreConsensusContributionProofMsg(ks.Shares[3], ks.Shares[3], 3, 3))),
-
-			testingutils.TestingCommitMultiSignerMessageWithHeightIdentifierAndFullData(
-				[]*rsa.PrivateKey{
-					ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3],
-				},
-				[]types.OperatorID{1, 2, 3},
-				qbft.Height(testingutils.TestingSyncCommitteeContributionDuty.DutySlot()),
-				testingutils.TestingAggregatorCommitteeMsgID[:],
-				consensusDataByts(),
-			),
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSyncCommitteeContributionMsg(ks.Shares[1], 1, ks))), // no qbft msg to mock the missing decided value
-		},
-		OutputMessages: []*types.PartialSignatureMessages{
-			testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1),
-		},
-		ExpectedErrorCode: expectedErrCode,
-	})
 	for _, version := range testingutils.SupportedAggregatorVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{
-			{
-				Name:   fmt.Sprintf("aggregator (%s)", version.String()),
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingAggregatorDuty(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[2], ks.Shares[2], 2, 2, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[3], ks.Shares[3], 3, 3, version))),
+		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
+			Name:   fmt.Sprintf("aggregator (%s)", version.String()),
+			Runner: testingutils.AggregatorRunner(ks),
+			Duty:   testingutils.TestingAggregatorDuty(version),
+			Messages: []*types.SignedSSVMessage{
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version))),
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[2], ks.Shares[2], 2, 2, version))),
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[3], ks.Shares[3], 3, 3, version))),
 
-					testingutils.TestingCommitMultiSignerMessageWithHeightIdentifierAndFullData(
-						[]*rsa.PrivateKey{
-							ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3],
-						},
-						[]types.OperatorID{1, 2, 3},
-						qbft.Height(testingutils.TestingAggregatorDuty(version).DutySlot()),
-						testingutils.TestingAggregatorCommitteeMsgID[:],
-						consensusDataByts(),
-					),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggregatorMsg(ks.Shares[1], 1, version))),
-				},
-				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version),
-				},
-				ExpectedErrorCode: expectedErrCode,
+				testingutils.TestingCommitMultiSignerMessageWithHeightIdentifierAndFullData(
+					[]*rsa.PrivateKey{
+						ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3],
+					},
+					[]types.OperatorID{1, 2, 3},
+					qbft.Height(testingutils.TestingAggregatorDuty(version).DutySlot()),
+					testingutils.AggregatorMsgID,
+					consensusDataByts(testingutils.TestingAggregatorDuty(version).DutySlot()),
+				),
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggregatorMsg(ks.Shares[1], 1, version))),
 			},
-			{
-				Name:   fmt.Sprintf("aggregator committee mixed (%s)", version.String()),
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingAggregatorCommitteeDutyMixed(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[1], 1, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[2], 2, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[3], 3, version))),
-
-					testingutils.TestingCommitMultiSignerMessageWithHeightIdentifierAndFullData(
-						[]*rsa.PrivateKey{
-							ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3],
-						},
-						[]types.OperatorID{1, 2, 3},
-						qbft.Height(testingutils.TestingAggregatorCommitteeDutyMixed(version).DutySlot()),
-						testingutils.TestingAggregatorCommitteeMsgID[:],
-						consensusDataByts(),
-					),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggregatorCommitteeMixedMsg(ks.Shares[1], 1, version, ks))),
-				},
-				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[1], 1, version),
-				},
-				ExpectedErrorCode: expectedErrCode,
+			PostDutyRunnerStateRoot: "a93047858c5597f2b1de078a566e6b0227a217e10758a741ff7a2ed9e0a87d96",
+			OutputMessages: []*types.PartialSignatureMessages{
+				testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version),
 			},
-		}...)
+			ExpectedErrorCode: expectedErrCode,
+		},
+		)
 	}
 
 	for _, version := range testingutils.SupportedAttestationVersions {

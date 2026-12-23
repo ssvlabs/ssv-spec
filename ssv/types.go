@@ -46,21 +46,14 @@ type ProposerCalls interface {
 
 // AggregatorCalls interface has all attestation aggregator duty specific calls
 type AggregatorCalls interface {
-	// IsAggregator returns true if the validator is selected as an aggregator
-	IsAggregator(slot phase0.Slot, committeeIndex phase0.CommitteeIndex, committeeLength uint64, slotSig []byte) bool
-	// GetAggregateAttestation returns the aggregate attestation for the given slot and committee.
+	// SubmitAggregateSelectionProof returns an AggregateAndProof object
 	//
 	// The Beacon API serves an aggregate by the root of its attestation data, which at Gloas includes the index
 	// the committee decided for the slot (SIP #94 §2). Computing that root over the full Gloas AttestationData
 	// is this call's to do: a root computed without the decided index matches no aggregate.
-	GetAggregateAttestation(slot phase0.Slot, committeeIndex phase0.CommitteeIndex) (ssz.Marshaler, error)
-	// SubmitAggregateSelectionProof returns an AggregateAndProof object
-	// Deprecated: Use IsAggregator and GetAggregateAttestation instead. Kept for backward compatibility.
 	SubmitAggregateSelectionProof(slot phase0.Slot, committeeIndex phase0.CommitteeIndex, committeeLength uint64, index phase0.ValidatorIndex, slotSig []byte) (ssz.Marshaler, spec.DataVersion, error)
-	// SubmitSignedAggregateAndProof broadcasts a signed aggregator msg
-	SubmitSignedAggregateAndProof(msg *spec.VersionedSignedAggregateAndProof) error
-	// SubmitMultipleSignedAggregateAndProof broadcasts multiple signed aggregator msgs
-	SubmitMultipleSignedAggregateAndProof(msg []*spec.VersionedSignedAggregateAndProof) error
+	// SubmitSignedAggregateSelectionProof broadcasts a signed aggregator msg
+	SubmitSignedAggregateSelectionProof(msg *spec.VersionedSignedAggregateAndProof) error
 }
 
 // SyncCommitteeCalls interface has all sync committee duty specific calls
@@ -74,9 +67,9 @@ type SyncCommitteeCalls interface {
 // SyncCommitteeContributionCalls interface has all sync committee contribution duty specific calls
 type SyncCommitteeContributionCalls interface {
 	// IsSyncCommitteeAggregator returns true if aggregator
-	IsSyncCommitteeAggregator(proof []byte) bool
+	IsSyncCommitteeAggregator(proof []byte) (bool, error)
 	// SyncCommitteeSubnetID returns sync committee subnet ID from subcommittee index
-	SyncCommitteeSubnetID(index phase0.CommitteeIndex) uint64
+	SyncCommitteeSubnetID(index phase0.CommitteeIndex) (uint64, error)
 	// GetSyncCommitteeContribution returns a types.Contributions object
 	GetSyncCommitteeContribution(slot phase0.Slot, selectionProofs []phase0.BLSSignature, subnetIDs []uint64) (ssz.Marshaler, spec.DataVersion, error)
 	// SubmitSignedContributionAndProof broadcasts to the network

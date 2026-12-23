@@ -11,7 +11,11 @@ import (
 
 // WrongDutyType tests duty.Type not attester
 func WrongDutyType() tests.SpecTest {
-	consensusDataBytsWithIncorrectTypeF := func(cd *types.ProposerConsensusData) []byte {
+	consensusDataBytsF := func(cd *types.ValidatorConsensusData) []byte {
+		input, _ := cd.Encode()
+		return input
+	}
+	consensusDataBytsWithIncorrectTypeF := func(cd *types.ValidatorConsensusData) []byte {
 		cd.Duty.Type = types.BNRoleAggregator
 		input, _ := cd.Encode()
 		return input
@@ -31,11 +35,18 @@ func WrongDutyType() tests.SpecTest {
 				// No error since input doesn't contain duty type
 			},
 			{
-				Name:       "aggregator committee",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      testingutils.TestAggregatorCommitteeConsensusDataBytesForDuty(testingutils.TestingAggregatorCommitteeDutyMixed(gloas.DataVersionGloas), gloas.DataVersionGloas),
-				// No error since input doesn't contain duty type
+				Name:              "sync committee aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas)),
+				ExpectedErrorCode: types.WrongBeaconRoleTypeErrorCode,
+			},
+			{
+				Name:              "aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleAggregator,
+				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas)),
+				ExpectedErrorCode: types.WrongBeaconRoleTypeErrorCode,
 			},
 			{
 				Name:              "proposer",

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/attestantio/go-eth2-client/spec/phase0"
+
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
@@ -18,34 +19,22 @@ func WrongDutyRole() tests.SpecTest {
 
 	// Correct ID for SSVMessage
 	getID := func(role types.RunnerRole) types.MessageID {
-		if role == types.RoleAggregatorCommittee {
-			return testingutils.TestingAggregatorCommitteeMsgID
-		}
 		ret := types.NewValidatorMsgID(testingutils.TestingSSVDomainType, types.ValidatorPK(testingutils.TestingValidatorPubKey), role)
 		return ret
 	}
 	// Wrong ID for SignedMessage
 	getWrongID := func(role types.RunnerRole) []byte {
-		if role == types.RoleAggregatorCommittee {
-			committee := make([]uint64, 0)
-			for _, op := range ks.Committee() {
-				committee = append(committee, op.Signer)
-			}
-			committeeID := types.GetCommitteeID(committee)
-			ret := types.NewCommitteeMsgID(testingutils.TestingSSVDomainType, committeeID, types.RoleAggregatorCommittee+1)
-			return ret[:]
-		}
 		ret := types.NewValidatorMsgID(testingutils.TestingSSVDomainType, types.ValidatorPK(testingutils.TestingValidatorPubKey), role+1)
 		return ret[:]
 	}
 
 	// Function to get decided message with wrong ID for role
+	// The decided message is at the duty's own slot, so it reaches the duty's instance.
 	decidedMessage := func(role types.RunnerRole, slot phase0.Slot) *types.SignedSSVMessage {
 		signedMessage := testingutils.TestingCommitMultiSignerMessageWithHeightAndIdentifier(
 			[]*rsa.PrivateKey{ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3]},
 			[]types.OperatorID{1, 2, 3},
 			qbft.Height(slot),
-			//testingutils.TestingDutySlot,
 			getWrongID(role))
 
 		signedMessage.SSVMessage.MsgID = getID(role)
@@ -67,9 +56,9 @@ func WrongDutyRole() tests.SpecTest {
 		[]*tests.MsgProcessingSpecTest{
 			{
 				Name:     "sync committee contribution",
-				Runner:   testingutils.AggregatorCommitteeRunner(ks),
-				Duty:     testingutils.TestingSyncCommitteeContributionDuty,
-				Messages: []*types.SignedSSVMessage{decidedMessage(types.RoleAggregatorCommittee, testingutils.TestingSyncCommitteeContributionDuty.Slot)},
+				Runner:   testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:     &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages: []*types.SignedSSVMessage{decidedMessage(types.RoleSyncCommitteeContribution, testingutils.TestingSyncCommitteeContributionDuty.Slot)},
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1),
 				},
@@ -82,9 +71,9 @@ func WrongDutyRole() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
 			Name:     fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner:   testingutils.AggregatorCommitteeRunner(ks),
+			Runner:   testingutils.AggregatorRunner(ks),
 			Duty:     testingutils.TestingAggregatorDuty(version),
-			Messages: []*types.SignedSSVMessage{decidedMessage(types.RoleAggregatorCommittee, testingutils.TestingDutySlotV(version))},
+			Messages: []*types.SignedSSVMessage{decidedMessage(types.RoleAggregator, testingutils.TestingDutySlotV(version))},
 			OutputMessages: []*types.PartialSignatureMessages{
 				testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version),
 			},

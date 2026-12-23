@@ -84,13 +84,9 @@ func (t *StructureSizeTest) UnmarshalJSON(data []byte) error {
 	case objMap["Round"] != nil && objMap["Height"] != nil:
 		correctType = &qbft.Message{}
 	case objMap["Duty"] != nil && objMap["DataSSZ"] != nil:
-		correctType = &types.ProposerConsensusData{}
+		correctType = &types.ValidatorConsensusData{}
 	case objMap["BlockRoot"] != nil && objMap["Source"] != nil && objMap["Target"] != nil:
 		correctType = &types.BeaconVote{}
-	case (objMap["Version"] != nil &&
-		objMap["Aggregators"] != nil && objMap["AggregatorsCommitteeIndexes"] != nil && objMap["AggregatedAttestations"] != nil &&
-		objMap["Contributors"] != nil && objMap["SyncCommitteeContributions"] != nil):
-		correctType = &types.AggregatorCommitteeConsensusData{}
 	case (objMap["aggregation_bits"] != nil && objMap["data"] != nil && objMap["signature"] != nil && objMap["committee_bits"] != nil):
 		correctType = &GloasAttestationWrapper{Attestation: &eth2gloas.Attestation{}}
 	default:

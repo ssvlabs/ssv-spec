@@ -6,7 +6,6 @@ import (
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
-	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -26,66 +25,6 @@ func PartialInvalidRootQuorumThenValidQuorum() tests.SpecTest {
 		[]*tests.MsgProcessingSpecTest{},
 		ks,
 	)
-
-	// Aggregator committee duty
-	sccDuty := testingutils.TestingAggregatorCommitteeDuty(nil, validatorsIndexList, gloas.DataVersionGloas)
-	multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
-		Name: "sync committee contribution",
-		Runner: decideAggregatorCommitteeRunner(
-			testingutils.AggregatorCommitteeRunnerWithShareMap(shareMap),
-			sccDuty,
-			testingutils.TestSyncCommitteeContributionConsensusDataForDuty(sccDuty),
-		),
-		Duty: sccDuty,
-		Messages: []*types.SignedSSVMessage{
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusPartiallyWrongSCCMsgForKeySet(ksMap, 1, gloas.DataVersionGloas, true, false))),
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSCCMsgForKeySet(ksMap, 2, gloas.DataVersionGloas))),
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSCCMsgForKeySet(ksMap, 3, gloas.DataVersionGloas))),
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSCCMsgForKeySet(ksMap, 4, gloas.DataVersionGloas))),
-		},
-		BeaconBroadcastedRoots: testingutils.TestingSignedAggregatorCommitteeBeaconObjectSSZRoot(sccDuty, ksMap, gloas.DataVersionGloas),
-		DontStartDuty:          true,
-	})
-	for _, version := range testingutils.SupportedAggregatorVersions {
-		aggDuty := testingutils.TestingAggregatorCommitteeDuty(validatorsIndexList, nil, version)
-		aggSccDuty := testingutils.TestingAggregatorCommitteeDuty(validatorsIndexList, validatorsIndexList, version)
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{
-			{
-				Name: fmt.Sprintf("aggregator (%s)", version.String()),
-				Runner: decideAggregatorCommitteeRunner(
-					testingutils.AggregatorCommitteeRunnerWithShareMap(shareMap),
-					aggDuty,
-					testingutils.TestAggregatorCommitteeConsensusDataForDuty(aggDuty, version, nil),
-				),
-				Duty: aggDuty,
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusPartiallyWrongAggMsgForKeySet(ksMap, 1, version, true, false))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggMsgForKeySet(ksMap, 2, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggMsgForKeySet(ksMap, 3, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggMsgForKeySet(ksMap, 4, version))),
-				},
-				BeaconBroadcastedRoots: testingutils.TestingSignedAggregatorCommitteeBeaconObjectSSZRoot(aggDuty, ksMap, version),
-				DontStartDuty:          true,
-			},
-			{
-				Name: fmt.Sprintf("aggregator committee mixed (%s)", version.String()),
-				Runner: decideAggregatorCommitteeRunner(
-					testingutils.AggregatorCommitteeRunnerWithShareMap(shareMap),
-					aggSccDuty,
-					testingutils.TestAggregatorCommitteeConsensusDataForDuty(aggSccDuty, version, nil),
-				),
-				Duty: aggSccDuty,
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, testingutils.PostConsensusPartiallyWrongAggAndSCCMsgForKeySet(ksMap, 1, version, true, false))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, testingutils.PostConsensusAggAndSCCMsgForKeySet(ksMap, 2, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, testingutils.PostConsensusAggAndSCCMsgForKeySet(ksMap, 3, version))),
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, testingutils.PostConsensusAggAndSCCMsgForKeySet(ksMap, 4, version))),
-				},
-				BeaconBroadcastedRoots: testingutils.TestingSignedAggregatorCommitteeBeaconObjectSSZRoot(aggSccDuty, ksMap, version),
-				DontStartDuty:          true,
-			},
-		}...)
-	}
 
 	for _, version := range testingutils.SupportedAttestationVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{

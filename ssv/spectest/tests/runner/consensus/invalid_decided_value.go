@@ -13,13 +13,13 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// InvalidDecidedValue tests an invalid decided value ProposerConsensusData.Validate() != nil (unknown duty role)
+// InvalidDecidedValue tests an invalid decided value ValidatorConsensusData.Validate() != nil (unknown duty role)
 func InvalidDecidedValue() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	consensusDataByts := func() []byte {
 		// Slot is the running duty's: the §4 running-slot bind rejects a mismatched value first, but the
 		// invalidity under test is the unknown duty role (Type 100), caught by Validate().
-		cd := &types.ProposerConsensusData{
+		cd := &types.ValidatorConsensusData{
 			Duty: types.ValidatorDuty{
 				Type:                    100,
 				PubKey:                  testingutils.TestingValidatorPubKey,
@@ -35,38 +35,30 @@ func InvalidDecidedValue() tests.SpecTest {
 		byts, _ := cd.Encode()
 		return byts
 	}
-	aggregatorCommmitteeConsensusDataByts := func() []byte {
-		// A well-versioned value with no validators, so the invalidity under test is the missing validators.
-		cd := &types.AggregatorCommitteeConsensusData{Version: gloas.DataVersionGloas}
-		byts, _ := cd.Encode()
-		return byts
-	}
 
 	expectedErrCode := types.QBFTValueInvalidErrorCode
 	expectedCommitteeErrCode := types.AttestationSourceNotLessThanTargetErrorCode
-	expectedAggCommitteeErrCode := types.AggCommConsensusDataNoValidatorErrorCode
 
-	sccSlot := testingutils.TestingSyncCommitteeContributionDuty.Slot
 	multiSpecTest := tests.NewMultiMsgProcessingSpecTest(
 		"consensus decided invalid value",
 		testdoc.ConsensusInvalidDecidedValueDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
 				Name:   "sync committee contribution",
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingSyncCommitteeContributionDuty,
+				Runner: testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:   &testingutils.TestingSyncCommitteeContributionDuty,
 				Messages: []*types.SignedSSVMessage{
 					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(
 						nil,
-						testingutils.PreConsensusContributionProofMsgWithSlot(ks.Shares[1], ks.Shares[1], 1, 1, sccSlot),
+						testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1),
 					)),
 					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(
 						nil,
-						testingutils.PreConsensusContributionProofMsgWithSlot(ks.Shares[2], ks.Shares[2], 2, 2, sccSlot),
+						testingutils.PreConsensusContributionProofMsg(ks.Shares[2], ks.Shares[2], 2, 2),
 					)),
 					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(
 						nil,
-						testingutils.PreConsensusContributionProofMsgWithSlot(ks.Shares[3], ks.Shares[3], 3, 3, sccSlot),
+						testingutils.PreConsensusContributionProofMsg(ks.Shares[3], ks.Shares[3], 3, 3),
 					)),
 
 					testingutils.TestingCommitMultiSignerMessageWithHeightIdentifierAndFullData(
@@ -74,15 +66,16 @@ func InvalidDecidedValue() tests.SpecTest {
 							ks.OperatorKeys[1], ks.OperatorKeys[2], ks.OperatorKeys[3],
 						},
 						[]types.OperatorID{1, 2, 3},
-						qbft.Height(sccSlot),
-						testingutils.TestingAggregatorCommitteeMsgID[:],
-						aggregatorCommmitteeConsensusDataByts(),
+						qbft.Height(testingutils.TestingDutySlot),
+						testingutils.SyncCommitteeContributionMsgID,
+						consensusDataByts(),
 					),
 				},
+				PostDutyRunnerStateRoot: "aff4af0dbbead81d6cb9dd4ff734d4660712a8b5ab8e9016a3f86e2c2ead7549",
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusContributionProofMsgWithSlot(ks.Shares[1], ks.Shares[1], 1, 1, sccSlot),
+					testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1),
 				},
-				ExpectedErrorCode: expectedAggCommitteeErrCode,
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
 				Name:   "proposer",
@@ -103,6 +96,7 @@ func InvalidDecidedValue() tests.SpecTest {
 						consensusDataByts(),
 					),
 				},
+				PostDutyRunnerStateRoot: "d03cef76867bcb4540191a8e93a735b460ce5844271f718508a3821c404331a2",
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PreConsensusRandaoMsgV(ks.Shares[1], 1, gloas.DataVersionGloas),
 				},
@@ -115,7 +109,7 @@ func InvalidDecidedValue() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
 			Name:   fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner: testingutils.AggregatorCommitteeRunner(ks),
+			Runner: testingutils.AggregatorRunner(ks),
 			Duty:   testingutils.TestingAggregatorDuty(version),
 			Messages: []*types.SignedSSVMessage{
 				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version))),
@@ -128,14 +122,15 @@ func InvalidDecidedValue() tests.SpecTest {
 					},
 					[]types.OperatorID{1, 2, 3},
 					qbft.Height(testingutils.TestingDutySlotV(version)),
-					testingutils.TestingAggregatorCommitteeMsgID[:],
-					aggregatorCommmitteeConsensusDataByts(),
+					testingutils.AggregatorMsgID,
+					consensusDataByts(),
 				),
 			},
+			PostDutyRunnerStateRoot: "a93047858c5597f2b1de078a566e6b0227a217e10758a741ff7a2ed9e0a87d96",
 			OutputMessages: []*types.PartialSignatureMessages{
 				testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version),
 			},
-			ExpectedErrorCode: expectedAggCommitteeErrCode,
+			ExpectedErrorCode: expectedErrCode,
 		},
 		)
 	}

@@ -28,7 +28,7 @@ func GloasBlockListLimits() tests.SpecTest {
 		if err != nil {
 			panic(err.Error())
 		}
-		byts, err := (&types.ProposerConsensusData{Duty: *duty, Version: gloas.DataVersionGloas, DataSSZ: dataSSZ}).Encode()
+		byts, err := (&types.ValidatorConsensusData{Duty: *duty, Version: gloas.DataVersionGloas, DataSSZ: dataSSZ}).Encode()
 		if err != nil {
 			panic(err.Error())
 		}

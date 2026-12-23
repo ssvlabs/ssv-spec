@@ -6,7 +6,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/attestantio/go-eth2-client/spec/phase0"
 	"github.com/ssvlabs/ssv-spec/ssv"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/types/testingutils/comparable"
@@ -54,17 +53,15 @@ func (test *SyncCommitteeAggregatorProofSpecTest) Run(t *testing.T) {
 
 func (test *SyncCommitteeAggregatorProofSpecTest) runPreTesting() (ssv.Runner, error) {
 	ks := testingutils.Testing4SharesSet()
-	ksMap := make(map[phase0.ValidatorIndex]*testingutils.TestKeySet)
-	ksMap[testingutils.TestingValidatorIndex] = ks
-	c := testingutils.BaseCommittee(ksMap)
-	duty := testingutils.TestingSyncCommitteeContributionDuty
-	lastErr := c.StartDuty(duty)
-	r := c.AggregatorCommitteeRunners[duty.Slot]
+	committeeMember := testingutils.TestingCommitteeMember(ks)
+	v := testingutils.BaseValidator(testingutils.KeySetForCommitteeMember(committeeMember))
+	r := v.DutyRunners[types.RoleSyncCommitteeContribution]
 	r.GetBeaconNode().(*testingutils.TestingBeaconNode).SetSyncCommitteeAggregatorRootHexes(test.ProofRootsMap)
-	//r.(*ssv.AggregatorCommitteeRunner).beacon = r.GetBeaconNode()
+	v.Beacon = r.GetBeaconNode()
 
+	lastErr := v.StartDuty(&testingutils.TestingSyncCommitteeContributionDuty)
 	for _, msg := range test.Messages {
-		err := c.ProcessMessage(msg)
+		err := v.ProcessMessage(msg)
 		if err != nil {
 			lastErr = err
 		}

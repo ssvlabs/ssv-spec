@@ -16,7 +16,7 @@ func getReflectValueForObject(obj types.Encoder) reflect.Value {
 	case *qbft.Message,
 		*types.PartialSignatureMessage, *types.PartialSignatureMessages,
 		*types.SSVMessage, *types.SignedSSVMessage,
-		*types.ProposerConsensusData, *types.BeaconVote, *types.AggregatorCommitteeConsensusData:
+		*types.ValidatorConsensusData, *types.BeaconVote:
 		return reflect.ValueOf(obj).Elem()
 	case *GloasAttestationWrapper:
 		return reflect.ValueOf(obj.Attestation).Elem()

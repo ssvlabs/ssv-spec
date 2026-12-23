@@ -24,6 +24,19 @@ func InvalidMessageSlot() tests.SpecTest {
 		testdoc.PreConsensusInvalidMessageSlotDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
+				Name:   "sync committee aggregator selection proof",
+				Runner: testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:   &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages: []*types.SignedSSVMessage{
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, invalidateSlot(testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1)))),
+				},
+				PostDutyRunnerStateRoot: "29862cc6054edc8547efcb5ae753290971d664b9c39768503b4d66e1b52ecb06",
+				OutputMessages: []*types.PartialSignatureMessages{
+					testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1), // broadcasts when starting a new duty
+				},
+				ExpectedErrorCode: types.PartialSigMessageFutureSlotErrorCode,
+			},
+			{
 				Name:   "randao",
 				Runner: testingutils.ProposerRunner(ks),
 				Duty:   testingutils.TestingProposerDutyV(gloas.DataVersionGloas),
@@ -77,53 +90,21 @@ func InvalidMessageSlot() tests.SpecTest {
 				// §5 messages address a proposal slot's flow by their slot, so one for another slot is retained
 				// for that slot until its duty starts (SIP #94 §5), not rejected.
 			},
+			{
+				Name:   fmt.Sprintf("aggregator selection proof (%s)", gloas.DataVersionGloas.String()),
+				Runner: testingutils.AggregatorRunner(ks),
+				Duty:   testingutils.TestingAggregatorDuty(gloas.DataVersionGloas),
+				Messages: []*types.SignedSSVMessage{
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, invalidateSlot(testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, gloas.DataVersionGloas)))),
+				},
+				OutputMessages: []*types.PartialSignatureMessages{
+					testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, gloas.DataVersionGloas), // broadcasts when starting a new duty
+				},
+				ExpectedErrorCode: types.PartialSigMessageInvalidSlotErrorCode,
+			},
 		},
 		ks,
 	)
-
-	// Aggregator Committee duty
-	multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
-		Name:   "sync committee aggregator selection proof",
-		Runner: testingutils.AggregatorCommitteeRunner(ks),
-		Duty:   testingutils.TestingSyncCommitteeContributionDuty,
-		Messages: []*types.SignedSSVMessage{
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, invalidateSlot(testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1)))),
-		},
-		PostDutyRunnerStateRoot: "29862cc6054edc8547efcb5ae753290971d664b9c39768503b4d66e1b52ecb06",
-		OutputMessages: []*types.PartialSignatureMessages{
-			testingutils.PreConsensusContributionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1), // broadcasts when starting a new duty
-		},
-		ExpectedErrorCode: types.NoRunnerForSlotErrorCode,
-	})
-
-	for _, version := range testingutils.SupportedAggregatorVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{
-			{
-				Name:   fmt.Sprintf("aggregator selection proof (%s)", version.String()),
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingAggregatorDuty(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, invalidateSlot(testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version)))),
-				},
-				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusSelectionProofMsg(ks.Shares[1], ks.Shares[1], 1, 1, version), // broadcasts when starting a new duty
-				},
-				ExpectedErrorCode: types.NoRunnerForSlotErrorCode,
-			},
-			{
-				Name:   fmt.Sprintf("aggregator committee duty (%s)", version.String()),
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingAggregatorCommitteeDutyMixed(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, invalidateSlot(testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[1], 1, version)))),
-				},
-				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusAggregatorCommitteeMixedMsg(ks.Shares[1], 1, version), // broadcasts when starting a new duty
-				},
-				ExpectedErrorCode: types.NoRunnerForSlotErrorCode,
-			},
-		}...)
-	}
 
 	return multiSpecTest
 }
