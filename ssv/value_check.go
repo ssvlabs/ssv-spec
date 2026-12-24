@@ -128,7 +128,8 @@ func ProposerValueCheckF(
 		// value-check tests) or a 0 slot (no running duty) skips the bind.
 		if runningDutySlot != nil {
 			if want := runningDutySlot(); want != 0 && cd.Duty.Slot != want {
-				return types.NewError(types.ProposerDutySlotMismatchErrorCode, "consensus data duty slot does not match running duty slot")
+				return types.NewError(types.ProposerDutySlotMismatchErrorCode,
+					fmt.Sprintf("consensus data duty slot %d does not match running duty slot %d", cd.Duty.Slot, want))
 			}
 		}
 
@@ -145,22 +146,28 @@ func ProposerValueCheckF(
 		block := proposalData.Block
 		// The block must be for the duty's slot (SIP #94 §4).
 		if block.Slot != cd.Duty.Slot {
-			return types.NewError(types.ProposerBlockSlotMismatchErrorCode, "block slot does not match duty slot")
+			return types.NewError(types.ProposerBlockSlotMismatchErrorCode,
+				fmt.Sprintf("block slot %d does not match duty slot %d", block.Slot, cd.Duty.Slot))
 		}
 		// The block must name the duty's validator, whose key signs it; the beacon node would reject any other
 		// proposer index, losing the slot (SIP #94 §4).
 		if block.ProposerIndex != cd.Duty.ValidatorIndex {
-			return types.NewError(types.ProposerBlockProposerIndexMismatchErrorCode, "block proposer index does not match duty validator index")
+			return types.NewError(types.ProposerBlockProposerIndexMismatchErrorCode,
+				fmt.Sprintf("block proposer index %d does not match duty validator index %d",
+					block.ProposerIndex, cd.Duty.ValidatorIndex))
 		}
 		// The bid must be this block's, for its slot and on its parent: the beacon chain rejects a block whose bid
 		// names another slot or parent (process_execution_payload_bid), so signing such a value would lose the
 		// slot at publication instead of changing round.
 		bid := block.Body.SignedExecutionPayloadBid.Message
 		if bid.Slot != block.Slot {
-			return types.NewError(types.ProposerBidSlotMismatchErrorCode, "bid slot does not match block slot")
+			return types.NewError(types.ProposerBidSlotMismatchErrorCode,
+				fmt.Sprintf("bid slot %d does not match block slot %d", bid.Slot, block.Slot))
 		}
 		if bid.ParentBlockRoot != block.ParentRoot {
-			return types.NewError(types.ProposerBidParentRootMismatchErrorCode, "bid parent block root does not match block parent root")
+			return types.NewError(types.ProposerBidParentRootMismatchErrorCode,
+				fmt.Sprintf("bid parent block root %#x does not match block parent root %#x",
+					bid.ParentBlockRoot, block.ParentRoot))
 		}
 		// An external bid must pay the validator's fee recipient (SIP #94 §4): its builder pays the address the bid
 		// names (process_execution_payload_bid), and nothing else in the value ties the bid to the validator. What
@@ -168,7 +175,9 @@ func ProposerValueCheckF(
 		// too. A self-build bid pays nothing, and is not checked.
 		selfBuild := bid.BuilderIndex == gloas.BuilderIndexSelfBuild
 		if !selfBuild && bid.FeeRecipient != feeRecipient {
-			return types.NewError(types.ProposerBidFeeRecipientMismatchErrorCode, "external bid fee recipient does not match the validator's fee recipient")
+			return types.NewError(types.ProposerBidFeeRecipientMismatchErrorCode,
+				fmt.Sprintf("external bid fee recipient %#x does not match the validator's fee recipient %#x",
+					bid.FeeRecipient, feeRecipient))
 		}
 		// payload_root is non-zero iff the bid is self-build (SIP #94 §4).
 		payloadZero := proposalData.PayloadRoot == phase0.Root{}
@@ -204,7 +213,8 @@ func AggregatorValueCheckF(
 		// slot (no running duty) skips the bind.
 		if runningDutySlot != nil {
 			if want := runningDutySlot(); want != 0 && cd.Duty.Slot != want {
-				return types.NewError(types.AggregatorDutySlotMismatchErrorCode, "consensus data duty slot does not match running duty slot")
+				return types.NewError(types.AggregatorDutySlotMismatchErrorCode,
+					fmt.Sprintf("consensus data duty slot %d does not match running duty slot %d", cd.Duty.Slot, want))
 			}
 		}
 		if err := cd.Validate(); err != nil {
@@ -220,10 +230,14 @@ func AggregatorValueCheckF(
 			return errors.Wrap(err, "could not get aggregate and proof")
 		}
 		if aggregateAndProof.Gloas.AggregatorIndex != cd.Duty.ValidatorIndex {
-			return types.NewError(types.AggregatorIndexMismatchErrorCode, "aggregate and proof aggregator index does not match duty validator index")
+			return types.NewError(types.AggregatorIndexMismatchErrorCode,
+				fmt.Sprintf("aggregate and proof aggregator index %d does not match duty validator index %d",
+					aggregateAndProof.Gloas.AggregatorIndex, cd.Duty.ValidatorIndex))
 		}
 		if aggregateAndProof.Gloas.Aggregate.Data.Slot != cd.Duty.Slot {
-			return types.NewError(types.AggregatorAggregateSlotMismatchErrorCode, "aggregate slot does not match duty slot")
+			return types.NewError(types.AggregatorAggregateSlotMismatchErrorCode,
+				fmt.Sprintf("aggregate slot %d does not match duty slot %d",
+					aggregateAndProof.Gloas.Aggregate.Data.Slot, cd.Duty.Slot))
 		}
 		return nil
 	}
