@@ -1,6 +1,8 @@
 package signedbeaconblock
 
 import (
+	"encoding/hex"
+
 	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
@@ -42,5 +44,27 @@ func SignedBeaconBlockDevnet6Encoding() *EncodingTest {
 		testdoc.SignedBeaconBlockDevnet6EncodingTestDoc,
 		gloas.TestingDevnet6SignedBeaconBlockSSZ,
 		root,
+	)
+}
+
+// SignedBeaconBlockDevnet8ChainRoot tests a real Gloas SignedBeaconBlock from glamsterdam-devnet-8 (slot 144352)
+// against a fixed root that rests on the chain's own block root (SIP #94 §4). Its attestation, payload-attestation
+// and bid-commitment lists are non-empty, which the devnet-6 block's are not.
+//
+// The chain publishes the root of the block, gloas.TestingDevnet8BeaconBlockRoot, and not of the signed block, so
+// the expected root is derived from it by SHA-256 alone: the hash of the block root followed by the signature's
+// root, which is that of its 96 bytes as four 32-byte chunks, the last one zero. No SSZ library computed it,
+// unlike the expected roots of the two vectors above (gloas.TestBeaconBlockRootMatchesChain repeats the derivation).
+func SignedBeaconBlockDevnet8ChainRoot() *EncodingTest {
+	root, err := hex.DecodeString("90209641f198d6cc4c2f18df809a38ea313bbd39e3c38eae79e88c92f71e457f")
+	if err != nil {
+		panic(err.Error())
+	}
+
+	return NewEncodingTest(
+		"signed beacon block devnet-8 chain root",
+		testdoc.SignedBeaconBlockDevnet8ChainRootTestDoc,
+		gloas.TestingDevnet8SignedBeaconBlockSSZ,
+		[32]byte(root),
 	)
 }
