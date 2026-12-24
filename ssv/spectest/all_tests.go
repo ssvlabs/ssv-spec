@@ -136,6 +136,7 @@ var AllTests = []tests.TestF{
 	consensus.DecidedAggregatorValueWrongSlot,
 	consensus.ProposerBlockMismatch,
 	consensus.AggregatorAggregateAndProofMismatch,
+	consensus.ProposedSyncCommitteeContributionValueWrongValidator,
 	consensus.NoSigners,
 	consensus.NonUniqueSigners,
 	consensus.ZeroSigner,

@@ -86,6 +86,7 @@ const ConsensusFutureMessageDoc = "Tests consensus message processing with futur
 const ConsensusInvalidDecidedValueDoc = "Tests consensus message processing with invalid decided values"
 const ConsensusDecidedSlashableAttestationDoc = "Test that attempting to sign a slashable attestation results in an error"
 const ConsensusFutureDecidedDoc = "Tests consensus decided message processing with future messages"
+const ConsensusProposedSyncCommitteeContributionValueWrongValidatorDoc = "Tests that a proposed sync committee contribution value whose duty names a validator other than the running duty's is rejected by the value check, which QBFT runs on a proposed value"
 
 // Documentation for runner/construction tests
 const RunnerConstructionManySharesDoc = "Test that only committee runner can be constructed with multiple shares"
