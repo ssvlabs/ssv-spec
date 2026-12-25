@@ -64,6 +64,34 @@ func runningDutySlotF(runner *ssv.Runner) func() phase0.Slot {
 	}
 }
 
+// testingValueCheckF is the QBFT value check of a testing runner of the given role, or nil for a role that runs no
+// consensus. The committee's check covers committeeSharePubKeys, and the others the validator of share. The check
+// reads the running duty through runner, which the caller assigns once the runner exists.
+func testingValueCheckF(
+	role types.RunnerRole,
+	signer types.BeaconSigner,
+	runner *ssv.Runner,
+	share *types.Share,
+	committeeSharePubKeys []types.ShareValidatorPK,
+) qbft.ProposedValueCheckF {
+	switch role {
+	case types.RoleCommittee:
+		return committeeVoteValueCheckF(signer, committeeDutySlotF(runner),
+			committeeSharePubKeys, TestBeaconVote.Source.Epoch, TestBeaconVote.Target.Epoch)
+	case types.RoleProposer:
+		return ssv.ProposerValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey, share.ValidatorIndex,
+			share.SharePubKey, share.FeeRecipientAddress, runningDutySlotF(runner))
+	case types.RoleAggregator:
+		return ssv.AggregatorValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey, share.ValidatorIndex,
+			runningDutySlotF(runner))
+	case types.RoleSyncCommitteeContribution:
+		return ssv.SyncCommitteeContributionValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey,
+			share.ValidatorIndex)
+	default:
+		return nil
+	}
+}
+
 var CommitteeRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleCommittee, keySet)
 }
@@ -173,7 +201,7 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 	var opSigner *types.OperatorSigner
 	var valCheck qbft.ProposedValueCheckF
 	var contr *qbft.Controller
-	// Assigned once the runner exists; the committee value check reads the running duty through it.
+	// Assigned once the runner exists: the value check reads the running duty through it.
 	var valCheckRunner ssv.Runner
 	km := NewTestingKeyManager()
 
@@ -215,24 +243,7 @@ func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorInd
 		opSigner = NewOperatorSigner(keySetInstance, committeeMember.OperatorID)
 
 		// Create ValueCheck
-		switch role {
-		case types.RoleCommittee:
-			valCheck = committeeVoteValueCheckF(km, committeeDutySlotF(&valCheckRunner),
-				sharePubKeys, TestBeaconVote.Source.Epoch, TestBeaconVote.Target.Epoch)
-		case types.RoleProposer:
-			valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex, shareInstance.SharePubKey,
-				shareInstance.FeeRecipientAddress, runningDutySlotF(&valCheckRunner))
-		case types.RoleAggregator:
-			valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex,
-				runningDutySlotF(&valCheckRunner))
-		case types.RoleSyncCommitteeContribution:
-			valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
-		default:
-			valCheck = nil
-		}
+		valCheck = testingValueCheckF(role, km, &valCheckRunner, shareInstance, sharePubKeys)
 
 		// Create qbft.Controller
 		config := TestingConfig(keySetInstance)
@@ -361,7 +372,7 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, preferencesConfig proposerPreferencesConfig) (ssv.Runner, error) {
 	share := TestingShare(keySet, TestingValidatorIndex)
 	km := NewTestingKeyManager()
-	// Assigned once the runner exists; the committee value check reads the running duty through it.
+	// Assigned once the runner exists: the value check reads the running duty through it.
 	var valCheckRunner ssv.Runner
 	// Identifier
 	var identifier types.MessageID
@@ -386,24 +397,7 @@ func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, pr
 	opSigner := NewOperatorSigner(keySet, committeeMember.OperatorID)
 
 	// Create ValueCheck
-	var valCheck qbft.ProposedValueCheckF
-	switch role {
-	case types.RoleCommittee:
-		valCheck = committeeVoteValueCheckF(km, committeeDutySlotF(&valCheckRunner),
-			[]types.ShareValidatorPK{share.SharePubKey}, TestBeaconVote.Source.Epoch, TestBeaconVote.Target.Epoch)
-	case types.RoleProposer:
-		valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, share.SharePubKey,
-			share.FeeRecipientAddress, runningDutySlotF(&valCheckRunner))
-	case types.RoleAggregator:
-		valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, runningDutySlotF(&valCheckRunner))
-	case types.RoleSyncCommitteeContribution:
-		valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)
-	default:
-		valCheck = nil
-	}
+	valCheck := testingValueCheckF(role, km, &valCheckRunner, share, []types.ShareValidatorPK{share.SharePubKey})
 
 	// Create qbft.Controller
 	config := TestingConfig(keySet)
