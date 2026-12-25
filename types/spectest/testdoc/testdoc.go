@@ -190,6 +190,7 @@ const PayloadAttestationMessageEncodingTestDoc = "Test encoding and decoding of 
 const SignedBeaconBlockEncodingSpecTestType = "Signed beacon block encoding: validation of Gloas signed beacon block encoding"
 const SignedBeaconBlockEncodingTestDoc = "Test encoding and decoding of a Gloas SignedBeaconBlock (SIP #94 §4) with its ePBS body fields populated, with hash tree root verification"
 const SignedBeaconBlockDevnet6EncodingTestDoc = "Test encoding and decoding of a real Gloas SignedBeaconBlock from lighthouse v8.2.0 (glamsterdam-devnet-6): the codec must byte-round-trip a real CL wire format"
+const SignedBeaconBlockDevnet8ChainRootTestDoc = "Test encoding and decoding of a real Gloas SignedBeaconBlock from glamsterdam-devnet-8 (slot 144352), whose attestation, payload-attestation and bid-commitment lists are non-empty, against a fixed root derived from the chain's block root by SHA-256 alone: the hash of the block root followed by the signature's root"
 const SignedExecutionPayloadBidEncodingSpecTestType = "Signed execution payload bid encoding: validation of Gloas signed execution payload bid encoding"
 const SignedExecutionPayloadBidEncodingTestDoc = "Test encoding and decoding of a Gloas SignedExecutionPayloadBid (SIP #94 §4) with hash tree root verification"
 const BlindedExecutionPayloadEnvelopeEncodingSpecTestType = "Blinded execution payload envelope encoding: validation of Gloas blinded execution payload envelope encoding"

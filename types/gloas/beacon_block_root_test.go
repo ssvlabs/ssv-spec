@@ -88,7 +88,7 @@ type sszContainer interface {
 // to the same root.
 //
 // Both sides are merkleized by the same library (dynamic-ssz), so this pins the containers' shape and tags,
-// not the library.
+// not the library. TestBeaconBlockRootMatchesChain checks a real block's root against the chain's.
 func TestPopulatedContainersMatchGoEth2Client(t *testing.T) {
 	block := populatedBeaconBlock()
 	body := block.Body
@@ -160,7 +160,8 @@ func TestPopulatedContainersMatchGoEth2Client(t *testing.T) {
 // publishes. The full types are go-eth2-client's, as this package does not define them.
 //
 // Both roots come from the same library here too. TestBlindedEnvelopeFixedRoot checks them against a fixed root
-// produced independently, as SIP #94 §6 also asks.
+// produced independently, as SIP #94 §6 also asks, and TestBlindedEnvelopeRootMatchesFullEnvelopeOnChainData
+// checks the equivalence on a real envelope.
 func TestBlindedEnvelopeRootMatchesGoEth2ClientFullEnvelope(t *testing.T) {
 	full := populatedFullEnvelope(t)
 	fullRoot, err := full.HashTreeRoot()
