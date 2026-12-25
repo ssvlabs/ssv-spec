@@ -20,20 +20,26 @@ func dutyValueCheck(
 	validatorPK types.ValidatorPK,
 	validatorIndex phase0.ValidatorIndex,
 ) error {
-	if network.EstimatedEpochAtSlot(duty.Slot) > network.EstimatedCurrentEpoch()+1 {
-		return types.NewError(types.DutyEpochTooFarFutureErrorCode, "duty epoch is into far future")
+	dutyEpoch, currentEpoch := network.EstimatedEpochAtSlot(duty.Slot), network.EstimatedCurrentEpoch()
+	if dutyEpoch > currentEpoch+1 {
+		return types.NewError(types.DutyEpochTooFarFutureErrorCode,
+			fmt.Sprintf("duty epoch %d is more than one epoch past the current epoch %d", dutyEpoch, currentEpoch))
 	}
 
 	if expectedType != duty.Type {
-		return types.NewError(types.WrongBeaconRoleTypeErrorCode, "wrong beacon role type")
+		return types.NewError(types.WrongBeaconRoleTypeErrorCode,
+			fmt.Sprintf("duty type %s does not match expected type %s", duty.Type, expectedType))
 	}
 
 	if !bytes.Equal(validatorPK[:], duty.PubKey[:]) {
-		return types.NewError(types.WrongValidatorPubkeyErrorCode, "wrong validator pk")
+		return types.NewError(types.WrongValidatorPubkeyErrorCode,
+			fmt.Sprintf("duty pubkey %#x does not match the validator's pubkey %#x", duty.PubKey, validatorPK))
 	}
 
 	if validatorIndex != duty.ValidatorIndex {
-		return types.NewError(types.WrongValidatorIndexErrorCode, "wrong validator index")
+		return types.NewError(types.WrongValidatorIndexErrorCode,
+			fmt.Sprintf("duty validator index %d does not match the validator's index %d",
+				duty.ValidatorIndex, validatorIndex))
 	}
 
 	return nil
@@ -136,7 +142,7 @@ func ProposerValueCheckF(
 		// The Validate rules pin the leader-stamped Version to Gloas (SIP #94 §4) and decode the proposal.
 		proposalData, err := cd.ValidatedBlockData()
 		if err != nil {
-			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err.Error()))
+			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err))
 		}
 
 		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleProposer, validatorPK, validatorIndex); err != nil {
@@ -218,7 +224,7 @@ func AggregatorValueCheckF(
 			}
 		}
 		if err := cd.Validate(); err != nil {
-			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
+			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err))
 		}
 
 		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleAggregator, validatorPK, validatorIndex); err != nil {
@@ -255,7 +261,7 @@ func SyncCommitteeContributionValueCheckF(
 			return errors.Wrap(err, "failed decoding consensus data")
 		}
 		if err := cd.Validate(); err != nil {
-			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
+			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err))
 		}
 
 		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleSyncCommitteeContribution, validatorPK, validatorIndex); err != nil {
