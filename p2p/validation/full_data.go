@@ -1,8 +1,6 @@
 package validation
 
 import (
-	"fmt"
-
 	"github.com/ssvlabs/ssv-spec/types"
 )
 
@@ -12,7 +10,7 @@ import (
 //
 // A message for a Gloas slot that fails the rule is rejected: every node upgrades for the fork, so all of them
 // have the rule. One for an earlier slot is ignored, as nodes from before the rule still relay such messages, and
-// a reject would lower their score.
+// a reject would lower their score. MessageValidator tells the two apart. This function checks the size only.
 //
 // A role that decides no value has no limit: its consensus messages are invalid whatever they carry.
 func ValidateFullDataSize(msg *types.SignedSSVMessage) error {
@@ -21,7 +19,7 @@ func ValidateFullDataSize(msg *types.SignedSSVMessage) error {
 		return nil
 	}
 	if len(msg.FullData) > limit {
-		return fmt.Errorf("full data of %d bytes is over the role's limit of %d", len(msg.FullData), limit)
+		return ErrFullDataTooBig
 	}
 	return nil
 }

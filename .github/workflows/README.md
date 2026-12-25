@@ -47,7 +47,7 @@ foo@bar:~/ssv-spec$ go generate ./...   # or: make generate-jsons
 foo@bar:~/ssv-spec$ make test
 ```
 
-Fixtures resolve to `<parent-of-ssv-spec>/spec-tests/<module>` (`qbft`, `ssv`, `types`), created automatically by `go generate`. A fresh clone that runs `make test` first will fail — `make test` does not depend on `generate-jsons`.
+Fixtures resolve to `<parent-of-ssv-spec>/spec-tests/<module>` (`p2p`, `qbft`, `ssv`, `types`), created automatically by `go generate`. A fresh clone that runs `make test` first will fail — `make test` does not depend on `generate-jsons`.
 
 > **Multiple checkouts:** the path is derived from the repo root's parent and is not namespaced per checkout, so two clones or worktrees sharing a parent directory also share one `spec-tests` and overwrite each other's output. Give each checkout its own parent directory.
 
