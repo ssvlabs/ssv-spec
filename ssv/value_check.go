@@ -194,12 +194,17 @@ func ProposerValueCheckF(
 	}
 }
 
-// AggregatorValueCheckF validates the aggregator QBFT value: the consensus data (a Gloas AggregateAndProof, see
-// ValidatorConsensusData.Validate), the duty, and that the aggregate and proof is the duty's:
+// AggregatorValueCheckF validates the aggregator QBFT value: its size, the consensus data (a Gloas
+// AggregateAndProof, see ValidatorConsensusData.Validate), the duty, and that the aggregate and proof is the
+// duty's:
 //   - it names the duty's validator as its aggregator (SIP #94 §2): that validator's key signs it
 //   - its attestation is of the duty's slot, which the selection proof is for
 //
 // The network rejects an aggregate and proof that fails either, so signing one would lose the duty.
+//
+// The size is checked because decoding does not bound it: a Gloas aggregate's aggregation bits are a progressive
+// bitlist. The bound is the one message validation sets on the full data (types.MaxFullDataSize), so the two
+// agree on what an aggregator's value may be.
 //
 // runningDutySlot binds the value to the running duty's slot, as in ProposerValueCheckF: production callers
 // must pass a real provider, and nil skips the bind for isolated value-check tests.
@@ -211,6 +216,11 @@ func AggregatorValueCheckF(
 	runningDutySlot func() phase0.Slot,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
+		if len(data) > types.MaxAggregatorValueSize {
+			return types.NewError(types.AggregatorValueTooBigErrorCode,
+				fmt.Sprintf("consensus data of %d bytes is over the aggregator's limit of %d",
+					len(data), types.MaxAggregatorValueSize))
+		}
 		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
 			return errors.Wrap(err, "failed decoding consensus data")
@@ -268,14 +278,7 @@ func SyncCommitteeContributionValueCheckF(
 			return errors.Wrap(err, "duty invalid")
 		}
 
-		//contributions, _ := cd.GetSyncCommitteeContributions()
-		//
-		//for _, c := range contributions {
-		//	// TODO check we have selection proof for contribution
-		//	// TODO check slot == duty slot
-		//	// TODO check beacon block root somehow? maybe all beacon block roots should be equal?
-		//
-		//}
+		// TODO: check each contribution's selection proof, slot (the duty's) and beacon block root.
 		return nil
 	}
 }

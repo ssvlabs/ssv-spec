@@ -121,7 +121,7 @@ func (b *BeaconVote) Validate() error {
 // ValidatorConsensusData holds all relevant duty and data Decided on by consensus
 type ValidatorConsensusData struct {
 	// Duty max size is
-	// 			8 + 48 + 6*8 + 13*8 + 1 = 209
+	// 			8 + 48 + 6*8 + 4 + 13*8 = 212
 	Duty ValidatorDuty
 	// Version is the duty's fork; it must be Gloas (SIP #94 §2 and §4), as operators must stamp the decided value
 	// identically.
