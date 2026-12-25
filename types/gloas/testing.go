@@ -129,7 +129,7 @@ func TestingBeaconBlockWithLists(slot phase0.Slot, lists TestingBlockLists) *Bea
 		requests.Consolidations = append(requests.Consolidations, &electra.ConsolidationRequest{})
 	}
 	for i := 0; i < lists.BuilderDepositRequests; i++ {
-		requests.BuilderDeposits = append(requests.BuilderDeposits, &BuilderDepositRequest{})
+		requests.BuilderDeposits = append(requests.BuilderDeposits, &BuilderDepositRequest{WithdrawalCredentials: make([]byte, 32)})
 	}
 	for i := 0; i < lists.BuilderExitRequests; i++ {
 		requests.BuilderExits = append(requests.BuilderExits, &BuilderExitRequest{})

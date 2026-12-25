@@ -225,7 +225,7 @@ func (cd *ValidatorConsensusData) Validate() error {
 //   - the duty is a proposer duty
 //   - the proposal decodes as Gloas proposal data (see GetBlockData)
 //   - none of the block's lists is over its Gloas limit. They are progressive lists, which decoding does not
-//     bound, and the beacon chain rejects a block over any of them (gloas.BeaconBlock.ValidateListLimits)
+//     bound, and the beacon chain rejects a block over any of them (gloas.ValidateListLimits)
 func (cd *ValidatorConsensusData) ValidatedBlockData() (*gloas.GloasProposalData, error) {
 	if cd.Duty.Type != BNRoleProposer {
 		return nil, NewError(UnknownDutyRoleDataErrorCode, "unknown duty role")
@@ -234,7 +234,7 @@ func (cd *ValidatorConsensusData) ValidatedBlockData() (*gloas.GloasProposalData
 	if err != nil {
 		return nil, err
 	}
-	if err := proposal.Block.ValidateListLimits(); err != nil {
+	if err := gloas.ValidateListLimits(proposal.Block); err != nil {
 		return nil, WrapError(ProposerBlockListLimitErrorCode, err)
 	}
 	return proposal, nil
