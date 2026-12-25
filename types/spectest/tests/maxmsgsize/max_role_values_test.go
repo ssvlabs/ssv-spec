@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
 // TestRoleLimitsAreLargestValues pins each role's full data limit to the size of the role's largest value, and
@@ -71,7 +72,7 @@ func TestLargestGloasProposal(t *testing.T) {
 
 	requests := proposal.Block.Body.ParentExecutionRequests
 	requests.Deposits = append(requests.Deposits, &electra.DepositRequest{WithdrawalCredentials: make([]byte, 32)})
-	require.NoError(t, proposal.Block.ValidateListLimits())
+	require.NoError(t, gloas.ValidateListLimits(proposal.Block))
 	encoded, err = proposal.MarshalSSZ()
 	require.NoError(t, err)
 	require.Len(t, encoded, MaxSizeGloasProposalDataWithoutDepositRequests+SizeDepositRequest)

@@ -16,7 +16,7 @@ import (
 // under DomainBeaconBuilder as a second entry of the block's post-consensus packet, no separate round.
 // Blinding keeps the payload and the unbounded requests list off the SSV wire. The full envelope/payload
 // types are not defined here (node-side only); the root-equivalence property is pinned against
-// go-eth2-client's full ExecutionPayloadEnvelope in beacon_block_root_test.go. The dynssz-generated encoder
+// go-eth2-client's full ExecutionPayloadEnvelope in shared_containers_test.go. The dynssz-generated encoder
 // lives in blindedexecutionpayloadenvelope_ssz.go.
 type BlindedExecutionPayloadEnvelope struct {
 	PayloadRoot           phase0.Root  `ssz-index:"0" ssz-size:"32"`
