@@ -62,6 +62,8 @@ type TestingBlockLists struct {
 	// AttestingIndices1 and AttestingIndices2 are the numbers of attesting indices in the first and in the second
 	// attestation of each attester slashing.
 	AttestingIndices1, AttestingIndices2 int
+	// AggregationBits is the number of aggregation bits of each attestation. Zero stands for one.
+	AggregationBits uint64
 }
 
 // TestingBeaconBlockWithLists returns TestingBeaconBlock for the slot with the given number of elements in each
@@ -88,9 +90,10 @@ func TestingBeaconBlockWithLists(slot phase0.Slot, lists TestingBlockLists) *Bea
 			Attestation2: indexedAttestation(lists.AttestingIndices2),
 		})
 	}
+	aggregationBits := max(lists.AggregationBits, 1)
 	for i := 0; i < lists.Attestations; i++ {
 		body.Attestations = append(body.Attestations, &eth2gloas.Attestation{
-			AggregationBits: bitfield.NewBitlist(1),
+			AggregationBits: bitfield.NewBitlist(aggregationBits),
 			Data:            attestationData(),
 			CommitteeBits:   bitfield.NewBitvector64(),
 		})
