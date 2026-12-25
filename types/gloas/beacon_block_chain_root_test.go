@@ -25,9 +25,9 @@ import (
 // /eth/v1/beacon/states/{state_id}/validators/84667. The genesis validators root is in /eth/v1/beacon/genesis, and
 // the fork version is GLOAS_FORK_VERSION in /eth/v1/config/spec.
 //
-// EIP-7688 and EIP-7916 change merkleization only, so a round trip cannot catch a wrong hash_tree_root, and a
-// comparison with go-eth2-client cannot catch one that both sides share: they merkleize through the same library.
-// The tests below compare with the chain instead.
+// EIP-7688 and EIP-7916 change merkleization only, so a round trip cannot catch a wrong hash_tree_root. The tests
+// below compare with the chain instead: the block's type is go-eth2-client's, and the chain is what tells whether
+// that library's root is the right one.
 const (
 	devnet8BlockSlot             = 144352
 	devnet8EnvelopeFile          = "devnet8_gloas_envelope_144352.ssz"

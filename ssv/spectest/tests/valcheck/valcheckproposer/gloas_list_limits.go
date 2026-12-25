@@ -10,7 +10,7 @@ import (
 )
 
 // GloasBlockListLimits covers the list limits of a proposed Gloas block (SIP #94 §4; see
-// gloas.BeaconBlock.ValidateListLimits). The value check rejects a block the beacon chain would reject for a
+// gloas.ValidateListLimits). The value check rejects a block the beacon chain would reject for a
 // list over its limit, so that the round changes instead of the cluster signing a block that loses the slot at
 // publication.
 //
