@@ -127,8 +127,25 @@ func TestErrorCodes(t *testing.T) {
 		{"AggregatorDutySlotMismatchErrorCode", AggregatorDutySlotMismatchErrorCode, 111},
 		{"AggregatorAggregateSlotMismatchErrorCode", AggregatorAggregateSlotMismatchErrorCode, 112},
 		{"AggregatorValueTooBigErrorCode", AggregatorValueTooBigErrorCode, 113},
+		{"MsgValidationUnexpectedConsensusMessageErrorCode", MsgValidationUnexpectedConsensusMessageErrorCode, 114},
+		{"MsgValidationFullDataTooBigErrorCode", MsgValidationFullDataTooBigErrorCode, 115},
+		{"MsgValidationPartialSigWithFullDataErrorCode", MsgValidationPartialSigWithFullDataErrorCode, 116},
+		{"MsgValidationUnknownPartialSigTypeErrorCode", MsgValidationUnknownPartialSigTypeErrorCode, 117},
+		{"MsgValidationPartialSigTypeRoleMismatchErrorCode", MsgValidationPartialSigTypeRoleMismatchErrorCode, 118},
+		{"MsgValidationTooManyPartialSigsErrorCode", MsgValidationTooManyPartialSigsErrorCode, 119},
+		{"MsgValidationInconsistentValidatorIndexErrorCode", MsgValidationInconsistentValidatorIndexErrorCode, 120},
+		{"MsgValidationValidatorRegistrationRetiredErrorCode", MsgValidationValidatorRegistrationRetiredErrorCode, 121},
+		{"MsgValidationSlotAlreadyAdvancedErrorCode", MsgValidationSlotAlreadyAdvancedErrorCode, 122},
+		{"MsgValidationNoDutyErrorCode", MsgValidationNoDutyErrorCode, 123},
+		{"MsgValidationPartialSigTypeCountErrorCode", MsgValidationPartialSigTypeCountErrorCode, 124},
+		{"MsgValidationPartialSigAlreadyReceivedErrorCode", MsgValidationPartialSigAlreadyReceivedErrorCode, 125},
+		{"MsgValidationSigningRootNotNewErrorCode", MsgValidationSigningRootNotNewErrorCode, 126},
+		{"MsgValidationSigningRootBudgetExceededErrorCode", MsgValidationSigningRootBudgetExceededErrorCode, 127},
+		{"MsgValidationEarlyMessageErrorCode", MsgValidationEarlyMessageErrorCode, 128},
+		{"MsgValidationLateMessageErrorCode", MsgValidationLateMessageErrorCode, 129},
+		{"MsgValidationTooManyDutiesPerEpochErrorCode", MsgValidationTooManyDutiesPerEpochErrorCode, 130},
 	} {
 		require.Equal(t, tc.want, tc.got, tc.name)
 	}
-	require.Equal(t, 114, errorCodesEnd, "a code was added or removed: pin it in the table above")
+	require.Equal(t, 131, errorCodesEnd, "a code was added or removed: pin it in the table above")
 }

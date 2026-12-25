@@ -124,6 +124,25 @@ const (
 	AggregatorAggregateSlotMismatchErrorCode
 	AggregatorValueTooBigErrorCode
 
+	// Message validation (p2p/validation): the rules a message can fail there.
+	MsgValidationUnexpectedConsensusMessageErrorCode
+	MsgValidationFullDataTooBigErrorCode
+	MsgValidationPartialSigWithFullDataErrorCode
+	MsgValidationUnknownPartialSigTypeErrorCode
+	MsgValidationPartialSigTypeRoleMismatchErrorCode
+	MsgValidationTooManyPartialSigsErrorCode
+	MsgValidationInconsistentValidatorIndexErrorCode
+	MsgValidationValidatorRegistrationRetiredErrorCode
+	MsgValidationSlotAlreadyAdvancedErrorCode
+	MsgValidationNoDutyErrorCode
+	MsgValidationPartialSigTypeCountErrorCode
+	MsgValidationPartialSigAlreadyReceivedErrorCode
+	MsgValidationSigningRootNotNewErrorCode
+	MsgValidationSigningRootBudgetExceededErrorCode
+	MsgValidationEarlyMessageErrorCode
+	MsgValidationLateMessageErrorCode
+	MsgValidationTooManyDutiesPerEpochErrorCode
+
 	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
 	errorCodesEnd
 )

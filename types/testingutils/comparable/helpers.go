@@ -208,7 +208,7 @@ func specTestsDir(root string, module string) string {
 }
 
 func isSpecTestModule(module string) bool {
-	return module == "qbft" || module == "ssv" || module == "types"
+	return module == "p2p" || module == "qbft" || module == "ssv" || module == "types"
 }
 
 // LogStaleFixturesHintOnFailure makes t, if it fails, log that the spec-test fixtures may be stale.
