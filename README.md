@@ -13,6 +13,14 @@ to run validators in a decentralized and trustless way.
 ## SSV Spec
 This repo contains the spec for SSV.Network node.
 
+### Fork scope
+
+The spec describes the network from the Gloas fork on (ePBS, [SIP #94](https://github.com/ssvlabs/SIPs/pull/94)). Its types, runners and vectors assume the fork has activated, and it leaves the transition across the fork to implementations. An implementation that still runs pre-Gloas slots keeps what the spec dropped for them itself: the 112-byte `BeaconVote`, the pre-Gloas proposer and aggregator paths, and the validator-registration duty. For the pre-Gloas spec and its vectors, use the last commit before the Gloas change, here and in the vectors mirror ([ssvlabs/spec-tests](https://github.com/ssvlabs/spec-tests)).
+
+The spec does not include Boole, the fork that moves the aggregator and sync committee contribution duties into an aggregator-committee runner. Here the two run as their own single-validator runners, under runner roles 1 and 3. SIP #94 §2 covers them as the retained single-validator aggregation path and the standalone sync committee contribution, while its §3 still describes those two roles as reserved. The aggregator value check also makes two slot checks that the SIP does not state: the value's duty slot is the running duty's, and the aggregate's attestation is of the duty's slot.
+
+The spec also takes each validator's fee recipient as given. SIP #94 §5 fixes the address a proposal's preferences sign: the owner's fee recipient as of a cutoff, the start of the epoch `MIN_SEED_LOOKAHEAD` epochs before the proposal's, with signing deferred until contract events are known past it. Resolving that address and deferring the signature are left to implementations too. The proposer-preferences runner signs `Share.FeeRecipientAddress` as it is, and the proposer value check holds an external bid to the same address.
+
 ### SSVMessage
 SSV network message is called SSVMessage, it includes a MessageID and MsgType to route messages within the SSV node code, and, data for the actual message (QBFT/ pre/ Post consensus messages for example).
 

@@ -61,29 +61,3 @@ func unknownSignerProposerSC(version spec.DataVersion) *comparable.StateComparis
 		}(),
 	}
 }
-
-// unknownSignerBlindedProposerSC returns state comparison object for the UnknownSigner Blinded Proposer versioned spec test
-func unknownSignerBlindedProposerSC(version spec.DataVersion) *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-	cd := testingutils.TestProposerBlindedBlockConsensusDataV(version)
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ProposerBlindedBlockRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				StartingDuty: &cd.Duty,
-				Finished:     false,
-			}
-
-			return ret
-		}(),
-	}
-}

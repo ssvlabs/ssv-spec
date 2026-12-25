@@ -17,8 +17,9 @@ func ManyShares() tests.SpecTest {
 		types.RoleProposer:                  "must have one share",
 		types.RoleAggregator:                "must have one share",
 		types.RoleSyncCommitteeContribution: "must have one share",
-		types.RoleValidatorRegistration:     "must have one share",
 		types.RoleVoluntaryExit:             "must have one share",
+		types.RolePTCAttester:               "must have one share",
+		types.RoleProposerPreferences:       "must have one share",
 	}
 
 	return NewRunnerConstructionSpecTest(

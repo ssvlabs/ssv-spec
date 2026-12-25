@@ -10,10 +10,12 @@ import (
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/consensus"
 	runnerconstruction "github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/construction"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/duties/newduty"
-	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/duties/proposer"
+	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/duties/proposerpreferences"
+	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/duties/ptcattester"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/duties/synccommitteeaggregator"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/postconsensus"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/preconsensus"
+	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckaggregator"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckattestations"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckduty"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckproposer"
@@ -21,6 +23,21 @@ import (
 
 var AllTests = []tests.TestF{
 	runner.FullHappyFlow,
+	runner.GloasProposerLateEnvelopeQuorum,
+	runner.GloasProposerEnvelopeFirstOrder,
+	runner.GloasProposerBadEnvelopeShare,
+	runner.GloasProposerBadBlockShare,
+	runner.GloasProposerBadShares,
+	runner.GloasProposerFailedBlockSubmit,
+	runner.GloasProposerFailedEnvelopeSign,
+	runner.GloasProposerExternalBid,
+	runner.GloasProposerEnvelopeOnlyPacket,
+	runner.GloasProposerJustifiedValueReproposed,
+	runner.GloasProposerNotBuilderOperator,
+	runner.GloasAttestationIndex,
+	runner.GloasProposerOwnBlockOtherPayloadRoot,
+	runner.GloasProposerEnvelopeExecutionRequestsRoot,
+	runner.DomainEpoch,
 
 	postconsensus.TooManyRoots,
 	postconsensus.TooFewRoots,
@@ -48,6 +65,8 @@ var AllTests = []tests.TestF{
 	postconsensus.Quorum7Operators,
 	postconsensus.Quorum10Operators,
 	postconsensus.Quorum13Operators,
+	postconsensus.GloasBlockOnlyQuorum,
+	postconsensus.GloasPacketRootDrop,
 	postconsensus.InvalidDecidedValue,
 	postconsensus.InvalidThenQuorum,
 	postconsensus.InvalidQuorumThenValidQuorum,
@@ -113,6 +132,11 @@ var AllTests = []tests.TestF{
 	consensus.ValidMessage,
 	consensus.InvalidSignature,
 	consensus.DecidedSlashableAttestation,
+	consensus.DecidedValueWrongSlot,
+	consensus.DecidedAggregatorValueWrongSlot,
+	consensus.ProposerBlockMismatch,
+	consensus.AggregatorAggregateAndProofMismatch,
+	consensus.ProposedSyncCommitteeContributionValueWrongValidator,
 	consensus.NoSigners,
 	consensus.NonUniqueSigners,
 	consensus.ZeroSigner,
@@ -124,11 +148,6 @@ var AllTests = []tests.TestF{
 	synccommitteeaggregator.SomeAggregatorQuorum,
 	synccommitteeaggregator.NoneAggregatorQuorum,
 	synccommitteeaggregator.AllAggregatorQuorum,
-
-	proposer.ProposeBlindedBlockDecidedRegular,
-	proposer.ProposeRegularBlockDecidedBlinded,
-	proposer.BlindedRunnerAcceptsNormalBlock,
-	proposer.NormalProposerAcceptsBlindedBlock,
 
 	preconsensus.NoRunningDuty,
 	preconsensus.TooFewRoots,
@@ -177,10 +196,64 @@ var AllTests = []tests.TestF{
 	valcheckattestations.BeaconVoteDataNil,
 	valcheckattestations.Valid,
 	valcheckattestations.MinoritySlashable,
+	valcheckattestations.MinoritySlashableLastShare,
 	valcheckattestations.MajoritySlashable,
 	valcheckattestations.ValidNonSlashableSlot,
+	valcheckattestations.InvalidIndex,
+	valcheckattestations.InvalidIndexAboveTwo,
+	valcheckattestations.CrossIndexEquivocation,
+	valcheckattestations.SameSlotIndex,
 
-	valcheckproposer.BlindedBlock,
+	ptcattester.Abstain,
+	ptcattester.FalseObservation,
+	ptcattester.AbstainAfterObservedDuty,
+	ptcattester.DivergingObservation,
+	ptcattester.Observation,
+	ptcattester.RetainedPartialsAppliedAtDutyStart,
+	ptcattester.RetainedDivergingPartialDropped,
+	ptcattester.RetainedPartialsOnePerSigner,
+	ptcattester.RetainedPartialReconstructFailureReturned,
+	ptcattester.RetainedPartialsBySlot,
+	ptcattester.MalformedPartialsNotRetained,
+
+	proposerpreferences.ConcurrentLookaheadSlots,
+	proposerpreferences.ReemissionCarriesOverPreferenceShares,
+	proposerpreferences.DivergingDependentRoot,
+	proposerpreferences.BuilderRequestAuthHappyFlow,
+	proposerpreferences.BuilderRequestAuthSharedDataDedup,
+	proposerpreferences.BuilderRequestAuthCapAtMax,
+	proposerpreferences.BuilderRequestAuthWrongRoot,
+	proposerpreferences.BuilderRequestAuthReemissionCarryOver,
+	proposerpreferences.BuilderRequestAuthIndependentOfPreference,
+	proposerpreferences.BuilderRequestAuthExceedsMax,
+	proposerpreferences.BuilderRequestAuthNoAuth,
+	proposerpreferences.BuilderRequestAuthBadShare,
+	proposerpreferences.BuilderRequestAuthURLFallback,
+	proposerpreferences.BuilderRequestAuthData,
+	proposerpreferences.UnexpectedPartialSigType,
+	proposerpreferences.RetainedPartialsAppliedAtDutyStart,
+	proposerpreferences.RetainedAuthPartialsAppliedAtDutyStart,
+	proposerpreferences.RetainedDuplicatePartialsDropped,
+	proposerpreferences.RetainedPartialsCapped,
+	proposerpreferences.RetainedPartialsCapIsolatesSigners,
+	proposerpreferences.RetainedPartialReconstructFailureReturned,
+	proposerpreferences.RetainedDivergingPartialDropped,
+	proposerpreferences.ReemissionAppliesPartialsPriorPreferenceRejected,
+	proposerpreferences.ReemissionAfterSubmitStaysFinished,
+	proposerpreferences.ReemissionAfterSubmitNewDependentRoot,
+	proposerpreferences.NoPreference,
+	proposerpreferences.RoundFailures,
+	proposerpreferences.MalformedPartialsNotRetained,
+	proposerpreferences.TargetGasLimit,
+	proposerpreferences.TargetGasLimitOverrideAndLowSchedule,
+
+	valcheckproposer.GloasBlocks,
+	valcheckproposer.GloasBlockListLimits,
+	valcheckproposer.GloasBidFeeRecipient,
+
+	valcheckaggregator.LongAggregationBits,
+	valcheckaggregator.AggregatorIndex,
+	valcheckaggregator.Slots,
 
 	dutyexe.WrongDutyRole,
 	dutyexe.WrongDutyPubKey,
@@ -193,4 +266,6 @@ var AllTests = []tests.TestF{
 	runnerconstruction.OneShare,
 	runnerconstruction.NoShares,
 	runnerconstruction.ManyShares,
+	runnerconstruction.BuilderEntriesAtCap,
+	runnerconstruction.BuilderEntriesOverCap,
 }

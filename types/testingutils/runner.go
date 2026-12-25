@@ -11,6 +11,87 @@ import (
 
 var TestingHighestDecidedSlot = phase0.Slot(0)
 
+// committeeVoteValueCheckF is BeaconVoteValueCheckF at the running duty's slot, which goes into the slashability
+// data. The slot resolves at call time because the runner and its QBFT config are built before the duty is
+// known (production builds the check per duty).
+func committeeVoteValueCheckF(
+	signer types.BeaconSigner,
+	slotF func() phase0.Slot,
+	sharePublicKeys []types.ShareValidatorPK,
+	expectedSource phase0.Epoch,
+	expectedTarget phase0.Epoch,
+) qbft.ProposedValueCheckF {
+	return func(data []byte) error {
+		// No view of the slot's block: the testing runners skip the same-slot rule (SIP #94 §2).
+		return ssv.BeaconVoteValueCheckF(signer, slotF(), sharePublicKeys, expectedSource, expectedTarget, nil)(data)
+	}
+}
+
+// committeeDutySlotF resolves the running duty's slot for the committee value check.
+//
+// A missing runner means the construction site never back-patched the reference, which would silently
+// validate every duty against TestingDutySlot. That is a wiring bug, so fail loudly rather than fall back.
+// Not having started a duty yet is legitimate (e.g. DontStartDuty tests) and keeps the previous
+// TestingDutySlot behaviour.
+func committeeDutySlotF(runner *ssv.Runner) func() phase0.Slot {
+	return func() phase0.Slot {
+		if runner == nil || *runner == nil {
+			panic("committee value check has no runner: the value check was built without back-patching the runner reference")
+		}
+		state := (*runner).GetBaseRunner().State
+		if state == nil || state.StartingDuty == nil {
+			return TestingDutySlot
+		}
+		return state.StartingDuty.DutySlot()
+	}
+}
+
+// runningDutySlotF resolves the running duty's slot for the running-slot bind of the proposer and aggregator
+// value checks (ProposerValueCheckF, AggregatorValueCheckF). It reports 0 — "no running duty" — when the
+// runner has not started one, so the bind is skipped rather than compared against a stand-in slot; a duty of
+// slot 0, the genesis slot, skips it too. A missing runner means the construction site never back-patched
+// the reference, a wiring bug, so it fails loudly rather than silently skipping the bind on every value.
+func runningDutySlotF(runner *ssv.Runner) func() phase0.Slot {
+	return func() phase0.Slot {
+		if runner == nil || *runner == nil {
+			panic("value check has no runner: the value check was built without back-patching the runner reference")
+		}
+		state := (*runner).GetBaseRunner().State
+		if state == nil || state.StartingDuty == nil {
+			return 0
+		}
+		return state.StartingDuty.DutySlot()
+	}
+}
+
+// testingValueCheckF is the QBFT value check of a testing runner of the given role, or nil for a role that runs no
+// consensus. The committee's check covers committeeSharePubKeys, and the others the validator of share. The check
+// reads the running duty through runner, which the caller assigns once the runner exists.
+func testingValueCheckF(
+	role types.RunnerRole,
+	signer types.BeaconSigner,
+	runner *ssv.Runner,
+	share *types.Share,
+	committeeSharePubKeys []types.ShareValidatorPK,
+) qbft.ProposedValueCheckF {
+	switch role {
+	case types.RoleCommittee:
+		return committeeVoteValueCheckF(signer, committeeDutySlotF(runner),
+			committeeSharePubKeys, TestBeaconVote.Source.Epoch, TestBeaconVote.Target.Epoch)
+	case types.RoleProposer:
+		return ssv.ProposerValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey, share.ValidatorIndex,
+			share.SharePubKey, share.FeeRecipientAddress, runningDutySlotF(runner))
+	case types.RoleAggregator:
+		return ssv.AggregatorValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey, share.ValidatorIndex,
+			runningDutySlotF(runner))
+	case types.RoleSyncCommitteeContribution:
+		return ssv.SyncCommitteeContributionValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey,
+			share.ValidatorIndex)
+	default:
+		return nil
+	}
+}
+
 var CommitteeRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleCommittee, keySet)
 }
@@ -27,10 +108,6 @@ var ProposerRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleProposer, keySet)
 }
 
-var ProposerBlindedBlockRunner = func(keySet *TestKeySet) ssv.Runner {
-	return baseRunner(types.RoleProposer, keySet)
-}
-
 var AggregatorRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleAggregator, keySet)
 }
@@ -43,12 +120,52 @@ var SyncCommitteeContributionRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleSyncCommitteeContribution, keySet)
 }
 
-var ValidatorRegistrationRunner = func(keySet *TestKeySet) ssv.Runner {
-	return baseRunner(types.RoleValidatorRegistration, keySet)
-}
-
 var VoluntaryExitRunner = func(keySet *TestKeySet) ssv.Runner {
 	return baseRunner(types.RoleVoluntaryExit, keySet)
+}
+
+var PTCAttesterRunner = func(keySet *TestKeySet) ssv.Runner {
+	return baseRunner(types.RolePTCAttester, keySet)
+}
+
+var ProposerPreferencesRunner = func(keySet *TestKeySet) ssv.Runner {
+	return baseRunner(types.RoleProposerPreferences, keySet)
+}
+
+// TestingBuilderEntries are two distinct-data builder entries for the §5 builder-request-auth round: two
+// distinct auth data means two frozen BuilderRequestAuths and two independent per-root quorums.
+var TestingBuilderEntries = []ssv.BuilderEntry{
+	{Data: []byte("builder-auth-token-1"), URL: "https://builder-1.example"},
+	{Data: []byte("builder-auth-token-2"), URL: "https://builder-2.example"},
+}
+
+// ProposerPreferencesRunnerWithBuilderEntries builds a proposer-preferences runner with TestingBuilderEntries
+// configured, so executing the duty also runs the §5 builder-request-auth round.
+var ProposerPreferencesRunnerWithBuilderEntries = func(keySet *TestKeySet) ssv.Runner {
+	return proposerPreferencesRunner(keySet, proposerPreferencesConfig{builderEntries: TestingBuilderEntries})
+}
+
+// ProposerPreferencesRunnerWithGasLimit builds a proposer-preferences runner with an operator-configured gas limit
+// (zero for none) and a gas-limit schedule (SIP #94 §5).
+var ProposerPreferencesRunnerWithGasLimit = func(keySet *TestKeySet, gasLimit uint64, schedule []ssv.GasLimitScheduleEntry) ssv.Runner {
+	return proposerPreferencesRunner(keySet, proposerPreferencesConfig{gasLimit: gasLimit, gasLimitSchedule: schedule})
+}
+
+// proposerPreferencesConfig is the static config a proposer-preferences runner is built with (SIP #94 §5); the
+// other roles ignore it. The helpers pass it through the constructor, so a constructor that drops any of it fails
+// the vectors.
+type proposerPreferencesConfig struct {
+	gasLimit         uint64
+	gasLimitSchedule []ssv.GasLimitScheduleEntry
+	builderEntries   []ssv.BuilderEntry
+}
+
+func proposerPreferencesRunner(keySet *TestKeySet, config proposerPreferencesConfig) ssv.Runner {
+	runner, err := constructBaseRunnerFromKeySet(types.RoleProposerPreferences, keySet, config)
+	if err != nil {
+		panic(err)
+	}
+	return runner
 }
 
 var UnknownDutyTypeRunner = func(keySet *TestKeySet) ssv.Runner {
@@ -64,13 +181,28 @@ var baseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[phase0.Val
 }
 
 var ConstructBaseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share) (ssv.Runner, error) {
+	return ConstructBaseRunnerWithShareMapAndBeaconNode(role, shareMap, NewTestingBeaconNode())
+}
+
+var ConstructBaseRunnerWithShareMapAndBeaconNode = func(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share, beacon ssv.BeaconNode) (ssv.Runner, error) {
+	return constructBaseRunner(role, shareMap, beacon, nil)
+}
+
+// ConstructBaseRunnerWithShareMapAndBuilderEntries is ConstructBaseRunnerWithShareMap with the §5 builder entries
+// the proposer-preferences runner is configured with; the other roles ignore them.
+var ConstructBaseRunnerWithShareMapAndBuilderEntries = func(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share, builderEntries []ssv.BuilderEntry) (ssv.Runner, error) {
+	return constructBaseRunner(role, shareMap, NewTestingBeaconNode(), builderEntries)
+}
+
+func constructBaseRunner(role types.RunnerRole, shareMap map[phase0.ValidatorIndex]*types.Share, beacon ssv.BeaconNode, builderEntries []ssv.BuilderEntry) (ssv.Runner, error) {
 
 	var identifier types.MessageID
 	var net *TestingNetwork
 	var opSigner *types.OperatorSigner
 	var valCheck qbft.ProposedValueCheckF
 	var contr *qbft.Controller
-
+	// Assigned once the runner exists: the value check reads the running duty through it.
+	var valCheckRunner ssv.Runner
 	km := NewTestingKeyManager()
 
 	if len(shareMap) > 0 {
@@ -111,22 +243,7 @@ var ConstructBaseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[p
 		opSigner = NewOperatorSigner(keySetInstance, committeeMember.OperatorID)
 
 		// Create ValueCheck
-		switch role {
-		case types.RoleCommittee:
-			valCheck = ssv.BeaconVoteValueCheckF(km, TestingDutySlot,
-				sharePubKeys, TestBeaconVote.Source.Epoch, TestBeaconVote.Target.Epoch)
-		case types.RoleProposer:
-			valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex, shareInstance.SharePubKey)
-		case types.RoleAggregator:
-			valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
-		case types.RoleSyncCommitteeContribution:
-			valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
-				(types.ValidatorPK)(shareInstance.ValidatorPubKey), shareInstance.ValidatorIndex)
-		default:
-			valCheck = nil
-		}
+		valCheck = testingValueCheckF(role, km, &valCheckRunner, shareInstance, sharePubKeys)
 
 		// Create qbft.Controller
 		config := TestingConfig(keySetInstance)
@@ -147,30 +264,59 @@ var ConstructBaseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[p
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
-			NewTestingBeaconNode(),
+			beacon,
 			net,
 			km,
 			opSigner,
 			valCheck,
-		)
-	case types.RoleAggregator:
-		runner, err = ssv.NewAggregatorRunner(
-			types.BeaconTestNetwork,
-			shareMap,
-			contr,
-			NewTestingBeaconNode(),
-			net,
-			km,
-			opSigner,
-			valCheck,
-			TestingHighestDecidedSlot,
 		)
 	case types.RoleProposer:
 		runner, err = ssv.NewProposerRunner(
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
-			NewTestingBeaconNode(),
+			beacon,
+			net,
+			km,
+			opSigner,
+			valCheck,
+			TestingHighestDecidedSlot,
+		)
+	case types.RoleVoluntaryExit:
+		runner, err = ssv.NewVoluntaryExitRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			beacon,
+			net,
+			km,
+			opSigner,
+		)
+	case types.RolePTCAttester:
+		runner, err = ssv.NewPTCAttesterRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			beacon,
+			net,
+			km,
+			opSigner,
+		)
+	case types.RoleProposerPreferences:
+		runner, err = ssv.NewProposerPreferencesRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			beacon,
+			net,
+			km,
+			opSigner,
+			0, nil, // gas limit and schedule: none
+			builderEntries, // nil but for the construction vectors
+		)
+	case types.RoleAggregator:
+		runner, err = ssv.NewAggregatorRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			contr,
+			beacon,
 			net,
 			km,
 			opSigner,
@@ -182,38 +328,19 @@ var ConstructBaseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[p
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
-			NewTestingBeaconNode(),
+			beacon,
 			net,
 			km,
 			opSigner,
 			valCheck,
 			TestingHighestDecidedSlot,
 		)
-	case types.RoleValidatorRegistration:
-		runner, err = ssv.NewValidatorRegistrationRunner(
-			types.BeaconTestNetwork,
-			shareMap,
-			NewTestingBeaconNode(),
-			net,
-			km,
-			opSigner,
-			types.DefaultGasLimit,
-		)
-	case types.RoleVoluntaryExit:
-		runner, err = ssv.NewVoluntaryExitRunner(
-			types.BeaconTestNetwork,
-			shareMap,
-			NewTestingBeaconNode(),
-			net,
-			km,
-			opSigner,
-		)
 	case UnknownDutyType:
 		runner, err = ssv.NewCommitteeRunner(
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
-			NewTestingBeaconNode(),
+			beacon,
 			net,
 			km,
 			opSigner,
@@ -225,6 +352,7 @@ var ConstructBaseRunnerWithShareMap = func(role types.RunnerRole, shareMap map[p
 	default:
 		return nil, errors.New("unknown role type")
 	}
+	valCheckRunner = runner
 	return runner, err
 }
 
@@ -237,9 +365,15 @@ var baseRunner = func(role types.RunnerRole, keySet *TestKeySet) ssv.Runner {
 }
 
 var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.Runner, error) {
+	return constructBaseRunnerFromKeySet(role, keySet, proposerPreferencesConfig{})
+}
+
+// constructBaseRunnerFromKeySet is ConstructBaseRunner with the config a proposer-preferences runner is built with.
+func constructBaseRunnerFromKeySet(role types.RunnerRole, keySet *TestKeySet, preferencesConfig proposerPreferencesConfig) (ssv.Runner, error) {
 	share := TestingShare(keySet, TestingValidatorIndex)
 	km := NewTestingKeyManager()
-
+	// Assigned once the runner exists: the value check reads the running duty through it.
+	var valCheckRunner ssv.Runner
 	// Identifier
 	var identifier types.MessageID
 	if role == types.RoleCommittee {
@@ -263,23 +397,7 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 	opSigner := NewOperatorSigner(keySet, committeeMember.OperatorID)
 
 	// Create ValueCheck
-	var valCheck qbft.ProposedValueCheckF
-	switch role {
-	case types.RoleCommittee:
-		valCheck = ssv.BeaconVoteValueCheckF(km, TestingDutySlot,
-			[]types.ShareValidatorPK{share.SharePubKey}, TestBeaconVote.Source.Epoch, TestBeaconVote.Target.Epoch)
-	case types.RoleProposer:
-		valCheck = ssv.ProposerValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex, share.SharePubKey)
-	case types.RoleAggregator:
-		valCheck = ssv.AggregatorValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)
-	case types.RoleSyncCommitteeContribution:
-		valCheck = ssv.SyncCommitteeContributionValueCheckF(km, types.BeaconTestNetwork,
-			(types.ValidatorPK)(TestingValidatorPubKey), TestingValidatorIndex)
-	default:
-		valCheck = nil
-	}
+	valCheck := testingValueCheckF(role, km, &valCheckRunner, share, []types.ShareValidatorPK{share.SharePubKey})
 
 	// Create qbft.Controller
 	config := TestingConfig(keySet)
@@ -309,8 +427,8 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 			opSigner,
 			valCheck,
 		)
-	case types.RoleAggregator:
-		runner, err = ssv.NewAggregatorRunner(
+	case types.RoleProposer:
+		runner, err = ssv.NewProposerRunner(
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
@@ -321,8 +439,38 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 			valCheck,
 			TestingHighestDecidedSlot,
 		)
-	case types.RoleProposer:
-		runner, err = ssv.NewProposerRunner(
+	case types.RoleVoluntaryExit:
+		runner, err = ssv.NewVoluntaryExitRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			NewTestingBeaconNode(),
+			net,
+			km,
+			opSigner,
+		)
+	case types.RolePTCAttester:
+		runner, err = ssv.NewPTCAttesterRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			NewTestingBeaconNode(),
+			net,
+			km,
+			opSigner,
+		)
+	case types.RoleProposerPreferences:
+		runner, err = ssv.NewProposerPreferencesRunner(
+			types.BeaconTestNetwork,
+			shareMap,
+			NewTestingBeaconNode(),
+			net,
+			km,
+			opSigner,
+			preferencesConfig.gasLimit,
+			preferencesConfig.gasLimitSchedule,
+			preferencesConfig.builderEntries,
+		)
+	case types.RoleAggregator:
+		runner, err = ssv.NewAggregatorRunner(
 			types.BeaconTestNetwork,
 			shareMap,
 			contr,
@@ -345,25 +493,6 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 			valCheck,
 			TestingHighestDecidedSlot,
 		)
-	case types.RoleValidatorRegistration:
-		runner, err = ssv.NewValidatorRegistrationRunner(
-			types.BeaconTestNetwork,
-			shareMap,
-			NewTestingBeaconNode(),
-			net,
-			km,
-			opSigner,
-			types.DefaultGasLimit,
-		)
-	case types.RoleVoluntaryExit:
-		runner, err = ssv.NewVoluntaryExitRunner(
-			types.BeaconTestNetwork,
-			shareMap,
-			NewTestingBeaconNode(),
-			net,
-			km,
-			opSigner,
-		)
 	case UnknownDutyType:
 		runner, err = ssv.NewCommitteeRunner(
 			types.BeaconTestNetwork,
@@ -381,6 +510,7 @@ var ConstructBaseRunner = func(role types.RunnerRole, keySet *TestKeySet) (ssv.R
 	default:
 		return nil, errors.New("unknown role type")
 	}
+	valCheckRunner = runner
 	return runner, err
 }
 
@@ -389,19 +519,6 @@ var SSVDecidingMsgsForHeight = func(consensusData *types.ValidatorConsensusData,
 	byts, _ := consensusData.Encode()
 	r, _ := qbft.HashDataRoot(byts)
 	fullData, _ := consensusData.MarshalSSZ()
-
-	return SSVDecidingMsgsForHeightWithRoot(r, fullData, msgIdentifier, height, keySet)
-}
-
-var SSVDecidingMsgsForHeightAndBeaconVote = func(beaconVote *types.BeaconVote, msgIdentifier []byte, height qbft.Height, keySet *TestKeySet) []*types.SignedSSVMessage {
-	fullData, err := beaconVote.Encode()
-	if err != nil {
-		panic(err)
-	}
-	r, err := qbft.HashDataRoot(fullData)
-	if err != nil {
-		panic(err)
-	}
 
 	return SSVDecidingMsgsForHeightWithRoot(r, fullData, msgIdentifier, height, keySet)
 }
