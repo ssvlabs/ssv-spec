@@ -102,6 +102,7 @@ var AllTests = []tests.TestF{
 	consensus.FutureDecidedNoInstance,
 	consensus.FutureDecided,
 	consensus.InvalidDecidedValue,
+	consensus.DecidedValueWrongSlot,
 	consensus.FutureMessage,
 	consensus.PastMessage,
 	consensus.PostFinish,
@@ -181,6 +182,9 @@ var AllTests = []tests.TestF{
 	valcheckattestations.ValidNonSlashableSlot,
 
 	valcheckproposer.BlindedBlock,
+	valcheckproposer.ProposerBlockSlotMismatch,
+	valcheckproposer.ProposerBlockProposerIndexMismatch,
+	valcheckproposer.RunningDutySlotMismatch,
 
 	dutyexe.WrongDutyRole,
 	dutyexe.WrongDutyPubKey,

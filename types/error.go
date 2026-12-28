@@ -91,6 +91,9 @@ const (
 
 	CommitteeWrongRoleErrorCode
 	CommitteeUnexpectedPartialSigTypeErrorCode
+	ProposerBlockSlotMismatchErrorCode
+	ProposerBlockProposerIndexMismatchErrorCode
+	ProposerDutySlotMismatchErrorCode
 )
 
 type Error struct {
