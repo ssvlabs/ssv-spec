@@ -7,7 +7,6 @@ import (
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	"github.com/libp2p/go-libp2p/core/peer"
 
-	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv"
 	"github.com/ssvlabs/ssv-spec/types"
 )
@@ -138,7 +137,7 @@ func (v *MessageValidator) validate(msg *types.SignedSSVMessage, from peer.ID, r
 
 	switch msg.SSVMessage.GetType() {
 	case types.SSVConsensusMsgType:
-		return v.validateConsensusMessage(msg)
+		return validateConsensusMessage(msg)
 	case types.SSVPartialSignatureMsgType:
 		return v.validatePartialSigMessage(msg, from, receivedAt)
 	default:
@@ -148,7 +147,7 @@ func (v *MessageValidator) validate(msg *types.SignedSSVMessage, from peer.ID, r
 }
 
 // validateConsensusMessage applies the two rules for a consensus message.
-func (v *MessageValidator) validateConsensusMessage(msg *types.SignedSSVMessage) *Error {
+func validateConsensusMessage(msg *types.SignedSSVMessage) *Error {
 	role := msg.SSVMessage.GetID().GetRoleType()
 
 	// Rule: the role runs consensus. The PTC attester and the proposer preferences do not (SIP #94 §3 and §5), like
@@ -157,16 +156,8 @@ func (v *MessageValidator) validateConsensusMessage(msg *types.SignedSSVMessage)
 		return ErrUnexpectedConsensusMessage
 	}
 
-	// Rule: the full data is within the role's limit (see ValidateFullDataSize). The verdict turns on the
-	// message's slot, which is the height of its consensus instance.
+	// Rule: the full data is within the role's limit (see ValidateFullDataSize).
 	if ValidateFullDataSize(msg) != nil {
-		qbftMsg := &qbft.Message{}
-		if err := qbftMsg.Decode(msg.SSVMessage.GetData()); err != nil {
-			return rejectf(types.UnmarshalSSZErrorCode, "could not decode the consensus message: %v", err)
-		}
-		if !v.isGloas(phase0.Slot(qbftMsg.Height)) {
-			return ErrFullDataTooBigBeforeGloas
-		}
 		return ErrFullDataTooBig
 	}
 

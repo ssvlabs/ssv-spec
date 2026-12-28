@@ -102,11 +102,11 @@ func TestVerdictJSON(t *testing.T) {
 // reject for what the message itself shows.
 func TestErrorClasses(t *testing.T) {
 	rejects := []*Error{
-		ErrUnexpectedConsensusMessage, ErrFullDataTooBig, ErrPartialSigWithFullData, ErrUnknownPartialSigType,
+		ErrUnexpectedConsensusMessage, ErrPartialSigWithFullData, ErrUnknownPartialSigType,
 		ErrPartialSigTypeRoleMismatch, ErrTooManyPartialSigs, ErrInconsistentValidatorIndex, ErrPartialSigTypeCount,
 	}
 	ignores := []*Error{
-		ErrFullDataTooBigBeforeGloas, ErrValidatorRegistrationRetired, ErrSlotAlreadyAdvanced, ErrNoDuty,
+		ErrFullDataTooBig, ErrValidatorRegistrationRetired, ErrSlotAlreadyAdvanced, ErrNoDuty,
 		ErrPartialSigAlreadyReceived, ErrSigningRootNotNew, ErrSigningRootBudgetExceeded, ErrEarlyMessage,
 		ErrLateMessage, ErrTooManyDutiesPerEpoch,
 	}
@@ -118,13 +118,11 @@ func TestErrorClasses(t *testing.T) {
 	}
 	require.Equal(t, Accept, VerdictOf(nil))
 
-	// One code per rule: the two errors of the full data limit share theirs.
-	codes := map[int]*Error{}
+	// One code per rule.
+	codes := map[int]struct{}{}
 	for _, e := range append(rejects, ignores...) {
-		if other, ok := codes[e.Code]; ok {
-			require.ElementsMatch(t, []*Error{ErrFullDataTooBig, ErrFullDataTooBigBeforeGloas}, []*Error{e, other})
-		}
-		codes[e.Code] = e
+		require.NotContains(t, codes, e.Code, e.Error())
+		codes[e.Code] = struct{}{}
 	}
 	require.Len(t, codes, 17)
 }
@@ -234,19 +232,6 @@ func TestTypesValidation(t *testing.T) {
 	zeroSigner := testingutils.PreConsensusPTCMsgForSlot(testingutils.Testing4SharesSet().Shares[1], 1, testSlot)
 	zeroSigner.Messages[0].Signer = 0
 	requireRejectCode(t, types.ZeroSignerNotAllowedErrorCode, validate(signedPartialSigs(types.RolePTCAttester, 1, zeroSigner)))
-
-	// The verdict for an oversized full data turns on the consensus message's height, so the message must decode.
-	oversized := &types.SignedSSVMessage{
-		Signatures:  [][]byte{make([]byte, 256)},
-		OperatorIDs: []types.OperatorID{1},
-		SSVMessage: &types.SSVMessage{
-			MsgType: types.SSVConsensusMsgType,
-			MsgID:   testingutils.TestingCommitteeMsgID,
-			Data:    []byte{1, 2, 3},
-		},
-		FullData: make([]byte, types.MaxCommitteeValueSize+1),
-	}
-	requireRejectCode(t, types.UnmarshalSSZErrorCode, validate(oversized))
 }
 
 // TestNothingRecordedUnlessAccepted checks that a message that is ignored or rejected leaves no state behind.

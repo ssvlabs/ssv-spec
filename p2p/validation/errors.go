@@ -84,14 +84,13 @@ func VerdictOf(err error) Verdict {
 }
 
 // The errors of MessageValidator's rules. A rule rejects for what the message itself shows to be wrong, and
-// ignores for what depends on the receiver: its clock, its view of the duties, or what it has received.
+// ignores for what depends on the receiver: its clock, its view of the duties, or what it has received. The full
+// data limit is the one exception: it ignores (see ValidateFullDataSize).
 var (
 	ErrUnexpectedConsensusMessage = &Error{types.MsgValidationUnexpectedConsensusMessageErrorCode, Reject,
 		"consensus message for a role that runs no consensus"}
-	ErrFullDataTooBig = &Error{types.MsgValidationFullDataTooBigErrorCode, Reject,
+	ErrFullDataTooBig = &Error{types.MsgValidationFullDataTooBigErrorCode, Ignore,
 		"full data is over the role's limit"}
-	ErrFullDataTooBigBeforeGloas = &Error{types.MsgValidationFullDataTooBigErrorCode, Ignore,
-		"full data is over the role's limit, for a slot before Gloas"}
 
 	ErrPartialSigWithFullData = &Error{types.MsgValidationPartialSigWithFullDataErrorCode, Reject,
 		"partial signature message with full data"}
