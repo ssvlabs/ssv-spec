@@ -51,13 +51,25 @@ func JustificationDifferentQBFTIdentifier() tests.SpecTest {
 	)
 }
 
-// justificationIdentifierTest processes a round 2 round change with the instance identifier own, prepared in round 1
-// and justified by a quorum of prepares with the given Identifier and MsgID
-func justificationIdentifierTest(name, doc string, ks *testingutils.TestKeySet, own, identifier, msgID []byte) tests.SpecTest {
-	pre := testingutils.BaseInstance()
-	pre.State.ID = own
-	pre.State.Round = 2
+// JustificationLastDifferentIdentifier tests a prepared round change of whose prepare justifications only the last
+// has another instance's Identifier and MsgID. The others are valid, so the round change is refused only if every
+// prepare justification is checked.
+func JustificationLastDifferentIdentifier() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, other := testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
 
+	prepares := justificationPrepares(ks, own, own)
+	prepares[len(prepares)-1] = justificationPrepares(ks, other, other)[len(prepares)-1]
+
+	return justificationPreparesTest(
+		"justification last different identifier",
+		testdoc.RoundChangeJustificationLastDifferentIdentifierDoc,
+		ks, own, prepares,
+	)
+}
+
+// justificationPrepares returns a quorum of round 1 prepares with the given Identifier and MsgID
+func justificationPrepares(ks *testingutils.TestKeySet, identifier, msgID []byte) []*types.SignedSSVMessage {
 	prepares := make([]*types.SignedSSVMessage, 0, 3)
 	for _, id := range []types.OperatorID{1, 2, 3} {
 		prepares = append(prepares, testingutils.SignQBFTMsgWithMsgID(ks.OperatorKeys[id], id, &qbft.Message{
@@ -68,6 +80,21 @@ func justificationIdentifierTest(name, doc string, ks *testingutils.TestKeySet, 
 			Root:       testingutils.TestingQBFTRootData,
 		}, msgID))
 	}
+	return prepares
+}
+
+// justificationIdentifierTest processes a round 2 round change with the instance identifier own, prepared in round 1
+// and justified by a quorum of prepares with the given Identifier and MsgID
+func justificationIdentifierTest(name, doc string, ks *testingutils.TestKeySet, own, identifier, msgID []byte) tests.SpecTest {
+	return justificationPreparesTest(name, doc, ks, own, justificationPrepares(ks, identifier, msgID))
+}
+
+// justificationPreparesTest processes a round 2 round change with the instance identifier own, prepared in round 1
+// and justified by prepares
+func justificationPreparesTest(name, doc string, ks *testingutils.TestKeySet, own []byte, prepares []*types.SignedSSVMessage) tests.SpecTest {
+	pre := testingutils.BaseInstance()
+	pre.State.ID = own
+	pre.State.Round = 2
 
 	rc := testingutils.SignQBFTMsg(ks.OperatorKeys[1], types.OperatorID(1), &qbft.Message{
 		MsgType:                  qbft.RoundChangeMsgType,

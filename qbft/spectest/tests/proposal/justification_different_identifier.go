@@ -72,6 +72,27 @@ func RCJustificationDifferentQBFTIdentifier() tests.SpecTest {
 	)
 }
 
+// RCJustificationLastDifferentIdentifier tests a proposal for round > 1 justified by a quorum of round changes of
+// which only the last has another instance's Identifier and MsgID. The others are valid, so the proposal is refused
+// only if every round change justification is checked.
+func RCJustificationLastDifferentIdentifier() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, other := identifiers(ks)
+
+	rcMsgs := []*types.SignedSSVMessage{
+		roundChangeWithIdentifiers(ks, 1, own, own, nil),
+		roundChangeWithIdentifiers(ks, 2, own, own, nil),
+		roundChangeWithIdentifiers(ks, 3, other, other, nil),
+	}
+
+	return differentIdentifierTest(
+		"proposal rc justification last different identifier",
+		testdoc.ProposalRCJustificationLastDifferentIdentifierDoc,
+		ks, own, rcMsgs, nil,
+		types.MessageIdentifierInvalidErrorCode,
+	)
+}
+
 // PrepareJustificationDifferentIdentifier tests a proposal for round > 1, prepared previously, whose prepare
 // justifications have another instance's identifier. The proposal justification check reports any invalid prepare
 // justification as PrepareMessageInvalidErrorCode.
@@ -85,6 +106,55 @@ func PrepareJustificationDifferentIdentifier() tests.SpecTest {
 		"proposal prepare justification different identifier",
 		testdoc.ProposalPrepareJustificationDifferentIdentifierDoc,
 		ks, own, rcMsgs, preparesWithIdentifiers(ks, other, other),
+		types.PrepareMessageInvalidErrorCode,
+	)
+}
+
+// PrepareJustificationDifferentMsgID tests a proposal for round > 1, prepared previously, whose prepare
+// justifications have the instance identifier as Identifier but another instance's identifier as MsgID
+func PrepareJustificationDifferentMsgID() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, other := identifiers(ks)
+
+	rcMsgs := preparedRoundChanges(ks, own, preparesWithIdentifiers(ks, own, own))
+
+	return differentIdentifierTest(
+		"proposal prepare justification different msg id",
+		testdoc.ProposalPrepareJustificationDifferentMsgIDDoc,
+		ks, own, rcMsgs, preparesWithIdentifiers(ks, own, other),
+		types.PrepareMessageInvalidErrorCode,
+	)
+}
+
+// PrepareJustificationDifferentQBFTIdentifier tests a proposal for round > 1, prepared previously, whose prepare
+// justifications have the instance identifier as MsgID but another instance's identifier as Identifier
+func PrepareJustificationDifferentQBFTIdentifier() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, other := identifiers(ks)
+
+	rcMsgs := preparedRoundChanges(ks, own, preparesWithIdentifiers(ks, own, own))
+
+	return differentIdentifierTest(
+		"proposal prepare justification different qbft identifier",
+		testdoc.ProposalPrepareJustificationDifferentQBFTIdentifierDoc,
+		ks, own, rcMsgs, preparesWithIdentifiers(ks, other, own),
+		types.PrepareMessageInvalidErrorCode,
+	)
+}
+
+// PrepareJustificationLastDifferentIdentifier tests a proposal for round > 1, prepared previously, of whose prepare
+// justifications only the last has another instance's Identifier and MsgID. The others are valid, so the proposal is
+// refused only if every prepare justification is checked.
+func PrepareJustificationLastDifferentIdentifier() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, other := identifiers(ks)
+
+	rcMsgs := preparedRoundChanges(ks, own, preparesWithIdentifiers(ks, own, own))
+
+	return differentIdentifierTest(
+		"proposal prepare justification last different identifier",
+		testdoc.ProposalPrepareJustificationLastDifferentIdentifierDoc,
+		ks, own, rcMsgs, preparesLastWithIdentifiers(ks, own, other),
 		types.PrepareMessageInvalidErrorCode,
 	)
 }
@@ -122,6 +192,14 @@ func preparesWithIdentifiers(ks *testingutils.TestKeySet, identifier, msgID []by
 			Root:       testingutils.TestingQBFTRootData,
 		}, msgID))
 	}
+	return ret
+}
+
+// preparesLastWithIdentifiers returns a quorum of round 1 prepares with the instance identifier, except the last,
+// whose Identifier and MsgID are other
+func preparesLastWithIdentifiers(ks *testingutils.TestKeySet, own, other []byte) []*types.SignedSSVMessage {
+	ret := preparesWithIdentifiers(ks, own, own)
+	ret[len(ret)-1] = preparesWithIdentifiers(ks, other, other)[len(ret)-1]
 	return ret
 }
 
