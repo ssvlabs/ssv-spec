@@ -91,9 +91,11 @@ const (
 
 	CommitteeWrongRoleErrorCode
 	CommitteeUnexpectedPartialSigTypeErrorCode
+	ProposerBlockSlotMismatchErrorCode
+	ProposerBlockProposerIndexMismatchErrorCode
+	ProposerDutySlotMismatchErrorCode
 
 	// Gloas (ePBS), SIP #94.
-	ProposerBlockSlotMismatchErrorCode
 	BeaconVoteInvalidIndexErrorCode
 	SlashableProposalErrorCode
 	PTCAttesterNoConsensusPhaseErrorCode
@@ -103,11 +105,9 @@ const (
 	ProposerPreferencesNoPostConsensusPhaseErrorCode
 	ProposerPreferencesNoPreferenceErrorCode
 	RequestAuthNoAuthErrorCode
-	ProposerDutySlotMismatchErrorCode
 	PTCAttesterWrongSlotErrorCode
 	RequestAuthWrongRootsCountErrorCode
 	ProposerPreferencesUnexpectedPartialSigTypeErrorCode
-	ProposerBlockProposerIndexMismatchErrorCode
 	ProposerBlockSubmitFailedErrorCode
 	ProposerEnvelopeSignFailedErrorCode
 	ProposerBidSlotMismatchErrorCode
