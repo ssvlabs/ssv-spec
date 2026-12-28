@@ -51,12 +51,12 @@ func TestValidateFullDataSize(t *testing.T) {
 	}
 }
 
-// TestMsgValidationRejectsOversizedFullData checks that MsgValidation applies the rule, and before it reads the
+// TestMsgValidationIgnoresOversizedFullData checks that MsgValidation applies the rule, and before it reads the
 // runner: the runner is nil here.
-func TestMsgValidationRejectsOversizedFullData(t *testing.T) {
+func TestMsgValidationIgnoresOversizedFullData(t *testing.T) {
 	encoded, err := consensusMsgWithFullData(types.RoleCommittee, 121).Encode()
 	require.NoError(t, err)
 
 	result := MsgValidation(nil)(context.Background(), "", &pubsub.Message{Message: &pubsub_pb.Message{Data: encoded}})
-	require.Equal(t, pubsub.ValidationReject, result)
+	require.Equal(t, pubsub.ValidationIgnore, result)
 }

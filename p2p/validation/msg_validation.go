@@ -29,7 +29,7 @@ func MsgValidation(runner ssv.Runner) MsgValidatorFunc {
 		switch signedSSVMsg.SSVMessage.GetType() {
 		case types.SSVConsensusMsgType:
 			if ValidateFullDataSize(signedSSVMsg) != nil {
-				return pubsub.ValidationReject
+				return pubsub.ValidationIgnore
 			}
 			if validateConsensusMsg(runner, signedSSVMsg) != nil {
 				return pubsub.ValidationReject
