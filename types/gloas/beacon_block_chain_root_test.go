@@ -15,9 +15,15 @@ import (
 
 // The devnet-8 fixtures are real Gloas data from the public glamsterdam-devnet-8 chain (mainnet preset): the
 // finalized block of slot 144352 (TestingDevnet8SignedBeaconBlockSSZ) and its execution payload envelope, each as
-// a beacon node of that network serves it. The block root (TestingDevnet8BeaconBlockRoot), the proposer's public
-// key and the genesis validators root are that node's too. The two files are the fixtures of the SSV node's golden
-// tests (ssvlabs/ssv, protocol/v2/types/gloas/testdata).
+// a beacon node of that network serves it. The two files are the fixtures of the SSV node's golden tests
+// (ssvlabs/ssv, protocol/v2/types/gloas/testdata), fetched as SSZ from beacon.glamsterdam-devnet-8.ethpandaops.io:
+// the block from /eth/v2/beacon/blocks/{block_id}, the envelope from
+// /eth/v1/beacon/execution_payload_envelopes/{block_id}.
+//
+// The other values are that node's too. The block root (TestingDevnet8BeaconBlockRoot) is the root of
+// /eth/v1/beacon/headers/144352. The public key is that of validator 84667, the block's proposer, in
+// /eth/v1/beacon/states/{state_id}/validators/84667. The genesis validators root is in /eth/v1/beacon/genesis, and
+// the fork version is GLOAS_FORK_VERSION in /eth/v1/config/spec.
 //
 // EIP-7688 and EIP-7916 change merkleization only, so a round trip cannot catch a wrong hash_tree_root, and a
 // comparison with go-eth2-client cannot catch one that both sides share: they merkleize through the same library.
@@ -49,8 +55,8 @@ func sha256Pair(left, right [32]byte) [32]byte {
 }
 
 // TestBeaconBlockRootMatchesChain pins the block's hash_tree_root, the root the §4 proposer signs and the §6
-// envelope refers to, to the chain's. The block's progressive body and three of its progressive lists hold real
-// data, which the devnet-6 block's do not.
+// envelope refers to, to the chain's. The block's progressive body holds real data in three of its progressive
+// lists: one attestation, two payload attestations and the bid's five blob KZG commitments.
 //
 // It also derives the signed block's root, which the chain does not publish, from the chain's block root and the
 // block's signature by SHA-256 alone: the "signed beacon block devnet-8 chain root" spec vector expects that

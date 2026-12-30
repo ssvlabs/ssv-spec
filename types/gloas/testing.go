@@ -161,9 +161,9 @@ func TestingBeaconBlockExternalBuild(slot phase0.Slot, feeRecipient bellatrix.Ex
 var TestingDevnet6SignedBeaconBlockSSZ []byte
 
 // TestingDevnet8SignedBeaconBlockSSZ is a real Gloas SignedBeaconBlock from glamsterdam-devnet-8 (mainnet preset):
-// the finalized block of slot 144352, as a beacon node of that network serves it. Unlike the devnet-6 block it
-// has non-empty progressive lists: one attestation, two payload attestations and, in its external bid, five blob
-// KZG commitments. For use in tests.
+// the finalized block of slot 144352, as a beacon node of that network serves it. Beyond the devnet-6 block it has
+// a second payload attestation, an external bid with five blob KZG commitments, and a root that the chain
+// confirms (TestingDevnet8BeaconBlockRoot). For use in tests.
 //
 //go:embed testdata/devnet8_gloas_block_144352.ssz
 var TestingDevnet8SignedBeaconBlockSSZ []byte
