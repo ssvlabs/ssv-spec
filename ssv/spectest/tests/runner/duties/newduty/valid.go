@@ -21,8 +21,8 @@ func Valid() tests.SpecTest {
 		[]*StartNewRunnerDutySpecTest{
 			{
 				Name:                    "sync committee aggregator",
-				Runner:                  testingutils.AggregatorCommitteeRunner(ks),
-				Duty:                    testingutils.TestingSyncCommitteeContributionDuty,
+				Runner:                  testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:                    &testingutils.TestingSyncCommitteeContributionDuty,
 				Threshold:               ks.Threshold,
 				PostDutyRunnerStateRoot: "29862cc6054edc8547efcb5ae753290971d664b9c39768503b4d66e1b52ecb06",
 				OutputMessages: []*types.PartialSignatureMessages{
@@ -72,7 +72,7 @@ func Valid() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &StartNewRunnerDutySpecTest{
 			Name:      fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner:    testingutils.AggregatorCommitteeRunner(ks),
+			Runner:    testingutils.AggregatorRunner(ks),
 			Duty:      testingutils.TestingAggregatorDuty(version),
 			Threshold: ks.Threshold,
 			OutputMessages: []*types.PartialSignatureMessages{
