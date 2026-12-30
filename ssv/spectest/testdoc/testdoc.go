@@ -147,6 +147,8 @@ const PostConsensusInvalidDecidedValueDoc = "Tests post-consensus message proces
 const PostConsensusInvalidExpectedRootDoc = "Tests post-consensus message processing with invalid expected root, expecting error"
 const PostConsensusInvalidOperatorSignatureDoc = "Tests post-consensus message processing with invalid operator signature, expecting error"
 const PostConsensusInvalidQuorumThenValidQuorumDoc = "Tests post-consensus message processing with an invalid quorum followed by a valid quorum, expecting error then successful termination"
+const PostConsensusSyncCommitteeContributionInvalidSigDoc = "Tests that an invalid partial signature for one contribution does not hold back the others: each contribution is submitted when it has a quorum of valid partial signatures, and the one that lost its quorum when it returns to it"
+const PostConsensusSyncCommitteeContributionInvalidSig7OperatorsDoc = "Tests that the sync committee contribution's duty is not finished until every contribution is submitted: two contributions that invalid partial signatures leave short of a quorum by different numbers return to it on different messages, and both are submitted"
 const PostConsensusInvalidSignedMessageDifferentLengthDoc = "Tests post-consensus message processing with invalid signed message (different number of signers and signatures)"
 const PostConsensusInvalidSignedMessageEmptySignatureDoc = "Tests post-consensus message processing with invalid signed message (empty signature)"
 const PostConsensusMixedCommitteesDoc = "Tests post-consensus message processing with mixed committees, expecting correct handling of multiple committee scenarios"
@@ -185,10 +187,13 @@ const PreConsensusQuorum10OperatorsDoc = "Tests pre-consensus message processing
 const PreConsensusQuorum13OperatorsDoc = "Tests pre-consensus message processing with 13 operators"
 const PreConsensusQuorumDoc = "Tests pre-consensus quorum message processing across different runner types"
 const PreConsensusQuorumNextEpochDoc = "Tests a pre-consensus quorum of selection proofs for a duty of another slot than the other vectors' duties: the aggregator and the sync committee contribution runners propose the aggregate, or the contributions, of their own duty's slot, which the value check requires"
+const PreConsensusQuorumBeaconNodeVersionDoc = "Tests that the aggregator and the sync committee contribution runners propose their value with the Gloas version, whatever version the beacon node names for the aggregate or the contributions (SIP #94 §2)"
+const PreConsensusSyncCommitteeContributionSelectionProofsDoc = "Tests which contributions the sync committee contribution runner proposes, and when: one per subnet of the duty, in the duty's order and each with its subnet's selection proof, once every subnet has a quorum of valid partial selection proofs. The order of the partial signatures in a message does not matter, two sync committee indices of one subnet give one contribution, and a subnet that returns to quorum alone waits for the others"
+const PreConsensusSyncCommitteeContributionSelectionProofs7OperatorsDoc = "Tests that the sync committee contribution runner goes on with a subnet's valid partial selection proofs when they are still a quorum after an invalid one is dropped: no later message would bring that subnet to quorum again"
 const PreConsensusTooFewRootsDoc = "Tests pre-consensus message processing with too few roots, expecting error"
 const PreConsensusTooManyRootsDoc = "Tests pre-consensus message processing with too many roots, expecting error"
 const PreConsensusUnknownSignerDoc = "Tests pre-consensus message processing with unknown signer"
-const PreConsensusUnorderedExpectedRootsDoc = "Tests pre-consensus message processing with unordered expected roots, expecting error"
+const PreConsensusUnorderedExpectedRootsDoc = "Tests pre-consensus message processing with unordered expected roots, expecting correct handling regardless of order."
 const PreConsensusValidMsg7OperatorsDoc = "Tests pre-consensus message processing with 7 operators"
 const PreConsensusValidMsg10OperatorsDoc = "Tests pre-consensus message processing with 10 operators"
 const PreConsensusValidMsg13OperatorsDoc = "Tests pre-consensus message processing with 13 operators"
@@ -210,7 +215,7 @@ const ValCheckAttestationUnmatchedTargetRootDoc = "Tests attestation value check
 // Documentation for valcheckduty tests
 const ValCheckDutyFarFutureDutySlotDoc = "Tests duty value check with duty slot too far in the future"
 const ValCheckDutyWrongDutyTypeDoc = "Tests duty value check with wrong duty type"
-const ValCheckDutyWrongValidatorIndexDoc = "Tests duty value check with wrong validator index across different roles"
+const ValCheckDutyWrongValidatorIndexDoc = "Tests duty value check with wrong validator index across different roles, above the validator's index and below it"
 const ValCheckDutyWrongValidatorPKDoc = "Tests duty value check with wrong validator public key across different roles"
 
 // Documentation for valcheckproposer tests
@@ -297,5 +302,5 @@ const ValCheckAttestationInvalidIndexAboveTwoDoc = "Tests attestation value chec
 const PTCAttesterAbstainAfterObservedDutyDoc = "Tests that an abstaining duty does not keep the previous duty's observation (SIP #94 §3): after a duty with a frozen observation, a duty for a slot with no block freezes nothing, so a peer partial for that slot is rejected for lack of an observation"
 
 // Documentation for valcheckcontribution tests
-const ValCheckContributionSlotsDoc = "Tests the slot rules of the sync committee contribution value check: a value whose duty slot is not the running duty's is rejected, and so is one with a contribution of another slot than the duty's; a value with every slot matching is accepted"
-const ValCheckContributionContributionsDoc = "Tests the rules of the sync committee contribution value check on the list of contributions: a value with no contribution is rejected, and so is one that holds a contribution twice, as the post-consensus round would reject every operator's signatures for either; two contributions of one subcommittee that differ are accepted"
+const ValCheckContributionSlotsDoc = "Tests the slot rules of the sync committee contribution value check: a value whose duty slot is not the running duty's is rejected, and so is one with a contribution of another slot than the duty's, the first or the last; a value with every slot matching is accepted"
+const ValCheckContributionContributionsDoc = "Tests the rules of the sync committee contribution value check on the list of contributions: a value with no contribution is rejected, and so is one that holds a contribution twice, the first or another, as the post-consensus round would reject every operator's signatures for either; a value with one contribution is accepted, and so are two contributions that differ, of one subcommittee or with one selection proof"

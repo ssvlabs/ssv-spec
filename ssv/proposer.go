@@ -252,25 +252,13 @@ func (r *ProposerRunner) ProcessPostConsensus(signedMsg *types.PartialSignatureM
 }
 
 // reconstructPostConsensusSig reconstructs the threshold signature over root from the post-consensus
-// container. On failure it verifies each partial and drops the invalid ones. If the valid ones are still a
-// quorum it reconstructs from them, as no later packet would cross that quorum again; otherwise the root
-// re-crosses quorum in a later packet.
+// container, of its valid partial signatures if some are not (see reconstructQuorumSig).
 func (r *ProposerRunner) reconstructPostConsensusSig(root [32]byte) (phase0.BLSSignature, error) {
-	container := r.GetState().PostConsensusContainer
-	validatorIndex := r.GetShare().ValidatorIndex
-	sig, err := r.GetState().ReconstructBeaconSig(container, root, r.GetShare().ValidatorPubKey[:], validatorIndex)
+	sig, err := r.BaseRunner.reconstructQuorumSig(r.GetState().PostConsensusContainer, root, r.GetShare())
 	if err != nil {
-		r.BaseRunner.FallBackAndVerifyEachSignature(container, root, r.GetShare().Committee, validatorIndex)
-		if container.HasQuorum(validatorIndex, root) {
-			sig, err = r.GetState().ReconstructBeaconSig(container, root, r.GetShare().ValidatorPubKey[:], validatorIndex)
-		}
-		if err != nil {
-			return phase0.BLSSignature{}, errors.Wrap(err, "got post-consensus quorum but it has invalid signatures")
-		}
+		return phase0.BLSSignature{}, errors.Wrap(err, "got post-consensus quorum but it has invalid signatures")
 	}
-	var specSig phase0.BLSSignature
-	copy(specSig[:], sig)
-	return specSig, nil
+	return sig, nil
 }
 
 // submitDecidedBlock reconstructs the block signature and submits the decided block, finalizing the duty.

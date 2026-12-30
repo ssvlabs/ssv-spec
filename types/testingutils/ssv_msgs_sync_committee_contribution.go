@@ -47,6 +47,30 @@ var PreConsensusWrongOrderContributionProofMsg = func(msgSK, beaconSK *bls.Secre
 	return contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot, true, false)
 }
 
+// PreConsensusContributionProofBadSigsMsg is PreConsensusContributionProofMsg with the partial signatures at the
+// given places made with another key.
+var PreConsensusContributionProofBadSigsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, places ...int) *types.PartialSignatureMessages {
+	msg := PreConsensusContributionProofMsg(msgSK, beaconSK, msgID, beaconID)
+	bad := PreConsensusContributionProofWrongBeaconSigMsg(msgSK, beaconSK, msgID, beaconID)
+	for _, place := range places {
+		msg.Messages[place].PartialSignature = bad.Messages[place].PartialSignature
+	}
+	return msg
+}
+
+// PreConsensusContributionProofSubnetsMsg is PreConsensusContributionProofMsg for a duty whose sync committee
+// indices are of the given subnets, in that order.
+var PreConsensusContributionProofSubnetsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID, subnets []uint64) *types.PartialSignatureMessages {
+	msg := PreConsensusContributionProofMsg(msgSK, beaconSK, msgID, beaconID)
+	// PreConsensusContributionProofMsg has the partial signature for subnet i at place i.
+	partialSigs := make([]*types.PartialSignatureMessage, 0, len(subnets))
+	for _, subnet := range subnets {
+		partialSigs = append(partialSigs, msg.Messages[subnet])
+	}
+	msg.Messages = partialSigs
+	return msg
+}
+
 var PreConsensusContributionProofTooManyRootsMsg = func(msgSK, beaconSK *bls.SecretKey, msgID, beaconID types.OperatorID) *types.PartialSignatureMessages {
 	ret := contributionProofMsg(msgSK, beaconSK, msgID, beaconID, TestingDutySlot, TestingDutySlot, false, false)
 	msg := &types.PartialSignatureMessages{
@@ -164,6 +188,17 @@ var PostConsensusWrongValidatorIndexSyncCommitteeContributionMsg = func(sk *bls.
 
 var PostConsensusWrongSigSyncCommitteeContributionMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet) *types.PartialSignatureMessages {
 	return postConsensusSyncCommitteeContributionMsg(sk, id, TestingValidatorIndex, keySet, false, true, false)
+}
+
+// PostConsensusSyncCommitteeContributionBadSigsMsg is PostConsensusSyncCommitteeContributionMsg with the partial
+// signatures at the given places made with another key.
+var PostConsensusSyncCommitteeContributionBadSigsMsg = func(sk *bls.SecretKey, id types.OperatorID, keySet *TestKeySet, places ...int) *types.PartialSignatureMessages {
+	msg := PostConsensusSyncCommitteeContributionMsg(sk, id, keySet)
+	bad := PostConsensusWrongSigSyncCommitteeContributionMsg(sk, id, keySet)
+	for _, place := range places {
+		msg.Messages[place].PartialSignature = bad.Messages[place].PartialSignature
+	}
+	return msg
 }
 
 var postConsensusSyncCommitteeContributionMsg = func(

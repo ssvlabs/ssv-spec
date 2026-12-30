@@ -10,7 +10,7 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// UnorderedExpectedRoots tests expected roots to match but out of order, should return error
+// UnorderedExpectedRoots tests expected roots that match but are out of order: they are accepted
 func UnorderedExpectedRoots() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	multiSpecTest := tests.NewMultiMsgProcessingSpecTest(

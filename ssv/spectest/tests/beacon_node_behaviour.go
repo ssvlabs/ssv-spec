@@ -26,6 +26,12 @@ type BeaconNodeBehaviour struct {
 	// and blob_data_available = false (SIP #94 §3).
 	PayloadNotPresent    bool `json:",omitempty"`
 	BlobDataNotAvailable bool `json:",omitempty"`
+	// SyncCommitteeSubnets, when set, holds the subnet of each sync committee index, by index; unset, an index's
+	// subnet is the index itself.
+	SyncCommitteeSubnets []uint64 `json:",omitempty"`
+	// NamesElectra makes the aggregate and the sync committee contributions come with the Electra version, where
+	// the default is Gloas. The value proposed for them is Gloas either way (SIP #94 §2).
+	NamesElectra bool `json:",omitempty"`
 }
 
 // Apply configures bn; a nil behaviour leaves the defaults.
@@ -41,4 +47,6 @@ func (b *BeaconNodeBehaviour) Apply(bn *testingutils.TestingBeaconNode) {
 	bn.SetAttestationDataIndex(b.AttestationDataIndex)
 	bn.SetPayloadNotPresent(b.PayloadNotPresent)
 	bn.SetBlobDataNotAvailable(b.BlobDataNotAvailable)
+	bn.SetSyncCommitteeSubnets(b.SyncCommitteeSubnets)
+	bn.SetNamesElectra(b.NamesElectra)
 }

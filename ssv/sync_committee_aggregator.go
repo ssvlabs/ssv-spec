@@ -93,27 +93,27 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.Par
 		}
 	}
 
+	// Reconstruct every subnet's selection proof before any is used. A subnet that an invalid partial signature
+	// costs its quorum holds the duty back, and the others' invalid ones are dropped meanwhile.
+	reconstructed := make([]phase0.BLSSignature, len(selections))
+	var reconstructErr error
+	for i, selection := range selections {
+		reconstructed[i], err = r.BaseRunner.reconstructQuorumSig(r.GetState().PreConsensusContainer, selection.root, r.GetShare())
+		if err != nil {
+			reconstructErr = errors.Wrap(err, "got pre-consensus quorum but it has invalid signatures")
+		}
+	}
+	if reconstructErr != nil {
+		return reconstructErr
+	}
+
 	// collect selection proofs and subnets
 	var (
 		selectionProofs []phase0.BLSSignature
 		subnets         []uint64
 	)
-	for _, selection := range selections {
-		// reconstruct selection proof sig
-		sig, err := r.GetState().ReconstructBeaconSig(r.GetState().PreConsensusContainer, selection.root,
-			r.GetShare().ValidatorPubKey[:], r.GetShare().ValidatorIndex)
-		if err != nil {
-			// If the reconstructed signature verification failed, fall back to verifying each partial signature
-			for _, selection := range selections {
-				r.BaseRunner.FallBackAndVerifyEachSignature(r.GetState().PreConsensusContainer, selection.root,
-					r.GetShare().Committee, r.GetShare().ValidatorIndex)
-			}
-			return errors.Wrap(err, "got pre-consensus quorum but it has invalid signatures")
-		}
-		blsSigSelectionProof := phase0.BLSSignature{}
-		copy(blsSigSelectionProof[:], sig)
-
-		aggregator, err := r.GetBeaconNode().IsSyncCommitteeAggregator(sig)
+	for i, selection := range selections {
+		aggregator, err := r.GetBeaconNode().IsSyncCommitteeAggregator(reconstructed[i][:])
 		if err != nil {
 			return errors.Wrap(err, "could not check if sync committee aggregator")
 		}
@@ -121,7 +121,7 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.Par
 			continue
 		}
 
-		selectionProofs = append(selectionProofs, blsSigSelectionProof)
+		selectionProofs = append(selectionProofs, reconstructed[i])
 		subnets = append(subnets, selection.subnet)
 	}
 	if len(selectionProofs) == 0 {
@@ -247,31 +247,33 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPostConsensus(signedMsg *types.Pa
 		return errors.Wrap(err, "could not get contributions")
 	}
 
-	for _, root := range roots {
-		sig, err := r.GetState().ReconstructBeaconSig(r.GetState().PostConsensusContainer, root, r.GetShare().ValidatorPubKey[:], r.GetShare().ValidatorIndex)
+	contribAndProofs := make([]*altair.ContributionAndProof, len(contributions))
+	contribAndProofRoots := make([]phase0.Root, len(contributions))
+	for i, contribution := range contributions {
+		contribAndProofs[i], contribAndProofRoots[i], err = r.generateContributionAndProof(contribution.Contribution, contribution.SelectionProofSig)
 		if err != nil {
-			// If the reconstructed signature verification failed, fall back to verifying each partial signature
-			for _, root := range roots {
-				r.BaseRunner.FallBackAndVerifyEachSignature(r.GetState().PostConsensusContainer, root,
-					r.GetShare().Committee, r.GetShare().ValidatorIndex)
-			}
-			return errors.Wrap(err, "got post-consensus quorum but it has invalid signatures")
+			return errors.Wrap(err, "could not generate contribution and proof")
 		}
-		specSig := phase0.BLSSignature{}
-		copy(specSig[:], sig)
+	}
 
-		for _, contribution := range contributions {
+	// Each contribution is submitted when its root gets a quorum of valid signatures, whatever becomes of the
+	// others: a root that an invalid one costs its quorum returns to it alone, on a later message.
+	var reconstructErr error
+	for _, root := range roots {
+		specSig, err := r.BaseRunner.reconstructQuorumSig(r.GetState().PostConsensusContainer, root, r.GetShare())
+		if err != nil {
+			reconstructErr = errors.Wrap(err, "got post-consensus quorum but it has invalid signatures")
+			continue
+		}
+
+		for i, contribAndProofRoot := range contribAndProofRoots {
 			// match the right contrib and proof root to signed root
-			contribAndProof, contribAndProofRoot, err := r.generateContributionAndProof(contribution.Contribution, contribution.SelectionProofSig)
-			if err != nil {
-				return errors.Wrap(err, "could not generate contribution and proof")
-			}
 			if !bytes.Equal(root[:], contribAndProofRoot[:]) {
 				continue // not the correct root
 			}
 
 			signedContribAndProof := &altair.SignedContributionAndProof{
-				Message:   contribAndProof,
+				Message:   contribAndProofs[i],
 				Signature: specSig,
 			}
 
@@ -279,6 +281,16 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPostConsensus(signedMsg *types.Pa
 				return errors.Wrap(err, "could not submit to Beacon chain reconstructed contribution and proof")
 			}
 			break
+		}
+	}
+	if reconstructErr != nil {
+		return reconstructErr
+	}
+
+	// The duty is finished once every contribution is submitted: once every root has its quorum.
+	for _, contribAndProofRoot := range contribAndProofRoots {
+		if !r.GetState().PostConsensusContainer.HasQuorum(r.GetShare().ValidatorIndex, contribAndProofRoot) {
+			return nil
 		}
 	}
 	r.GetState().Finished = true

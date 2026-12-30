@@ -59,6 +59,13 @@ func GloasBlocks() tests.SpecTest {
 	if err != nil {
 		panic(err.Error())
 	}
+	// The same pin from the other side: a bid for the slot after the block's.
+	bidSlotAboveBlock := gloas.TestingBeaconBlock(gloasDuty.Slot)
+	bidSlotAboveBlock.Body.SignedExecutionPayloadBid.Message.Slot = gloasDuty.Slot + 1
+	bidSlotAboveBytes, err := (&gloas.GloasProposalData{Block: bidSlotAboveBlock, PayloadRoot: testingutils.TestingGloasPayloadRoot}).MarshalSSZ()
+	if err != nil {
+		panic(err.Error())
+	}
 	bidParentMismatchBlock := gloas.TestingBeaconBlock(gloasDuty.Slot)
 	bidParentMismatchBlock.Body.SignedExecutionPayloadBid.Message.ParentBlockRoot = gloas.TestingStateRoot
 	bidParentMismatchBytes, err := (&gloas.GloasProposalData{Block: bidParentMismatchBlock, PayloadRoot: testingutils.TestingGloasPayloadRoot}).MarshalSSZ()
@@ -126,6 +133,13 @@ func GloasBlocks() tests.SpecTest {
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
 				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: bidSlotMismatchBytes}),
+				ExpectedErrorCode: types.ProposerBidSlotMismatchErrorCode,
+			},
+			{
+				Name:              "bid slot above block slot",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleProposer,
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: bidSlotAboveBytes}),
 				ExpectedErrorCode: types.ProposerBidSlotMismatchErrorCode,
 			},
 			{

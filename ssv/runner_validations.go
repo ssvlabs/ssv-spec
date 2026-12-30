@@ -44,6 +44,25 @@ func (b *BaseRunner) FallBackAndVerifyEachSignature(container *PartialSigContain
 	}
 }
 
+// reconstructQuorumSig reconstructs the validator's signature over root from the container's partial signatures.
+// On failure it verifies each and drops the invalid ones. If the valid ones are still a quorum it reconstructs
+// from them, as no later message would bring the root to quorum again; otherwise a later message does.
+func (b *BaseRunner) reconstructQuorumSig(container *PartialSigContainer, root [32]byte, share *types.Share) (phase0.BLSSignature, error) {
+	sig, err := b.State.ReconstructBeaconSig(container, root, share.ValidatorPubKey[:], share.ValidatorIndex)
+	if err != nil {
+		b.FallBackAndVerifyEachSignature(container, root, share.Committee, share.ValidatorIndex)
+		if container.HasQuorum(share.ValidatorIndex, root) {
+			sig, err = b.State.ReconstructBeaconSig(container, root, share.ValidatorPubKey[:], share.ValidatorIndex)
+		}
+		if err != nil {
+			return phase0.BLSSignature{}, err
+		}
+	}
+	var ret phase0.BLSSignature
+	copy(ret[:], sig)
+	return ret, nil
+}
+
 func (b *BaseRunner) ValidatePostConsensusMsg(runner Runner, psigMsgs *types.PartialSignatureMessages) error {
 	if !b.hasRunningDuty() {
 		// A finished proposer keeps accepting post-consensus packets while its §6 envelope root is short of

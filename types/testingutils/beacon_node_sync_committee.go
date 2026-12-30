@@ -112,13 +112,35 @@ var TestingContributionsData = func() types.Contributions {
 	return d
 }()
 
-// TestingContributionsDataForSlot returns a copy of TestingContributionsData whose contributions are of the slot.
+// TestingContribution returns the testing beacon node's contribution of the slot and the subnet, with the
+// selection proof.
+var TestingContribution = func(slot phase0.Slot, subnet uint64, proof phase0.BLSSignature) *types.Contribution {
+	return &types.Contribution{
+		SelectionProofSig: proof,
+		Contribution: altair.SyncCommitteeContribution{
+			Slot:              slot,
+			BeaconBlockRoot:   TestingSyncCommitteeBlockRoot,
+			SubcommitteeIndex: subnet,
+			AggregationBits:   bitfield.NewBitvector128(),
+			Signature:         phase0.BLSSignature{},
+		},
+	}
+}
+
+// TestingContributionProof returns the validator's selection proof for the slot and the subnet: what the
+// cluster's partial selection proofs reconstruct to. At TestingDutySlot it is TestingContributionProofsSigned's.
+var TestingContributionProof = func(ks *TestKeySet, slot phase0.Slot, subnet uint64) phase0.BLSSignature {
+	return signBeaconObjectAtSlot(&altair.SyncAggregatorSelectionData{Slot: slot, SubcommitteeIndex: subnet},
+		types.DomainSyncCommitteeSelectionProof, ks, slot)
+}
+
+// TestingContributionsDataForSlot returns the contributions that a duty of the testing validator at the slot
+// gets from the testing beacon node: one per subnet, each with the validator's selection proof. At TestingDutySlot
+// they are TestingContributionsData.
 var TestingContributionsDataForSlot = func(slot phase0.Slot) types.Contributions {
-	ret := make(types.Contributions, 0, len(TestingContributionsData))
-	for _, contribution := range TestingContributionsData {
-		clone := *contribution
-		clone.Contribution.Slot = slot
-		ret = append(ret, &clone)
+	ret := make(types.Contributions, 0, len(TestingContributionProofIndexes))
+	for _, subnet := range TestingContributionProofIndexes {
+		ret = append(ret, TestingContribution(slot, subnet, TestingContributionProof(Testing4SharesSet(), slot, subnet)))
 	}
 	return ret
 }

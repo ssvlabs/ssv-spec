@@ -14,21 +14,13 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// contributionBeaconNode is the testing beacon node with its own sync committee subnets, and it records the
-// selection proofs and subnets it is asked contributions for. The testing beacon node gives every sync committee
-// index a subnet of its own and does not read the proofs and subnets it is asked for, so no vector can tell which
-// proof went with which subnet.
+// contributionBeaconNode is the testing beacon node, and it records the selection proofs and subnets it is asked
+// contributions for.
 type contributionBeaconNode struct {
 	*testingutils.TestingBeaconNode
-	// subnets holds the subnet of each sync committee index.
-	subnets []uint64
 
 	requestedProofs  []phase0.BLSSignature
 	requestedSubnets []uint64
-}
-
-func (bn *contributionBeaconNode) SyncCommitteeSubnetID(index phase0.CommitteeIndex) (uint64, error) {
-	return bn.subnets[index], nil
 }
 
 func (bn *contributionBeaconNode) GetSyncCommitteeContribution(slot phase0.Slot, selectionProofs []phase0.BLSSignature, subnetIDs []uint64) (ssz.Marshaler, spec.DataVersion, error) {
@@ -38,9 +30,9 @@ func (bn *contributionBeaconNode) GetSyncCommitteeContribution(slot phase0.Slot,
 
 // TestSyncCommitteeContributionSelectionProofs pins which contributions the runner asks for, and when: once every
 // subnet of the duty has a quorum of selection proofs, one contribution per subnet, in the duty's order, each with
-// the validator's selection proof for that subnet.
+// the validator's selection proof for that subnet. The vectors pin the value the runner then proposes. They cannot
+// tell that a message which leaves a subnet short of its quorum is no error, which the test checks too.
 func TestSyncCommitteeContributionSelectionProofs(t *testing.T) {
-	ks := testingutils.Testing4SharesSet()
 	duty := testingutils.TestingSyncCommitteeContributionDuty
 	epoch := types.BeaconTestNetwork.EstimatedEpochAtSlot(duty.Slot)
 
@@ -59,6 +51,8 @@ func TestSyncCommitteeContributionSelectionProofs(t *testing.T) {
 
 	for _, tc := range []struct {
 		name string
+		// keySet is the committee's, of four operators if nil.
+		keySet *testingutils.TestKeySet
 		// subnets holds the subnet of each of the duty's three sync committee indices.
 		subnets []uint64
 		// messages arrive in order. The runner asks for contributions on the last one.
@@ -105,9 +99,26 @@ func TestSyncCommitteeContributionSelectionProofs(t *testing.T) {
 			},
 			expectedSubnets: []uint64{0, 1, 2},
 		},
+		{
+			// Of seven operators, five are a quorum. Operator 6's message leaves every subnet with a quorum once
+			// its invalid partial signature is dropped, and no later message would bring a subnet to quorum again.
+			name:    "invalid partial signature in a subnet that keeps its quorum",
+			keySet:  testingutils.Testing7SharesSet(),
+			subnets: []uint64{0, 1, 2},
+			messages: []message{
+				valid(1), valid(2), valid(3), valid(4), {operator: 5, badPlace: 2, rejected: true},
+				{operator: 6, badPlace: 1},
+			},
+			expectedSubnets: []uint64{0, 1, 2},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			beaconNode := &contributionBeaconNode{TestingBeaconNode: testingutils.NewTestingBeaconNode(), subnets: tc.subnets}
+			ks := tc.keySet
+			if ks == nil {
+				ks = testingutils.Testing4SharesSet()
+			}
+			beaconNode := &contributionBeaconNode{TestingBeaconNode: testingutils.NewTestingBeaconNode()}
+			beaconNode.SetSyncCommitteeSubnets(tc.subnets)
 			runner, err := testingutils.ConstructBaseRunnerWithShareMapAndBeaconNode(
 				types.RoleSyncCommitteeContribution,
 				map[phase0.ValidatorIndex]*types.Share{
@@ -129,7 +140,7 @@ func TestSyncCommitteeContributionSelectionProofs(t *testing.T) {
 				for _, i := range order {
 					key := ks.Shares[msg.operator]
 					if i+1 == msg.badPlace {
-						key = ks.Shares[msg.operator%4+1]
+						key = ks.Shares[msg.operator%ks.ShareCount+1]
 					}
 					sig, root, err := testingutils.NewTestingKeyManager().SignBeaconObject(
 						&altair.SyncAggregatorSelectionData{Slot: duty.Slot, SubcommitteeIndex: tc.subnets[i]},

@@ -20,6 +20,10 @@ import (
 type TestingBeaconNode struct {
 	BroadcastedRoots             []phase0.Root
 	syncCommitteeAggregatorRoots map[string]bool
+	// syncCommitteeSubnets, when set, holds the subnet of each sync committee index.
+	syncCommitteeSubnets []uint64
+	// namesElectra makes the aggregate and the contributions come with the Electra version, not Gloas (SIP #94 §2).
+	namesElectra bool
 	// producesExternalBid makes GetBeaconBlock return a bare external-bid block and no envelope (SIP #94 §4).
 	producesExternalBid bool
 	// producesOtherSelfBuildBlock makes GetBeaconBlock return a self-build block other than the fixture's, with
@@ -49,6 +53,16 @@ func NewTestingBeaconNode() *TestingBeaconNode {
 // SetSyncCommitteeAggregatorRootHexes FOR TESTING ONLY!! sets which sync committee aggregator roots will return true for aggregator
 func (bn *TestingBeaconNode) SetSyncCommitteeAggregatorRootHexes(roots map[string]bool) {
 	bn.syncCommitteeAggregatorRoots = roots
+}
+
+// SetSyncCommitteeSubnets FOR TESTING ONLY!! sets syncCommitteeSubnets
+func (bn *TestingBeaconNode) SetSyncCommitteeSubnets(subnets []uint64) {
+	bn.syncCommitteeSubnets = subnets
+}
+
+// SetNamesElectra FOR TESTING ONLY!! sets namesElectra
+func (bn *TestingBeaconNode) SetNamesElectra(v bool) {
+	bn.namesElectra = v
 }
 
 // SetProducesExternalBid FOR TESTING ONLY!! sets producesExternalBid
@@ -195,7 +209,15 @@ func signedEnvelopeRoot(envelope *gloas.BlindedExecutionPayloadEnvelope, signatu
 func (bn *TestingBeaconNode) SubmitAggregateSelectionProof(slot phase0.Slot, committeeIndex phase0.CommitteeIndex, committeeLength uint64, index phase0.ValidatorIndex, slotSig []byte) (ssz.Marshaler, spec.DataVersion, error) {
 	aggregateAndProof := TestingGloasAggregateAndProofV(index, gloas.DataVersionGloas)
 	aggregateAndProof.Aggregate.Data.Slot = slot
-	return aggregateAndProof, gloas.DataVersionGloas, nil
+	return aggregateAndProof, bn.aggregationVersion(), nil
+}
+
+// aggregationVersion is the version that comes with an aggregate and with contributions.
+func (bn *TestingBeaconNode) aggregationVersion() spec.DataVersion {
+	if bn.namesElectra {
+		return spec.DataVersionElectra
+	}
+	return gloas.DataVersionGloas
 }
 
 // SubmitSignedAggregateSelectionProof broadcasts a signed aggregator msg
@@ -233,16 +255,26 @@ func (bn *TestingBeaconNode) IsSyncCommitteeAggregator(proof []byte) (bool, erro
 	return true, nil
 }
 
-// SyncCommitteeSubnetID returns sync committee subnet ID from subcommittee index
+// SyncCommitteeSubnetID returns the subnet of a sync committee index: the index itself, unless
+// SetSyncCommitteeSubnets gave the indices other subnets
 func (bn *TestingBeaconNode) SyncCommitteeSubnetID(index phase0.CommitteeIndex) (uint64, error) {
-	// each subcommittee index correlates to TestingContributionProofRoots by index
+	if int(index) < len(bn.syncCommitteeSubnets) {
+		return bn.syncCommitteeSubnets[index], nil
+	}
 	return uint64(index), nil
 }
 
-// GetSyncCommitteeContribution returns the testing contributions, of the slot asked for
+// GetSyncCommitteeContribution returns a testing contribution of the slot for each subnet asked for, with the
+// selection proof given for it
 func (bn *TestingBeaconNode) GetSyncCommitteeContribution(slot phase0.Slot, selectionProofs []phase0.BLSSignature, subnetIDs []uint64) (ssz.Marshaler, spec.DataVersion, error) {
-	contributions := TestingContributionsDataForSlot(slot)
-	return &contributions, gloas.DataVersionGloas, nil
+	if len(selectionProofs) != len(subnetIDs) {
+		return nil, 0, fmt.Errorf("%d selection proofs for %d subnets", len(selectionProofs), len(subnetIDs))
+	}
+	contributions := make(types.Contributions, 0, len(subnetIDs))
+	for i, subnet := range subnetIDs {
+		contributions = append(contributions, TestingContribution(slot, subnet, selectionProofs[i]))
+	}
+	return &contributions, bn.aggregationVersion(), nil
 }
 
 // SubmitSignedContributionAndProof broadcasts to the network
