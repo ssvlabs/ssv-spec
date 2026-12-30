@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -59,4 +60,25 @@ func TestMsgValidationIgnoresOversizedFullData(t *testing.T) {
 
 	result := MsgValidation(nil)(context.Background(), "", &pubsub.Message{Message: &pubsub_pb.Message{Data: encoded}})
 	require.Equal(t, pubsub.ValidationIgnore, result)
+}
+
+// TestMsgValidationRejectsPartialSigWithFullData checks that MsgValidation rejects a partial signature message that
+// carries full data, though its runner would process the message.
+func TestMsgValidationRejectsPartialSigWithFullData(t *testing.T) {
+	ks := testingutils.Testing4SharesSet()
+	runner := testingutils.ProposerRunner(ks)
+	require.NoError(t, runner.StartNewDuty(testingutils.TestingProposerDutyV(gloas.DataVersionGloas), ks.Threshold))
+
+	// Operator 2's randao partial signature, which the running duty takes.
+	msg := testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil,
+		testingutils.PreConsensusRandaoMsgV(ks.Shares[2], 2, gloas.DataVersionGloas)))
+	validate := func() pubsub.ValidationResult {
+		encoded, err := msg.Encode()
+		require.NoError(t, err)
+		return MsgValidation(runner)(context.Background(), "", &pubsub.Message{Message: &pubsub_pb.Message{Data: encoded}})
+	}
+	require.Equal(t, pubsub.ValidationAccept, validate())
+
+	msg.FullData = []byte{1}
+	require.Equal(t, pubsub.ValidationReject, validate())
 }
