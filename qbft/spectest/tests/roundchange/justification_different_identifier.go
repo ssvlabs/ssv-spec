@@ -9,7 +9,7 @@ import (
 )
 
 // The tests in this file run an instance whose identifier is the committee's COMMITTEE message ID. The other
-// identifier is the same committee's AGGREGATOR_COMMITTEE message ID, which differs in the role alone. The
+// identifier is the same committee's message ID with the aggregator's role, which differs in the role alone. The
 // DifferentDutyExecutor and DifferentDomain tests use the instance identifier with only its duty executor ID or only
 // its domain changed, so that every part of the identifier is compared. Prepares with the other identifier are
 // otherwise valid: same height, round, root and signers, with valid signatures.
@@ -18,7 +18,7 @@ import (
 // instance's Identifier and MsgID
 func JustificationDifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	own, other := testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
+	own, other := testingutils.CommitteeMsgID(ks), testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 
 	return justificationIdentifierTest(
 		"justification different identifier",
@@ -31,7 +31,7 @@ func JustificationDifferentIdentifier() tests.SpecTest {
 // identifier as Identifier but another instance's identifier as MsgID
 func JustificationDifferentMsgID() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	own, other := testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
+	own, other := testingutils.CommitteeMsgID(ks), testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 
 	return justificationIdentifierTest(
 		"justification different msg id",
@@ -44,7 +44,7 @@ func JustificationDifferentMsgID() tests.SpecTest {
 // identifier as MsgID but another instance's identifier as Identifier
 func JustificationDifferentQBFTIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	own, other := testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
+	own, other := testingutils.CommitteeMsgID(ks), testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 
 	return justificationIdentifierTest(
 		"justification different qbft identifier",
@@ -58,7 +58,7 @@ func JustificationDifferentQBFTIdentifier() tests.SpecTest {
 // refused only if every prepare justification is checked.
 func JustificationSecondDifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	own, other := testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
+	own, other := testingutils.CommitteeMsgID(ks), testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 
 	prepares := justificationPrepares(ks, own, own)
 	prepares[1] = justificationPrepares(ks, other, other)[1]

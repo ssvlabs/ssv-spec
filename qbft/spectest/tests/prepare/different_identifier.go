@@ -9,8 +9,8 @@ import (
 )
 
 // The tests in this file send a top-level prepare to an instance that accepted a proposal for the round. The
-// instance identifier is testingutils.TestingIdentifier; the other identifier is a committee's AGGREGATOR_COMMITTEE
-// message ID. The prepare is otherwise valid: same height, round and root, signed by a committee member.
+// instance identifier is testingutils.TestingIdentifier; the other identifier is a committee's message ID
+// with the aggregator's role. The prepare is otherwise valid: same height, round and root, signed by a committee member.
 
 // DifferentMsgID tests a prepare whose Identifier is the instance identifier but whose SSV message MsgID belongs to
 // another instance. The controller compares only the Identifier, so the instance is what refuses it.
@@ -19,14 +19,14 @@ func DifferentMsgID() tests.SpecTest {
 	return identifierTest(
 		"prepare different msg id",
 		testdoc.PrepareDifferentMsgIDDoc,
-		ks, testingutils.TestingIdentifier, testingutils.AggregatorCommitteeMsgID(ks),
+		ks, testingutils.TestingIdentifier, testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator),
 	)
 }
 
 // DifferentIdentifier tests a prepare whose Identifier and MsgID both belong to another instance
 func DifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	other := testingutils.AggregatorCommitteeMsgID(ks)
+	other := testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 	return identifierTest(
 		"prepare different identifier",
 		testdoc.PrepareDifferentIdentifierDoc,

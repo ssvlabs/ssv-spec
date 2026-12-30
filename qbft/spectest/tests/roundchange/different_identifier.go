@@ -10,7 +10,7 @@ import (
 
 // The tests in this file send a top-level, unprepared round change for round 2 to an instance in round 2. The
 // instance identifier is testingutils.TestingIdentifier; the other identifier is a committee's
-// AGGREGATOR_COMMITTEE message ID. The round change is otherwise valid.
+// message ID with the aggregator's role. The round change is otherwise valid.
 
 // DifferentMsgID tests a round change whose Identifier is the instance identifier but whose SSV message MsgID
 // belongs to another instance. The controller compares only the Identifier, so the instance is what refuses it.
@@ -19,14 +19,14 @@ func DifferentMsgID() tests.SpecTest {
 	return identifierTest(
 		"round change different msg id",
 		testdoc.RoundChangeDifferentMsgIDDoc,
-		ks, testingutils.TestingIdentifier, testingutils.AggregatorCommitteeMsgID(ks),
+		ks, testingutils.TestingIdentifier, testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator),
 	)
 }
 
 // DifferentIdentifier tests a round change whose Identifier and MsgID both belong to another instance
 func DifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	other := testingutils.AggregatorCommitteeMsgID(ks)
+	other := testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 	return identifierTest(
 		"round change different identifier",
 		testdoc.RoundChangeDifferentIdentifierDoc,

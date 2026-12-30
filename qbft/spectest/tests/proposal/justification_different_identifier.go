@@ -9,7 +9,7 @@ import (
 )
 
 // The tests in this file run an instance whose identifier is the committee's COMMITTEE message ID. The other
-// identifier is the same committee's AGGREGATOR_COMMITTEE message ID, which differs in the role alone. The
+// identifier is the same committee's message ID with the aggregator's role, which differs in the role alone. The
 // DifferentDutyExecutor and DifferentDomain tests use the instance identifier with only its duty executor ID or only
 // its domain changed, so that every part of the identifier is compared. Messages with the other identifier are
 // otherwise valid: same height, round, root and signers, with valid signatures.
@@ -255,7 +255,7 @@ func RCJustificationNestedPrepareDifferentIdentifier() tests.SpecTest {
 
 // identifiers returns the instance identifier and another identifier of the same committee, for a different role
 func identifiers(ks *testingutils.TestKeySet) (own, other []byte) {
-	return testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
+	return testingutils.CommitteeMsgID(ks), testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 }
 
 // withOtherDutyExecutor returns identifier with its duty executor ID changed, and the same domain and role

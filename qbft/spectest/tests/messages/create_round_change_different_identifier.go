@@ -15,7 +15,7 @@ import (
 // None of them may be used as a justification, so the result should be an unjustified round change.
 func CreateRoundChangeDifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	other := testingutils.AggregatorCommitteeMsgID(ks)
+	other := testingutils.CommitteeMsgIDWithRole(ks, types.RoleAggregator)
 	prepareJustifications := make([]*types.SignedSSVMessage, 0, 3)
 	for _, id := range []types.OperatorID{1, 2, 3} {
 		prepareJustifications = append(prepareJustifications,
