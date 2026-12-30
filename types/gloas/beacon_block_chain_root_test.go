@@ -1,7 +1,9 @@
 package gloas
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"os"
 	"path/filepath"
@@ -27,12 +29,24 @@ import (
 //
 // EIP-7688 and EIP-7916 change merkleization only, so a round trip cannot catch a wrong hash_tree_root. The tests
 // below compare with the chain instead: the block's type is go-eth2-client's, and the chain is what tells whether
-// that library's root is the right one.
+// that library's root is the right one. A root does not tell whether each field decodes under its own name, so
+// TestBeaconBlockFieldsMatchChain compares fields.
 const (
 	devnet8BlockSlot             = 144352
 	devnet8EnvelopeFile          = "devnet8_gloas_envelope_144352.ssz"
 	devnet8ProposerPubKey        = "a2d358758c872ab8c0ec9faac8594cc18a3f23f7a74301b7890876d70844aca7337972624a13496c5b811585d926286d"
 	devnet8GenesisValidatorsRoot = "bb4a1a9e3f7f4e10edcd734e4acc3b5ffd4f830efe0af2748fa458cfee5d2658"
+)
+
+// What the network's explorer records of the block, at dora.glamsterdam-devnet-8.ethpandaops.io/api/v1/slot/144352:
+// the beacon node no longer serves a block that old. The block hash and the gas limit are the payload's, which
+// the bid commits to.
+const (
+	devnet8ProposerIndex = 84667
+	devnet8ParentRoot    = "22a00589b0c0b6a0752ff93d0d499b05e98bb57b8d46976011dce7fafd4303a9"
+	devnet8StateRoot     = "96d0d5a2562b010f90702b6138987049bfafad0cffbb61e0870d9a8663f54acf"
+	devnet8BlockHash     = "f4d461f7ca0ae853770436a681577c1514647089ba5ed36515962dd18130cc82"
+	devnet8GasLimit      = 197264687
 )
 
 // devnet8GloasForkVersion is devnet-8's GLOAS_FORK_VERSION, the fork of slot 144352.
@@ -83,6 +97,39 @@ func TestBeaconBlockRootMatchesChain(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, sha256Pair(TestingDevnet8BeaconBlockRoot, signatureRoot), signedRoot,
 		"the signed block's hash_tree_root must follow from the chain's block root")
+}
+
+// TestBeaconBlockFieldsMatchChain checks that the block's fields decode under their own names. The root cannot
+// tell: two fields of one type that trade places in the type decode real data to the same bytes and the same root.
+//
+// The block's fields, and the bid's block hash and gas limit, are compared with the explorer's record. That record
+// has neither the bid's value nor its execution payment, so those two are read from the block's bytes, at their
+// places in consensus-specs' ExecutionPayloadBid.
+func TestBeaconBlockFieldsMatchChain(t *testing.T) {
+	block := devnet8SignedBeaconBlock(t).Message
+	bid := block.Body.SignedExecutionPayloadBid.Message
+
+	require.EqualValues(t, devnet8ProposerIndex, block.ProposerIndex)
+	require.EqualValues(t, fixedRoot(t, devnet8ParentRoot), block.ParentRoot)
+	require.EqualValues(t, fixedRoot(t, devnet8StateRoot), block.StateRoot)
+	require.EqualValues(t, fixedRoot(t, devnet8BlockHash), bid.BlockHash)
+	require.EqualValues(t, devnet8GasLimit, bid.GasLimit)
+	require.EqualValues(t, devnet8BlockSlot, bid.Slot)
+	require.Equal(t, block.ParentRoot, bid.ParentBlockRoot)
+
+	// The bid starts with parent_block_hash, parent_block_root, block_hash and prev_randao (32 bytes each) and
+	// fee_recipient (20), then gas_limit, builder_index, slot, value and execution_payment (8 each). The chain's
+	// parent_block_root and block_hash find it in the block's bytes, and its gas_limit and slot confirm the place.
+	known := bytes.Join([][]byte{bid.ParentBlockRoot[:], bid.BlockHash[:]}, nil)
+	require.Equal(t, 1, bytes.Count(TestingDevnet8SignedBeaconBlockSSZ, known))
+	bidBytes := TestingDevnet8SignedBeaconBlockSSZ[bytes.Index(TestingDevnet8SignedBeaconBlockSSZ, known)-32:]
+	uint64At := func(offset int) uint64 { return binary.LittleEndian.Uint64(bidBytes[offset:]) }
+	require.EqualValues(t, devnet8GasLimit, uint64At(148))
+	require.EqualValues(t, devnet8BlockSlot, uint64At(164))
+
+	require.EqualValues(t, uint64At(172), bid.Value)
+	require.EqualValues(t, uint64At(180), bid.ExecutionPayment)
+	require.NotEqual(t, bid.Value, bid.ExecutionPayment, "equal amounts would not tell the two fields apart")
 }
 
 // TestBeaconBlockProposerSignatureVerifies runs the check a beacon node runs on a submitted block: the proposer's

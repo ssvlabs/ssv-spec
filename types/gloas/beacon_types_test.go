@@ -10,6 +10,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// A BuilderIndex is a decimal string in JSON, as its doc says: no JSON number holds BuilderIndexSelfBuild exactly.
+func TestBuilderIndex_JSON(t *testing.T) {
+	b, err := json.Marshal(BuilderIndexSelfBuild)
+	require.NoError(t, err)
+	require.Equal(t, `"18446744073709551615"`, string(b))
+
+	var dec BuilderIndex
+	require.NoError(t, json.Unmarshal(b, &dec))
+	require.Equal(t, BuilderIndexSelfBuild, dec)
+}
+
 func TestPayloadAttestationData_JSON(t *testing.T) {
 	d := &PayloadAttestationData{
 		BeaconBlockRoot:   phase0.Root{0x01, 0x02},
