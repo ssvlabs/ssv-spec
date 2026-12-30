@@ -189,21 +189,26 @@ func PTCAttesterDuty() *MultiSpecTest {
 // PTCAttesterRepeat tests that a signer has one PTC partial signature message per slot (SIP #94 §7). A second is
 // rejected from the peer that delivered the first, and ignored from any other peer, which cannot know that the
 // first already arrived.
+//
+// The slot is an epoch past the fork's. Within the fork epoch a validator may ignore a peer's repeat instead: a
+// node that changes its gossip message IDs at the fork can get a message twice from the same peer.
 func PTCAttesterRepeat() *MultiSpecTest {
+	slot := dutySlot + slotsPerEpoch
+
 	return NewMultiSpecTest(
 		"msg validation ptc attester repeat",
 		testdoc.MsgValidationPTCAttesterRepeatDoc,
 		[]*SpecTest{
 			{
 				Name:   "second message of a signer",
-				Duties: Duties{PTCSlots: []phase0.Slot{dutySlot}},
+				Duties: Duties{PTCSlots: []phase0.Slot{slot}},
 				Messages: []*ReceivedMessage{
-					received(ptc(1, dutySlot), "peer-1", dutySlot, onTime),
-					received(ptcOther(1, dutySlot), "peer-1", dutySlot, onTime).rejected(validation.ErrPartialSigTypeCount),
-					received(ptcOther(1, dutySlot), "peer-2", dutySlot, onTime).ignored(validation.ErrPartialSigAlreadyReceived),
-					received(ptc(1, dutySlot), "peer-2", dutySlot, onTime).ignored(validation.ErrPartialSigAlreadyReceived),
+					received(ptc(1, slot), "peer-1", slot, onTime),
+					received(ptcOther(1, slot), "peer-1", slot, onTime).rejected(validation.ErrPartialSigTypeCount),
+					received(ptcOther(1, slot), "peer-2", slot, onTime).ignored(validation.ErrPartialSigAlreadyReceived),
+					received(ptc(1, slot), "peer-2", slot, onTime).ignored(validation.ErrPartialSigAlreadyReceived),
 					// Another signer's first.
-					received(ptc(2, dutySlot), "peer-2", dutySlot, onTime),
+					received(ptc(2, slot), "peer-2", slot, onTime),
 				},
 			},
 		},

@@ -37,10 +37,11 @@ func (v *MessageValidator) PubsubValidator() MsgValidatorFunc {
 }
 
 // MsgValidation returns a validator that checks a message against one runner: that the runner, as it stands,
-// would process it. It predates MessageValidator's rules and shares only the full data limit with them. It
-// serves a runner with one duty at a time. It cannot serve the committee or the proposer preferences, whose
-// messages are for several slots at once, nor a duty whose partial signatures may arrive before it starts (SIP
-// #94 §3 and §5): there is no runner state yet to check those against.
+// would process it. It predates MessageValidator's rules and shares only the two on full data with them: a
+// consensus message's is within the role's limit, and a partial signature message has none. It serves a runner
+// with one duty at a time. It cannot serve the committee or the proposer preferences, whose messages are for
+// several slots at once, nor a duty whose partial signatures may arrive before it starts (SIP #94 §3 and §5):
+// there is no runner state yet to check those against.
 func MsgValidation(runner ssv.Runner) MsgValidatorFunc {
 	return func(ctx context.Context, p peer.ID, msg *pubsub.Message) pubsub.ValidationResult {
 		signedSSVMsg, err := DecodePubsubMsg(msg)

@@ -9,19 +9,12 @@ import (
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// The role and the partial signature type of the validator registration, which Gloas retires (SIP #94 §5). The
-// reference keeps the two values reserved.
-const (
-	roleValidatorRegistration       = types.RunnerRole(4)
-	validatorRegistrationPartialSig = types.PartialSigMsgType(4)
-)
-
 // validatorRegistration returns the operator's validator registration message stamped with the slot. Message
 // validation does not read what a partial signature is over, so its signing root is an arbitrary one.
 func validatorRegistration(operator types.OperatorID, slot phase0.Slot) *types.SignedSSVMessage {
 	partialSig := ptcPartialSigs(operator, dutySlot).Messages[0]
-	return partialSigMessage(roleValidatorRegistration, operator, &types.PartialSignatureMessages{
-		Type: validatorRegistrationPartialSig,
+	return partialSigMessage(validation.RoleValidatorRegistration, operator, &types.PartialSignatureMessages{
+		Type: validation.ValidatorRegistrationPartialSig,
 		Slot: slot,
 		Messages: []*types.PartialSignatureMessage{{
 			PartialSignature: partialSig.PartialSignature,

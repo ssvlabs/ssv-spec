@@ -48,12 +48,12 @@ const (
 	MaxSyncCommitteeContributionPartialSigs = 13
 )
 
-// roleValidatorRegistration and validatorRegistrationPartialSig are the role and the partial signature type of
+// RoleValidatorRegistration and ValidatorRegistrationPartialSig are the role and the partial signature type of
 // the validator registration, which Gloas retires (SIP #94 §5). The reference has no runner for it and types only
 // reserves the two values, but the rules that end the duty at the fork must tell its messages from unknown ones.
 const (
-	roleValidatorRegistration       = types.RunnerRole(4)
-	validatorRegistrationPartialSig = types.PartialSigMsgType(4)
+	RoleValidatorRegistration       = types.RunnerRole(4)
+	ValidatorRegistrationPartialSig = types.PartialSigMsgType(4)
 )
 
 // Duties is the node's view of the validators' beacon duties, which the duty assignment rule reads. The rule asks
@@ -152,7 +152,7 @@ func validateConsensusMessage(msg *types.SignedSSVMessage) *Error {
 
 	// Rule: the role runs consensus. The PTC attester and the proposer preferences do not (SIP #94 §3 and §5), like
 	// the voluntary exit and the validator registration.
-	if _, ok := types.MaxFullDataSize(role); !ok {
+	if !runsConsensus(role) {
 		return ErrUnexpectedConsensusMessage
 	}
 
@@ -179,11 +179,8 @@ func (v *MessageValidator) validatePartialSigMessage(msg *types.SignedSSVMessage
 		return err
 	}
 
-	v.mu.Lock()
-	defer v.mu.Unlock()
-
 	switch role {
-	case roleValidatorRegistration:
+	case RoleValidatorRegistration:
 		// Rule: no registration is taken after the fork epoch. Registrations have no lateness limit, so one with
 		// a slot from before the fork could be replayed for good. The fork epoch itself takes those still in
 		// flight. An ignore: the rule reads the receiver's clock.
@@ -193,6 +190,10 @@ func (v *MessageValidator) validatePartialSigMessage(msg *types.SignedSSVMessage
 		// Its other rules are those from before Gloas.
 		return nil
 	case types.RolePTCAttester, types.RoleProposerPreferences:
+		// These rules read and record what the signer sent.
+		v.mu.Lock()
+		defer v.mu.Unlock()
+
 		id := signerID{msgID: msgID, signer: msg.OperatorIDs[0]}
 		if err := v.validatePartialSigDutyLogic(msgID, partialSigs, v.signers[id], from, receivedAt); err != nil {
 			return err
@@ -243,7 +244,7 @@ func (v *MessageValidator) validatePartialSigSemantics(msg *types.SignedSSVMessa
 	}
 
 	// Rule: the validator registration does not exist from the fork on. An honest one has an earlier slot.
-	if role == roleValidatorRegistration && v.isGloas(slot) {
+	if role == RoleValidatorRegistration && v.isGloas(slot) {
 		return rejectf(types.SSVMessageInvalidRoleErrorCode, "validator registration at slot %d, a Gloas slot", slot)
 	}
 
@@ -436,11 +437,18 @@ func (v *MessageValidator) isGloas(slot phase0.Slot) bool {
 	return v.network.EstimatedEpochAtSlot(slot) >= v.gloasForkEpoch
 }
 
+// runsConsensus reports whether the role decides a value by consensus: the roles that types.MaxFullDataSize has a
+// limit for.
+func runsConsensus(role types.RunnerRole) bool {
+	_, ok := types.MaxFullDataSize(role)
+	return ok
+}
+
 // knownRole reports whether the role is one of the reference's, or the retired validator registration.
 func knownRole(role types.RunnerRole) bool {
 	switch role {
 	case types.RoleCommittee, types.RoleAggregator, types.RoleProposer, types.RoleSyncCommitteeContribution,
-		roleValidatorRegistration, types.RoleVoluntaryExit, types.RolePTCAttester, types.RoleProposerPreferences:
+		RoleValidatorRegistration, types.RoleVoluntaryExit, types.RolePTCAttester, types.RoleProposerPreferences:
 		return true
 	default:
 		return false
@@ -450,7 +458,7 @@ func knownRole(role types.RunnerRole) bool {
 func knownPartialSigType(msgType types.PartialSigMsgType) bool {
 	switch msgType {
 	case types.PostConsensusPartialSig, types.RandaoPartialSig, types.SelectionProofPartialSig,
-		types.ContributionProofs, validatorRegistrationPartialSig, types.VoluntaryExitPartialSig,
+		types.ContributionProofs, ValidatorRegistrationPartialSig, types.VoluntaryExitPartialSig,
 		types.PTCAttesterPartialSig, types.ProposerPreferencesPartialSig, types.RequestAuthPartialSig:
 		return true
 	default:
@@ -469,8 +477,8 @@ func partialSigTypeMatchesRole(msgType types.PartialSigMsgType, role types.Runne
 		return msgType == types.RandaoPartialSig || msgType == types.PostConsensusPartialSig
 	case types.RoleSyncCommitteeContribution:
 		return msgType == types.ContributionProofs || msgType == types.PostConsensusPartialSig
-	case roleValidatorRegistration:
-		return msgType == validatorRegistrationPartialSig
+	case RoleValidatorRegistration:
+		return msgType == ValidatorRegistrationPartialSig
 	case types.RoleVoluntaryExit:
 		return msgType == types.VoluntaryExitPartialSig
 	case types.RolePTCAttester:

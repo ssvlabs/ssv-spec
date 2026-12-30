@@ -234,6 +234,29 @@ func TestTypesValidation(t *testing.T) {
 	requireRejectCode(t, types.ZeroSignerNotAllowedErrorCode, validate(signedPartialSigs(types.RolePTCAttester, 1, zeroSigner)))
 }
 
+// TestSyncCommitteeContributionPartialSigs checks the most partial signatures that a message of the sync committee
+// contribution may hold (MaxSyncCommitteeContributionPartialSigs), for both of the role's types. No vector has the
+// rule: a validator with every rule first checks the validator's sync committee duty, which a vector's duties do
+// not carry.
+func TestSyncCommitteeContributionPartialSigs(t *testing.T) {
+	partialSig := testingutils.PreConsensusPTCMsgForSlot(testingutils.Testing4SharesSet().Shares[1], 1, testSlot).Messages[0]
+	// contribution returns a message of the type that holds the partial signature count times. Message validation
+	// does not read what a partial signature is over.
+	contribution := func(msgType types.PartialSigMsgType, count int) *types.SignedSSVMessage {
+		partialSigs := &types.PartialSignatureMessages{Type: msgType, Slot: testSlot}
+		for i := 0; i < count; i++ {
+			partialSigs.Messages = append(partialSigs.Messages, partialSig)
+		}
+		return signedPartialSigs(types.RoleSyncCommitteeContribution, 1, partialSigs)
+	}
+
+	for _, msgType := range []types.PartialSigMsgType{types.ContributionProofs, types.PostConsensusPartialSig} {
+		validator := newTestValidator()
+		requireVerdict(t, nil, validator.Validate(contribution(msgType, 13), "peer", slotStart(testSlot)))
+		requireVerdict(t, ErrTooManyPartialSigs, validator.Validate(contribution(msgType, 14), "peer", slotStart(testSlot)))
+	}
+}
+
 // TestNothingRecordedUnlessAccepted checks that a message that is ignored or rejected leaves no state behind.
 func TestNothingRecordedUnlessAccepted(t *testing.T) {
 	validator := NewMessageValidator(types.BeaconTestNetwork, testForkEpoch, everyDuty{})
