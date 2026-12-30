@@ -9,7 +9,9 @@ import (
 )
 
 // The tests in this file run an instance whose identifier is the committee's COMMITTEE message ID. The other
-// identifier is the same committee's AGGREGATOR_COMMITTEE message ID. Messages with the other identifier are
+// identifier is the same committee's AGGREGATOR_COMMITTEE message ID, which differs in the role alone. The
+// DifferentDutyExecutor and DifferentDomain tests use the instance identifier with only its duty executor ID or only
+// its domain changed, so that every part of the identifier is compared. Messages with the other identifier are
 // otherwise valid: same height, round, root and signers, with valid signatures.
 
 // RCJustificationDifferentIdentifier tests a proposal for round > 1 justified by a quorum of round changes whose
@@ -72,22 +74,64 @@ func RCJustificationDifferentQBFTIdentifier() tests.SpecTest {
 	)
 }
 
-// RCJustificationLastDifferentIdentifier tests a proposal for round > 1 justified by a quorum of round changes of
-// which only the last has another instance's Identifier and MsgID. The others are valid, so the proposal is refused
-// only if every round change justification is checked.
-func RCJustificationLastDifferentIdentifier() tests.SpecTest {
+// RCJustificationSecondDifferentIdentifier tests a proposal for round > 1 justified by a quorum of round changes of
+// which only the second has another instance's Identifier and MsgID. The first and the last are valid, so the
+// proposal is refused only if every round change justification is checked.
+func RCJustificationSecondDifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	own, other := identifiers(ks)
 
 	rcMsgs := []*types.SignedSSVMessage{
 		roundChangeWithIdentifiers(ks, 1, own, own, nil),
-		roundChangeWithIdentifiers(ks, 2, own, own, nil),
+		roundChangeWithIdentifiers(ks, 2, other, other, nil),
+		roundChangeWithIdentifiers(ks, 3, own, own, nil),
+	}
+
+	return differentIdentifierTest(
+		"proposal rc justification second different identifier",
+		testdoc.ProposalRCJustificationSecondDifferentIdentifierDoc,
+		ks, own, rcMsgs, nil,
+		types.MessageIdentifierInvalidErrorCode,
+	)
+}
+
+// RCJustificationDifferentDutyExecutor tests a proposal for round > 1 justified by a quorum of round changes whose
+// Identifier and MsgID have the instance's domain and role but another duty executor ID
+func RCJustificationDifferentDutyExecutor() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, _ := identifiers(ks)
+	other := withOtherDutyExecutor(own)
+
+	rcMsgs := []*types.SignedSSVMessage{
+		roundChangeWithIdentifiers(ks, 1, other, other, nil),
+		roundChangeWithIdentifiers(ks, 2, other, other, nil),
 		roundChangeWithIdentifiers(ks, 3, other, other, nil),
 	}
 
 	return differentIdentifierTest(
-		"proposal rc justification last different identifier",
-		testdoc.ProposalRCJustificationLastDifferentIdentifierDoc,
+		"proposal rc justification different duty executor",
+		testdoc.ProposalRCJustificationDifferentDutyExecutorDoc,
+		ks, own, rcMsgs, nil,
+		types.MessageIdentifierInvalidErrorCode,
+	)
+}
+
+// RCJustificationDifferentDomain tests a proposal for round > 1 justified by a quorum of round changes whose
+// Identifier and MsgID have the instance's role and duty executor ID but another domain
+func RCJustificationDifferentDomain() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, _ := identifiers(ks)
+	other := withOtherDomain(own)
+
+	rcMsgs := []*types.SignedSSVMessage{
+		roundChangeWithIdentifiers(ks, 1, other, other, nil),
+		roundChangeWithIdentifiers(ks, 2, other, other, nil),
+		roundChangeWithIdentifiers(ks, 3, other, other, nil),
+	}
+
+	return differentIdentifierTest(
+		"proposal rc justification different domain",
+		testdoc.ProposalRCJustificationDifferentDomainDoc,
 		ks, own, rcMsgs, nil,
 		types.MessageIdentifierInvalidErrorCode,
 	)
@@ -142,19 +186,53 @@ func PrepareJustificationDifferentQBFTIdentifier() tests.SpecTest {
 	)
 }
 
-// PrepareJustificationLastDifferentIdentifier tests a proposal for round > 1, prepared previously, of whose prepare
-// justifications only the last has another instance's Identifier and MsgID. The others are valid, so the proposal is
-// refused only if every prepare justification is checked.
-func PrepareJustificationLastDifferentIdentifier() tests.SpecTest {
+// PrepareJustificationSecondDifferentIdentifier tests a proposal for round > 1, prepared previously, of whose prepare
+// justifications only the second has another instance's Identifier and MsgID. The first and the last are valid, so
+// the proposal is refused only if every prepare justification is checked.
+func PrepareJustificationSecondDifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	own, other := identifiers(ks)
 
 	rcMsgs := preparedRoundChanges(ks, own, preparesWithIdentifiers(ks, own, own))
 
 	return differentIdentifierTest(
-		"proposal prepare justification last different identifier",
-		testdoc.ProposalPrepareJustificationLastDifferentIdentifierDoc,
-		ks, own, rcMsgs, preparesLastWithIdentifiers(ks, own, other),
+		"proposal prepare justification second different identifier",
+		testdoc.ProposalPrepareJustificationSecondDifferentIdentifierDoc,
+		ks, own, rcMsgs, preparesSecondWithIdentifiers(ks, own, other),
+		types.PrepareMessageInvalidErrorCode,
+	)
+}
+
+// PrepareJustificationDifferentDutyExecutor tests a proposal for round > 1, prepared previously, whose prepare
+// justifications have the instance's domain and role but another duty executor ID
+func PrepareJustificationDifferentDutyExecutor() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, _ := identifiers(ks)
+	other := withOtherDutyExecutor(own)
+
+	rcMsgs := preparedRoundChanges(ks, own, preparesWithIdentifiers(ks, own, own))
+
+	return differentIdentifierTest(
+		"proposal prepare justification different duty executor",
+		testdoc.ProposalPrepareJustificationDifferentDutyExecutorDoc,
+		ks, own, rcMsgs, preparesWithIdentifiers(ks, other, other),
+		types.PrepareMessageInvalidErrorCode,
+	)
+}
+
+// PrepareJustificationDifferentDomain tests a proposal for round > 1, prepared previously, whose prepare
+// justifications have the instance's role and duty executor ID but another domain
+func PrepareJustificationDifferentDomain() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own, _ := identifiers(ks)
+	other := withOtherDomain(own)
+
+	rcMsgs := preparedRoundChanges(ks, own, preparesWithIdentifiers(ks, own, own))
+
+	return differentIdentifierTest(
+		"proposal prepare justification different domain",
+		testdoc.ProposalPrepareJustificationDifferentDomainDoc,
+		ks, own, rcMsgs, preparesWithIdentifiers(ks, other, other),
 		types.PrepareMessageInvalidErrorCode,
 	)
 }
@@ -180,6 +258,20 @@ func identifiers(ks *testingutils.TestKeySet) (own, other []byte) {
 	return testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
 }
 
+// withOtherDutyExecutor returns identifier with its duty executor ID changed, and the same domain and role
+func withOtherDutyExecutor(identifier []byte) []byte {
+	other := types.MessageID(identifier)
+	other[len(other)-1] ^= 0xff // the duty executor ID's last byte, which is the committee ID's
+	return other[:]
+}
+
+// withOtherDomain returns identifier with its domain changed, and the same role and duty executor ID
+func withOtherDomain(identifier []byte) []byte {
+	other := types.MessageID(identifier)
+	other[0] ^= 0xff // the domain's first byte
+	return other[:]
+}
+
 // preparesWithIdentifiers returns a quorum of round 1 prepares with the given Identifier and MsgID
 func preparesWithIdentifiers(ks *testingutils.TestKeySet, identifier, msgID []byte) []*types.SignedSSVMessage {
 	ret := make([]*types.SignedSSVMessage, 0, 3)
@@ -195,11 +287,11 @@ func preparesWithIdentifiers(ks *testingutils.TestKeySet, identifier, msgID []by
 	return ret
 }
 
-// preparesLastWithIdentifiers returns a quorum of round 1 prepares with the instance identifier, except the last,
-// whose Identifier and MsgID are other
-func preparesLastWithIdentifiers(ks *testingutils.TestKeySet, own, other []byte) []*types.SignedSSVMessage {
+// preparesSecondWithIdentifiers returns a quorum of round 1 prepares with the instance identifier, except the
+// second, whose Identifier and MsgID are other
+func preparesSecondWithIdentifiers(ks *testingutils.TestKeySet, own, other []byte) []*types.SignedSSVMessage {
 	ret := preparesWithIdentifiers(ks, own, own)
-	ret[len(ret)-1] = preparesWithIdentifiers(ks, other, other)[len(ret)-1]
+	ret[1] = preparesWithIdentifiers(ks, other, other)[1]
 	return ret
 }
 

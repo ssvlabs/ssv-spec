@@ -9,7 +9,9 @@ import (
 )
 
 // The tests in this file run an instance whose identifier is the committee's COMMITTEE message ID. The other
-// identifier is the same committee's AGGREGATOR_COMMITTEE message ID. Prepares with the other identifier are
+// identifier is the same committee's AGGREGATOR_COMMITTEE message ID, which differs in the role alone. The
+// DifferentDutyExecutor and DifferentDomain tests use the instance identifier with only its duty executor ID or only
+// its domain changed, so that every part of the identifier is compared. Prepares with the other identifier are
 // otherwise valid: same height, round, root and signers, with valid signatures.
 
 // JustificationDifferentIdentifier tests a prepared round change whose prepare justifications have another
@@ -51,20 +53,52 @@ func JustificationDifferentQBFTIdentifier() tests.SpecTest {
 	)
 }
 
-// JustificationLastDifferentIdentifier tests a prepared round change of whose prepare justifications only the last
-// has another instance's Identifier and MsgID. The others are valid, so the round change is refused only if every
-// prepare justification is checked.
-func JustificationLastDifferentIdentifier() tests.SpecTest {
+// JustificationSecondDifferentIdentifier tests a prepared round change of whose prepare justifications only the
+// second has another instance's Identifier and MsgID. The first and the last are valid, so the round change is
+// refused only if every prepare justification is checked.
+func JustificationSecondDifferentIdentifier() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	own, other := testingutils.CommitteeMsgID(ks), testingutils.AggregatorCommitteeMsgID(ks)
 
 	prepares := justificationPrepares(ks, own, own)
-	prepares[len(prepares)-1] = justificationPrepares(ks, other, other)[len(prepares)-1]
+	prepares[1] = justificationPrepares(ks, other, other)[1]
 
 	return justificationPreparesTest(
-		"justification last different identifier",
-		testdoc.RoundChangeJustificationLastDifferentIdentifierDoc,
+		"justification second different identifier",
+		testdoc.RoundChangeJustificationSecondDifferentIdentifierDoc,
 		ks, own, prepares,
+	)
+}
+
+// JustificationDifferentDutyExecutor tests a prepared round change whose prepare justifications have the instance's
+// domain and role but another duty executor ID
+func JustificationDifferentDutyExecutor() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own := testingutils.CommitteeMsgID(ks)
+
+	other := types.MessageID(own)
+	other[len(other)-1] ^= 0xff // the duty executor ID's last byte, which is the committee ID's
+
+	return justificationIdentifierTest(
+		"justification different duty executor",
+		testdoc.RoundChangeJustificationDifferentDutyExecutorDoc,
+		ks, own, other[:], other[:],
+	)
+}
+
+// JustificationDifferentDomain tests a prepared round change whose prepare justifications have the instance's role
+// and duty executor ID but another domain
+func JustificationDifferentDomain() tests.SpecTest {
+	ks := testingutils.Testing4SharesSet()
+	own := testingutils.CommitteeMsgID(ks)
+
+	other := types.MessageID(own)
+	other[0] ^= 0xff // the domain's first byte
+
+	return justificationIdentifierTest(
+		"justification different domain",
+		testdoc.RoundChangeJustificationDifferentDomainDoc,
+		ks, own, other[:], other[:],
 	)
 }
 
