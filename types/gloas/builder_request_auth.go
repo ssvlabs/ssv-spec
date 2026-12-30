@@ -92,8 +92,13 @@ func (s *SignedBuilderRequestAuth) UnmarshalJSON(input []byte) error {
 		return errors.New("message missing")
 	}
 	s.Message = data.Message
-	if err := decodeHexInto(s.Signature[:], data.Signature, "signature"); err != nil {
-		return err
+	signature, err := hex.DecodeString(strings.TrimPrefix(data.Signature, "0x"))
+	if err != nil {
+		return fmt.Errorf("invalid value for signature: %w", err)
 	}
+	if len(signature) != len(s.Signature) {
+		return errors.New("incorrect length for signature")
+	}
+	copy(s.Signature[:], signature)
 	return nil
 }
