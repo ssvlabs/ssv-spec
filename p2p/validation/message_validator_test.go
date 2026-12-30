@@ -98,6 +98,13 @@ func TestVerdictJSON(t *testing.T) {
 	require.Error(t, json.Unmarshal([]byte(`0`), &decoded))
 }
 
+// TestValidatorRegistrationValues pins the role and the partial signature type of the retired validator
+// registration, which types only reserves. The vectors take the two from here, so they would follow a change.
+func TestValidatorRegistrationValues(t *testing.T) {
+	require.EqualValues(t, 4, RoleValidatorRegistration)
+	require.EqualValues(t, 4, ValidatorRegistrationPartialSig)
+}
+
 // TestErrorClasses pins each rule's error to its class and its error code. A reject penalizes the sending peer, so
 // a rule may only reject for what the message itself shows. The vectors expect each rule's code as its error has
 // it, so they would follow a code that moved to another rule.
