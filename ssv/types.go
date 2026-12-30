@@ -39,8 +39,14 @@ type ProposerCalls interface {
 	// GetBeaconBlock returns the beacon block for the given slot, graffiti, and randao. A self-build produce also
 	// returns the blinded form of its execution-payload envelope, whose payload_root rides in the §4 decided value
 	// and which the builder operator later reveals (SIP #94 §4/§6); an external bid win returns a nil envelope.
+	//
+	// Producing with include_payload=true, without which a self-build response holds no payload to blind (a MUST of
+	// SIP #94 §4), is this call's to do.
 	GetBeaconBlock(slot phase0.Slot, graffiti, randao []byte) (*gloas.BeaconBlock, *gloas.BlindedExecutionPayloadEnvelope, error)
-	// SubmitBeaconBlock submits the signed block to the node (SIP #94 §4)
+	// SubmitBeaconBlock submits the signed block to the node (SIP #94 §4).
+	//
+	// Echoing the Eth-Builder-Url header of the operator's own produce response, and only when that response's
+	// block has the submitted block's root (a SHOULD of SIP #94 §4), is this call's to do.
 	SubmitBeaconBlock(block *gloas.BeaconBlock, sig phase0.BLSSignature) error
 }
 
