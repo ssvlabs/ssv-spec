@@ -13,7 +13,7 @@ import (
 // ProposerPostConsensus tests the shape of the proposer's post-consensus message at a Gloas slot (SIP #94 §7): up
 // to two partial signatures, the block's and the execution payload envelope's, of one signer and one validator
 // index. The message before consensus keeps its one partial signature, and so does a post-consensus message for a
-// slot before Gloas.
+// slot before Gloas, whenever it arrives.
 func ProposerPostConsensus() *MultiSpecTest {
 	postConsensus := func(operator types.OperatorID) *types.PartialSignatureMessages {
 		return testingutils.PostConsensusProposerMsgV(keySet().Shares[operator], operator, gloas.DataVersionGloas)
@@ -88,6 +88,15 @@ func ProposerPostConsensus() *MultiSpecTest {
 					received(changed(func(partialSigs *types.PartialSignatureMessages) {
 						partialSigs.Slot = forkSlot - 1
 					}), "peer-1", forkSlot-1, onTime).rejected(validation.ErrTooManyPartialSigs),
+				},
+			},
+			{
+				Name:   "two partial signatures for a slot before gloas, received after the fork",
+				Duties: Duties{ProposalSlots: []phase0.Slot{forkSlot - 1}},
+				Messages: []*ReceivedMessage{
+					received(changed(func(partialSigs *types.PartialSignatureMessages) {
+						partialSigs.Slot = forkSlot - 1
+					}), "peer-1", forkSlot, onTime).rejected(validation.ErrTooManyPartialSigs),
 				},
 			},
 		},

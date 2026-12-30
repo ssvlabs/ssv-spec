@@ -32,7 +32,10 @@ var AllTests = []SpecTest{
 	msgvalidation.RequestAuthRootBudget(),
 	msgvalidation.RequestAuthDuty(),
 
+	msgvalidation.SignerState(),
+
 	msgvalidation.ProposerPostConsensus(),
+	msgvalidation.SyncCommitteeContributionPartialSigs(),
 	msgvalidation.ValidatorRegistrationFork(),
 	msgvalidation.FullDataSize(),
 }

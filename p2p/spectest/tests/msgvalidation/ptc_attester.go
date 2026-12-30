@@ -154,8 +154,8 @@ func PTCAttesterArrival() *MultiSpecTest {
 	)
 }
 
-// PTCAttesterDuty tests the duty assignment check of the PTC attester role (SIP #94 §7): the validator must hold
-// a PTC assignment at the message's slot, once the node knows the duties of the slot's epoch.
+// PTCAttesterDuty tests the duty assignment check of the PTC attester role (SIP #94 §7): the message's validator
+// must hold a PTC assignment at the message's slot, once the node knows the duties of the slot's epoch.
 func PTCAttesterDuty() *MultiSpecTest {
 	return NewMultiSpecTest(
 		"msg validation ptc attester duty",
@@ -176,6 +176,13 @@ func PTCAttesterDuty() *MultiSpecTest {
 				},
 			},
 			{
+				Name:   "assignment of another validator",
+				Duties: Duties{PTCSlots: []phase0.Slot{dutySlot}, SecondValidator: secondValidator()},
+				Messages: []*ReceivedMessage{
+					received(ptcSecond(1, dutySlot), "peer-1", dutySlot, onTime).ignored(validation.ErrNoDuty),
+				},
+			},
+			{
 				Name:   "duties of the epoch not known",
 				Duties: Duties{UnknownPTCEpochs: []phase0.Epoch{forkEpoch}},
 				Messages: []*ReceivedMessage{
@@ -188,10 +195,13 @@ func PTCAttesterDuty() *MultiSpecTest {
 
 // PTCAttesterRepeat tests that a signer has one PTC partial signature message per slot (SIP #94 §7). A second is
 // rejected from the peer that delivered the first, and ignored from any other peer, which cannot know that the
-// first already arrived.
+// first already arrived. That holds for as long as the slot's messages are taken.
 //
 // The slot is an epoch past the fork's. Within the fork epoch a validator may ignore a peer's repeat instead: a
 // node that changes its gossip message IDs at the fork can get a message twice from the same peer.
+//
+// No second message arrives after the slot's window. A node may by then have dropped what the signer sent for the
+// slot, and one that has sees a late message only.
 func PTCAttesterRepeat() *MultiSpecTest {
 	slot := dutySlot + slotsPerEpoch
 
@@ -209,6 +219,14 @@ func PTCAttesterRepeat() *MultiSpecTest {
 					received(ptc(1, slot), "peer-2", slot, onTime).ignored(validation.ErrPartialSigAlreadyReceived),
 					// Another signer's first.
 					received(ptc(2, slot), "peer-2", slot, onTime),
+				},
+			},
+			{
+				Name:   "second message at the end of the window",
+				Duties: Duties{PTCSlots: []phase0.Slot{slot}},
+				Messages: []*ReceivedMessage{
+					received(ptc(1, slot), "peer-1", slot, onTime),
+					received(ptcOther(1, slot), "peer-1", slot+2, slotMillis-offEdge).rejected(validation.ErrPartialSigTypeCount),
 				},
 			},
 		},

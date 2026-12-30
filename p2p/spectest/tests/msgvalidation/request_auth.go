@@ -110,9 +110,10 @@ func RequestAuthRootBudget() *MultiSpecTest {
 				Name:   "root held twice",
 				Duties: duties,
 				Messages: []*ReceivedMessage{
-					// Eight partial signatures over one root: one root of the budget.
-					received(requestAuth(1, proposalSlot, 1, 1, 1, 1, 1, 1, 1, 1), "peer-1", dutySlot, onTime),
-					received(requestAuth(1, proposalSlot, 2, 3, 4, 5, 6, 7, 8), "peer-1", dutySlot, onTime),
+					received(requestAuth(1, proposalSlot, 1, 2, 3, 4, 5), "peer-1", dutySlot, onTime),
+					// Four partial signatures over one new root: the sixth root of the budget, where four would not fit.
+					received(requestAuth(1, proposalSlot, 6, 6, 6, 6), "peer-1", dutySlot, onTime),
+					received(requestAuth(1, proposalSlot, 7, 8), "peer-1", dutySlot, onTime),
 					received(requestAuth(1, proposalSlot, 9), "peer-1", dutySlot, onTime).ignored(validation.ErrSigningRootBudgetExceeded),
 				},
 			},

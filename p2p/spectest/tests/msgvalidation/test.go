@@ -1,6 +1,7 @@
 package msgvalidation
 
 import (
+	"encoding/hex"
 	"errors"
 	"slices"
 	"testing"
@@ -22,9 +23,10 @@ const specTestType = "Message validation: the verdicts for messages received in 
 //
 // The reference's validator (validation.MessageValidator) has the rules that Gloas adds or changes (SIP #94 §7)
 // and the limit on a consensus message's full data. So that a validator with every rule gives the same verdicts,
-// each message is valid but for the rule under test: it is in the testing domain, of the validator of PrivateKeys
-// or of its committee, and signed by an operator of that committee with the operator's key in PrivateKeys. A
-// message that is expected to be accepted also arrives in time, for a duty in Duties.
+// each message is valid but for the rule under test: it is in the testing domain, of the validator of PrivateKeys,
+// of its committee or of the second validator in Duties, and signed by an operator of that committee with the
+// operator's key in PrivateKeys. A message that is expected to be accepted also arrives in time, for a duty in
+// Duties.
 //
 // No message arrives within the margins around a window (validation.EarlyMessageMargin and
 // validation.LateMessageMargin). The tests are of the windows, and the reference's own tests of the margins.
@@ -36,23 +38,38 @@ type SpecTest struct {
 	Network types.BeaconNetwork
 	// GloasForkEpoch is the network's Gloas fork epoch.
 	GloasForkEpoch phase0.Epoch
-	// Duties is what the node knows of the validator's duties.
+	// Duties is what the node knows of the validators' duties.
 	Duties Duties
 	// Messages are the messages the node receives, in order.
 	Messages    []*ReceivedMessage
 	PrivateKeys *testingutils.PrivateKeyInfo `json:"PrivateKeys,omitempty"`
 }
 
-// Duties is the node's view of the duties of the validator that the test's messages are of.
+// Duties is the node's view of the duties of the validators that the test's messages are of: the validator of
+// PrivateKeys and, where a test has messages of two, a second validator of its committee.
 type Duties struct {
 	// PTCSlots are the slots at which the validator holds a PTC assignment.
 	PTCSlots []phase0.Slot `json:"PTCSlots,omitempty"`
 	// ProposalSlots are the slots at which the validator holds a proposer assignment.
 	ProposalSlots []phase0.Slot `json:"ProposalSlots,omitempty"`
+	// SyncCommitteePeriods are the sync committee periods in which the validator is in the sync committee. The
+	// reference's validator does not read them: the rule that does is from before Gloas.
+	SyncCommitteePeriods []uint64 `json:"SyncCommitteePeriods,omitempty"`
+	// SecondValidator is the second validator, with its duties.
+	SecondValidator *ValidatorDuties `json:"SecondValidator,omitempty"`
 	// UnknownPTCEpochs and UnknownProposerEpochs are the epochs whose duties the node holds no fresh view of. It
 	// holds one of every other epoch's.
 	UnknownPTCEpochs      []phase0.Epoch `json:"UnknownPTCEpochs,omitempty"`
 	UnknownProposerEpochs []phase0.Epoch `json:"UnknownProposerEpochs,omitempty"`
+}
+
+// ValidatorDuties is the node's view of the duties of the second validator.
+type ValidatorDuties struct {
+	// PublicKey, in hex, and Index identify the validator.
+	PublicKey string
+	Index     phase0.ValidatorIndex
+	// PTCSlots are the slots at which it holds a PTC assignment.
+	PTCSlots []phase0.Slot `json:"PTCSlots,omitempty"`
 }
 
 // ReceivedMessage is a message that the node receives, and what its validator is expected to decide.
@@ -106,11 +123,20 @@ func (d *dutyView) Known(role types.BeaconRole, epoch phase0.Epoch) bool {
 	return !slices.Contains(d.duties.UnknownProposerEpochs, epoch)
 }
 
-func (d *dutyView) Assigned(role types.BeaconRole, _ types.ValidatorPK, slot phase0.Slot) bool {
-	if role == types.BNRolePTCAttester {
-		return slices.Contains(d.duties.PTCSlots, slot)
+func (d *dutyView) Assigned(role types.BeaconRole, validator types.ValidatorPK, slot phase0.Slot) bool {
+	ptcSlots, proposalSlots := d.duties.PTCSlots, d.duties.ProposalSlots
+	if validator != types.ValidatorPK(testingutils.TestingValidatorPubKey) {
+		second := d.duties.SecondValidator
+		if second == nil || second.PublicKey != hex.EncodeToString(validator[:]) {
+			return false
+		}
+		ptcSlots, proposalSlots = second.PTCSlots, nil
 	}
-	return slices.Contains(d.duties.ProposalSlots, slot)
+
+	if role == types.BNRolePTCAttester {
+		return slices.Contains(ptcSlots, slot)
+	}
+	return slices.Contains(proposalSlots, slot)
 }
 
 // MultiSpecTest groups tests, each of which starts from a validator that has received nothing.

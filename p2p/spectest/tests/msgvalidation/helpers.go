@@ -1,6 +1,7 @@
 package msgvalidation
 
 import (
+	"encoding/hex"
 	"fmt"
 
 	"github.com/attestantio/go-eth2-client/spec/phase0"
@@ -21,6 +22,11 @@ const (
 	forkSlot  = phase0.Slot(forkEpoch * slotsPerEpoch)
 	// dutySlot is the slot of most of the tests' duties, in the fork epoch.
 	dutySlot = phase0.Slot(testingutils.TestingDutySlotGloas)
+	// syncCommitteePeriod is dutySlot's sync committee period, of EPOCHS_PER_SYNC_COMMITTEE_PERIOD (256) epochs.
+	syncCommitteePeriod = uint64(forkEpoch / 256)
+
+	// secondValidatorIndex is the index of the tests' second validator, which the testing committee also serves.
+	secondValidatorIndex = phase0.ValidatorIndex(2)
 
 	// onTime is a time of arrival, in milliseconds into a slot, within every role's window for the slot.
 	onTime = 9000
@@ -33,15 +39,34 @@ func keySet() *testingutils.TestKeySet {
 	return testingutils.Testing4SharesSet()
 }
 
+// secondKeySet returns the second validator's keys. Its operators' keys are those of keySet.
+func secondKeySet() *testingutils.TestKeySet {
+	return testingutils.TestingKeySetMap[secondValidatorIndex]
+}
+
+// secondValidator returns the second validator, with PTC assignments at the slots.
+func secondValidator(ptcSlots ...phase0.Slot) *ValidatorDuties {
+	return &ValidatorDuties{
+		PublicKey: hex.EncodeToString(secondKeySet().ValidatorPK.Serialize()),
+		Index:     secondValidatorIndex,
+		PTCSlots:  ptcSlots,
+	}
+}
+
 // partialSigMessage returns the operator's message of the partial signatures, for the testing validator's role.
 func partialSigMessage(role types.RunnerRole, operator types.OperatorID, partialSigs *types.PartialSignatureMessages) *types.SignedSSVMessage {
+	return partialSigMessageOf(types.ValidatorPK(testingutils.TestingValidatorPubKey), role, operator, partialSigs)
+}
+
+// partialSigMessageOf returns the operator's message of the partial signatures, for the validator's role.
+func partialSigMessageOf(validator types.ValidatorPK, role types.RunnerRole, operator types.OperatorID, partialSigs *types.PartialSignatureMessages) *types.SignedSSVMessage {
 	data, err := partialSigs.Encode()
 	if err != nil {
 		panic(err.Error())
 	}
 	return testingutils.SignedSSVMessageWithSigner(operator, keySet().OperatorKeys[operator], &types.SSVMessage{
 		MsgType: types.SSVPartialSignatureMsgType,
-		MsgID:   types.NewValidatorMsgID(testingutils.TestingSSVDomainType, types.ValidatorPK(testingutils.TestingValidatorPubKey), role),
+		MsgID:   types.NewValidatorMsgID(testingutils.TestingSSVDomainType, validator, role),
 		Data:    data,
 	})
 }
@@ -54,6 +79,15 @@ func ptcPartialSigs(operator types.OperatorID, slot phase0.Slot) *types.PartialS
 // ptc returns the operator's PTC message for the slot.
 func ptc(operator types.OperatorID, slot phase0.Slot) *types.SignedSSVMessage {
 	return partialSigMessage(types.RolePTCAttester, operator, ptcPartialSigs(operator, slot))
+}
+
+// ptcSecond returns the operator's PTC message for the slot, of the second validator.
+func ptcSecond(operator types.OperatorID, slot phase0.Slot) *types.SignedSSVMessage {
+	partialSigs := testingutils.PreConsensusPTCMsgForSlot(secondKeySet().Shares[operator], operator, slot)
+	for _, partialSig := range partialSigs.Messages {
+		partialSig.ValidatorIndex = secondValidatorIndex
+	}
+	return partialSigMessageOf(types.ValidatorPK(secondKeySet().ValidatorPK.Serialize()), types.RolePTCAttester, operator, partialSigs)
 }
 
 // ptcOther returns another PTC message of the operator for the slot: over another observation, so with another

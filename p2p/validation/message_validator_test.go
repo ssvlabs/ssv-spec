@@ -98,33 +98,37 @@ func TestVerdictJSON(t *testing.T) {
 	require.Error(t, json.Unmarshal([]byte(`0`), &decoded))
 }
 
-// TestErrorClasses pins each rule's error to its class. A reject penalizes the sending peer, so a rule may only
-// reject for what the message itself shows.
+// TestErrorClasses pins each rule's error to its class and its error code. A reject penalizes the sending peer, so
+// a rule may only reject for what the message itself shows. The vectors expect each rule's code as its error has
+// it, so they would follow a code that moved to another rule.
 func TestErrorClasses(t *testing.T) {
-	rejects := []*Error{
-		ErrUnexpectedConsensusMessage, ErrPartialSigWithFullData, ErrUnknownPartialSigType,
-		ErrPartialSigTypeRoleMismatch, ErrTooManyPartialSigs, ErrInconsistentValidatorIndex, ErrPartialSigTypeCount,
-	}
-	ignores := []*Error{
-		ErrFullDataTooBig, ErrValidatorRegistrationRetired, ErrSlotAlreadyAdvanced, ErrNoDuty,
-		ErrPartialSigAlreadyReceived, ErrSigningRootNotNew, ErrSigningRootBudgetExceeded, ErrEarlyMessage,
-		ErrLateMessage, ErrTooManyDutiesPerEpoch,
-	}
-	for _, e := range rejects {
-		require.Equal(t, Reject, VerdictOf(e), e.Error())
-	}
-	for _, e := range ignores {
-		require.Equal(t, Ignore, VerdictOf(e), e.Error())
+	for _, tc := range []struct {
+		err     *Error
+		verdict Verdict
+		code    int
+	}{
+		{ErrUnexpectedConsensusMessage, Reject, types.MsgValidationUnexpectedConsensusMessageErrorCode},
+		{ErrFullDataTooBig, Ignore, types.MsgValidationFullDataTooBigErrorCode},
+		{ErrPartialSigWithFullData, Reject, types.MsgValidationPartialSigWithFullDataErrorCode},
+		{ErrUnknownPartialSigType, Reject, types.MsgValidationUnknownPartialSigTypeErrorCode},
+		{ErrPartialSigTypeRoleMismatch, Reject, types.MsgValidationPartialSigTypeRoleMismatchErrorCode},
+		{ErrTooManyPartialSigs, Reject, types.MsgValidationTooManyPartialSigsErrorCode},
+		{ErrInconsistentValidatorIndex, Reject, types.MsgValidationInconsistentValidatorIndexErrorCode},
+		{ErrValidatorRegistrationRetired, Ignore, types.MsgValidationValidatorRegistrationRetiredErrorCode},
+		{ErrSlotAlreadyAdvanced, Ignore, types.MsgValidationSlotAlreadyAdvancedErrorCode},
+		{ErrNoDuty, Ignore, types.MsgValidationNoDutyErrorCode},
+		{ErrPartialSigTypeCount, Reject, types.MsgValidationPartialSigTypeCountErrorCode},
+		{ErrPartialSigAlreadyReceived, Ignore, types.MsgValidationPartialSigAlreadyReceivedErrorCode},
+		{ErrSigningRootNotNew, Ignore, types.MsgValidationSigningRootNotNewErrorCode},
+		{ErrSigningRootBudgetExceeded, Ignore, types.MsgValidationSigningRootBudgetExceededErrorCode},
+		{ErrEarlyMessage, Ignore, types.MsgValidationEarlyMessageErrorCode},
+		{ErrLateMessage, Ignore, types.MsgValidationLateMessageErrorCode},
+		{ErrTooManyDutiesPerEpoch, Ignore, types.MsgValidationTooManyDutiesPerEpochErrorCode},
+	} {
+		require.Equal(t, tc.verdict, VerdictOf(tc.err), tc.err.Error())
+		require.Equal(t, tc.code, tc.err.Code, tc.err.Error())
 	}
 	require.Equal(t, Accept, VerdictOf(nil))
-
-	// One code per rule.
-	codes := map[int]struct{}{}
-	for _, e := range append(rejects, ignores...) {
-		require.NotContains(t, codes, e.Code, e.Error())
-		codes[e.Code] = struct{}{}
-	}
-	require.Len(t, codes, 17)
 }
 
 // TestWindowEdges checks the two windows to the millisecond: a message is taken from ClockErrorTolerance +
@@ -232,29 +236,6 @@ func TestTypesValidation(t *testing.T) {
 	zeroSigner := testingutils.PreConsensusPTCMsgForSlot(testingutils.Testing4SharesSet().Shares[1], 1, testSlot)
 	zeroSigner.Messages[0].Signer = 0
 	requireRejectCode(t, types.ZeroSignerNotAllowedErrorCode, validate(signedPartialSigs(types.RolePTCAttester, 1, zeroSigner)))
-}
-
-// TestSyncCommitteeContributionPartialSigs checks the most partial signatures that a message of the sync committee
-// contribution may hold (MaxSyncCommitteeContributionPartialSigs), for both of the role's types. No vector has the
-// rule: a validator with every rule first checks the validator's sync committee duty, which a vector's duties do
-// not carry.
-func TestSyncCommitteeContributionPartialSigs(t *testing.T) {
-	partialSig := testingutils.PreConsensusPTCMsgForSlot(testingutils.Testing4SharesSet().Shares[1], 1, testSlot).Messages[0]
-	// contribution returns a message of the type that holds the partial signature count times. Message validation
-	// does not read what a partial signature is over.
-	contribution := func(msgType types.PartialSigMsgType, count int) *types.SignedSSVMessage {
-		partialSigs := &types.PartialSignatureMessages{Type: msgType, Slot: testSlot}
-		for i := 0; i < count; i++ {
-			partialSigs.Messages = append(partialSigs.Messages, partialSig)
-		}
-		return signedPartialSigs(types.RoleSyncCommitteeContribution, 1, partialSigs)
-	}
-
-	for _, msgType := range []types.PartialSigMsgType{types.ContributionProofs, types.PostConsensusPartialSig} {
-		validator := newTestValidator()
-		requireVerdict(t, nil, validator.Validate(contribution(msgType, 13), "peer", slotStart(testSlot)))
-		requireVerdict(t, ErrTooManyPartialSigs, validator.Validate(contribution(msgType, 14), "peer", slotStart(testSlot)))
-	}
 }
 
 // TestNothingRecordedUnlessAccepted checks that a message that is ignored or rejected leaves no state behind.

@@ -240,7 +240,8 @@ func ProposerPreferencesDutiesPerEpoch() *MultiSpecTest {
 
 // ProposerPreferencesRootBudget tests the budget of distinct signing roots of a preference (SIP #94 §7): a signer
 // has 4 for a proposal slot. A message whose root is recorded is ignored whichever peer delivers it, and so is
-// one with a fifth root. A root is recorded only when its message is accepted.
+// one with a fifth root. A root is recorded only when its message is accepted, and for as long as the proposal
+// slot's messages are taken.
 func ProposerPreferencesRootBudget() *MultiSpecTest {
 	duties := Duties{ProposalSlots: []phase0.Slot{proposalSlot, proposalSlot + 1}}
 
@@ -279,6 +280,14 @@ func ProposerPreferencesRootBudget() *MultiSpecTest {
 					// The early message's root was not recorded: it is the fourth here.
 					received(preference(1, proposalSlot, 3), "peer-1", dutySlot, onTime),
 					received(preference(1, proposalSlot, 4), "peer-1", dutySlot, onTime).ignored(validation.ErrSigningRootBudgetExceeded),
+				},
+			},
+			{
+				Name:   "recorded root from the window's start to its end",
+				Duties: duties,
+				Messages: []*ReceivedMessage{
+					received(preference(1, proposalSlot, 0), "peer-1", forkSlot, 0),
+					received(preference(1, proposalSlot, 0), "peer-2", proposalSlot+1, slotMillis-offEdge).ignored(validation.ErrSigningRootNotNew),
 				},
 			},
 		},
