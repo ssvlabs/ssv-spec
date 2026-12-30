@@ -1,6 +1,8 @@
 package testingutils
 
 import (
+	"crypto/sha256"
+
 	"github.com/attestantio/go-eth2-client/spec"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	ssz "github.com/ferranbt/fastssz"
@@ -12,8 +14,12 @@ import (
 // Aggregator
 // ==================================================
 
-var TestAggregatorConsensusData = func(version spec.DataVersion) *types.AggregatorCommitteeConsensusData {
-	return TestAggregatorCommitteeConsensusDataForDuty(TestingAggregatorCommitteeDutyOnlyAggregator(version), version, nil)
+var TestAggregatorConsensusData = func(version spec.DataVersion) *types.ValidatorConsensusData {
+	return &types.ValidatorConsensusData{
+		Duty:    *TestingAggregatorDuty(version),
+		DataSSZ: TestingAggregateAndProofBytesV(version),
+		Version: version,
+	}
 }
 var TestAggregatorConsensusDataByts = func(version spec.DataVersion) []byte {
 	byts, _ := TestAggregatorConsensusData(version).Encode()
@@ -25,7 +31,7 @@ var TestAggregatorConsensusDataByts = func(version spec.DataVersion) []byte {
 // ==================================================
 
 // Used only as invalid test case
-var TestAttesterConsensusData = &types.ProposerConsensusData{
+var TestAttesterConsensusData = &types.ValidatorConsensusData{
 	Duty:    *TestingAttesterDuty(spec.DataVersionPhase0).ValidatorDuties[0],
 	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
 	Version: spec.DataVersionPhase0,
@@ -37,7 +43,7 @@ var TestAttesterConsensusDataByts, _ = TestAttesterConsensusData.Encode()
 // ==================================================
 
 // Used only as invalid test case
-var TestSyncCommitteeConsensusData = &types.ProposerConsensusData{
+var TestSyncCommitteeConsensusData = &types.ValidatorConsensusData{
 	Duty:    *TestingSyncCommitteeDuty(spec.DataVersionPhase0).ValidatorDuties[0],
 	DataSSZ: TestingSyncCommitteeBlockRoot[:],
 	Version: spec.DataVersionPhase0,
@@ -48,9 +54,9 @@ var TestSyncCommitteeConsensusDataByts, _ = TestSyncCommitteeConsensusData.Encod
 // Proposer
 // ==================================================
 
-var TestProposerConsensusDataV = func(version spec.DataVersion) *types.ProposerConsensusData {
+var TestProposerConsensusDataV = func(version spec.DataVersion) *types.ValidatorConsensusData {
 	duty := TestingProposerDutyV(version)
-	return &types.ProposerConsensusData{
+	return &types.ValidatorConsensusData{
 		Duty:    *duty,
 		Version: version,
 		DataSSZ: TestingBeaconBlockBytesV(version),
@@ -63,8 +69,8 @@ var TestProposerConsensusDataBytsV = func(version spec.DataVersion) []byte {
 	return byts
 }
 
-var TestProposerBlindedBlockConsensusDataV = func(version spec.DataVersion) *types.ProposerConsensusData {
-	return &types.ProposerConsensusData{
+var TestProposerBlindedBlockConsensusDataV = func(version spec.DataVersion) *types.ValidatorConsensusData {
+	return &types.ValidatorConsensusData{
 		Duty:    *TestingProposerDutyV(version),
 		Version: version,
 		DataSSZ: TestingBlindedBeaconBlockBytesV(version),
@@ -79,7 +85,7 @@ var TestProposerBlindedBlockConsensusDataBytsV = func(version spec.DataVersion) 
 
 // TestProposerConsensusDataMutatedBlockByts returns cd encoded with its block's slot and proposer index changed by
 // mutate. cd's own duty is encoded as is.
-func TestProposerConsensusDataMutatedBlockByts(cd *types.ProposerConsensusData, mutate func(*phase0.Slot, *phase0.ValidatorIndex)) []byte {
+func TestProposerConsensusDataMutatedBlockByts(cd *types.ValidatorConsensusData, mutate func(*phase0.Slot, *phase0.ValidatorIndex)) []byte {
 	blk, _, err := cd.GetBlockData() // decodes a fresh copy
 	if err != nil {
 		panic(err.Error())
@@ -119,7 +125,7 @@ func TestProposerConsensusDataMutatedBlockByts(cd *types.ProposerConsensusData, 
 	if err != nil {
 		panic(err.Error())
 	}
-	ret, err := (&types.ProposerConsensusData{Duty: cd.Duty, Version: cd.Version, DataSSZ: dataSSZ}).Encode()
+	ret, err := (&types.ValidatorConsensusData{Duty: cd.Duty, Version: cd.Version, DataSSZ: dataSSZ}).Encode()
 	if err != nil {
 		panic(err.Error())
 	}
@@ -130,14 +136,12 @@ func TestProposerConsensusDataMutatedBlockByts(cd *types.ProposerConsensusData, 
 // Sync Committee Contribution
 // ==================================================
 
-var TestSyncCommitteeContributionConsensusDataF = func() *types.AggregatorCommitteeConsensusData {
-	return TestAggregatorCommitteeConsensusDataForDuty(TestingAggregatorCommitteeDutyOnlySyncCommittee(), spec.DataVersionPhase0, nil)
+var TestSyncCommitteeContributionConsensusData = &types.ValidatorConsensusData{
+	Duty:    TestingSyncCommitteeContributionDuty,
+	DataSSZ: TestingContributionsDataBytes,
+	Version: spec.DataVersionPhase0,
 }
-
-var TestSyncCommitteeContributionConsensusDataForDuty = func(duty *types.AggregatorCommitteeDuty) *types.AggregatorCommitteeConsensusData {
-	return TestAggregatorCommitteeConsensusDataForDuty(duty, spec.DataVersionPhase0, nil)
-}
-
-var TestSyncCommitteeContributionConsensusData = TestSyncCommitteeContributionConsensusDataF()
-
 var TestSyncCommitteeContributionConsensusDataByts, _ = TestSyncCommitteeContributionConsensusData.Encode()
+var TestSyncCommitteeContributionConsensusDataRoot = func() [32]byte {
+	return sha256.Sum256(TestSyncCommitteeContributionConsensusDataByts)
+}()

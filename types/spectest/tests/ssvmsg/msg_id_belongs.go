@@ -16,6 +16,8 @@ func MsgIDBelongs() *SSVMessageTest {
 			types.NewValidatorMsgID(types.DomainType{0x99, 0x99, 0x99, 0x99}, types.ValidatorPK(testingutils.TestingValidatorPubKey), types.RoleProposer),
 			types.NewValidatorMsgID(testingutils.TestingSSVDomainType, types.ValidatorPK(testingutils.TestingValidatorPubKey), types.RoleValidatorRegistration),
 			types.NewValidatorMsgID(types.DomainType{0x99, 0x99, 0x99, 0x99}, types.ValidatorPK(testingutils.TestingValidatorPubKey), types.RoleValidatorRegistration),
+			types.NewValidatorMsgID(testingutils.TestingSSVDomainType, types.ValidatorPK(testingutils.TestingValidatorPubKey), types.RoleAggregator),
+			types.NewValidatorMsgID(types.DomainType{0x99, 0x99, 0x99, 0x99}, types.ValidatorPK(testingutils.TestingValidatorPubKey), types.RoleAggregator),
 		},
 		true,
 	)

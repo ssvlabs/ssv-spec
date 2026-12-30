@@ -39,7 +39,7 @@ func proposerBlockMismatch(
 	expectedErrCode int,
 ) tests.SpecTest {
 	specTests := make([]*valcheck.SpecTest, 0)
-	forEachProposerValue(func(name string, cd *types.ProposerConsensusData) {
+	forEachProposerValue(func(name string, cd *types.ValidatorConsensusData) {
 		specTests = append(specTests, &valcheck.SpecTest{
 			Name:              name,
 			Network:           types.BeaconTestNetwork,
@@ -55,7 +55,7 @@ func proposerBlockMismatch(
 // the running duty's slot. The block still matches the value's duty, so only the running-slot check rejects it.
 func RunningDutySlotMismatch() tests.SpecTest {
 	specTests := make([]*valcheck.SpecTest, 0)
-	forEachProposerValue(func(name string, cd *types.ProposerConsensusData) {
+	forEachProposerValue(func(name string, cd *types.ValidatorConsensusData) {
 		runningSlot := cd.Duty.Slot
 		specTests = append(specTests, &valcheck.SpecTest{
 			Name:       name + " running slot",
@@ -88,7 +88,7 @@ func RunningDutySlotMismatch() tests.SpecTest {
 
 // forEachProposerValue calls f with a fresh valid proposer value for every supported block version, regular and
 // blinded, named after the role, e.g. "proposer (capella)" and "proposer blinded block (capella)".
-func forEachProposerValue(f func(name string, cd *types.ProposerConsensusData)) {
+func forEachProposerValue(f func(name string, cd *types.ValidatorConsensusData)) {
 	for _, version := range testingutils.SupportedBlockVersions {
 		f(fmt.Sprintf("proposer (%s)", version), testingutils.TestProposerConsensusDataV(version))
 		f(fmt.Sprintf("proposer blinded block (%s)", version), testingutils.TestProposerBlindedBlockConsensusDataV(version))

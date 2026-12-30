@@ -4,33 +4,36 @@ package types
 type RunnerRole int32
 
 const (
-	RoleCommittee             = RunnerRole(0) // Combines attestation and sync committee duties
-	RoleProposer              = RunnerRole(2)
+	RoleCommittee                 = RunnerRole(0)
+	RoleAggregator                = RunnerRole(1)
+	RoleProposer                  = RunnerRole(2)
+	RoleSyncCommitteeContribution = RunnerRole(3)
+
 	RoleValidatorRegistration = RunnerRole(4)
 	RoleVoluntaryExit         = RunnerRole(5)
-	RoleAggregatorCommittee   = RunnerRole(6) // Combines aggregator and sync committee contribution duties
 
-	// Gloas (ePBS) roles, per SIP #94. Values 1 and 3 stay reserved for the deprecated
-	// pre-consolidation aggregator / sync-committee-contribution runner roles.
+	// Gloas (ePBS) roles, per SIP #94. Value 6 stays unused.
 	RolePTCAttester         = RunnerRole(7)
 	RoleProposerPreferences = RunnerRole(8)
 
 	RoleUnknown = RunnerRole(-1)
 )
 
-// String returns the name of the runner role
+// String returns name of the runner role
 func (r RunnerRole) String() string {
 	switch r {
 	case RoleCommittee:
 		return "COMMITTEE_RUNNER"
+	case RoleAggregator:
+		return "AGGREGATOR_RUNNER"
 	case RoleProposer:
 		return "PROPOSER_RUNNER"
+	case RoleSyncCommitteeContribution:
+		return "SYNC_COMMITTEE_CONTRIBUTION_RUNNER"
 	case RoleValidatorRegistration:
 		return "VALIDATOR_REGISTRATION_RUNNER"
 	case RoleVoluntaryExit:
 		return "VOLUNTARY_EXIT_RUNNER"
-	case RoleAggregatorCommittee:
-		return "AGGREGATOR_COMMITTEE_RUNNER"
 	case RolePTCAttester:
 		return "PTC_ATTESTER_RUNNER"
 	case RoleProposerPreferences:

@@ -3,10 +3,9 @@ package ssv
 import (
 	"bytes"
 	"fmt"
-	"math"
-
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	"github.com/pkg/errors"
+	"math"
 
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/types"
@@ -100,9 +99,9 @@ func ProposerValueCheckF(
 	runningDutySlot func() phase0.Slot,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
-		cd := &types.ProposerConsensusData{}
+		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
-			return types.WrapError(types.ProposerConsensusDataDecodeErrorCode, errors.Wrap(err, "failed decoding consensus data"))
+			return errors.Wrap(err, "failed decoding consensus data")
 		}
 		// A nil provider or a 0 slot (no running duty) skips the check.
 		if runningDutySlot != nil {
@@ -112,7 +111,7 @@ func ProposerValueCheckF(
 			}
 		}
 		if err := cd.Validate(); err != nil {
-			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err.Error()))
+			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
 		}
 
 		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleProposer, validatorPK, validatorIndex); err != nil {
@@ -145,19 +144,55 @@ func ProposerValueCheckF(
 	}
 }
 
-func AggregatorCommitteeValueCheckF(
+func AggregatorValueCheckF(
 	signer types.BeaconSigner,
 	network types.BeaconNetwork,
+	validatorPK types.ValidatorPK,
+	validatorIndex phase0.ValidatorIndex,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
-		cd := &types.AggregatorCommitteeConsensusData{}
+		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
-			return types.WrapError(types.AggCommConsensusDataDecodeErrorCode, errors.Wrap(err, "failed decoding aggregator committee consensus data"))
+			return errors.Wrap(err, "failed decoding consensus data")
 		}
 		if err := cd.Validate(); err != nil {
-			return errors.Wrap(err, "invalid value")
+			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
 		}
 
+		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleAggregator, validatorPK, validatorIndex); err != nil {
+			return errors.Wrap(err, "duty invalid")
+		}
+		return nil
+	}
+}
+
+func SyncCommitteeContributionValueCheckF(
+	signer types.BeaconSigner,
+	network types.BeaconNetwork,
+	validatorPK types.ValidatorPK,
+	validatorIndex phase0.ValidatorIndex,
+) qbft.ProposedValueCheckF {
+	return func(data []byte) error {
+		cd := &types.ValidatorConsensusData{}
+		if err := cd.Decode(data); err != nil {
+			return errors.Wrap(err, "failed decoding consensus data")
+		}
+		if err := cd.Validate(); err != nil {
+			return types.NewError(types.QBFTValueInvalidErrorCode, "invalid value")
+		}
+
+		if err := dutyValueCheck(&cd.Duty, network, types.BNRoleSyncCommitteeContribution, validatorPK, validatorIndex); err != nil {
+			return errors.Wrap(err, "duty invalid")
+		}
+
+		//contributions, _ := cd.GetSyncCommitteeContributions()
+		//
+		//for _, c := range contributions {
+		//	// TODO check we have selection proof for contribution
+		//	// TODO check slot == duty slot
+		//	// TODO check beacon block root somehow? maybe all beacon block roots should be equal?
+		//
+		//}
 		return nil
 	}
 }
