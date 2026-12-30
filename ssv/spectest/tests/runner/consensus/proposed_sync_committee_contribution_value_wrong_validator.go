@@ -10,11 +10,11 @@ import (
 )
 
 // ProposedSyncCommitteeContributionValueWrongValidator tests that the sync committee contribution runner rejects a
-// proposal whose value fails the value check, which QBFT runs on a proposed value. The check has no rule for the
-// contributions themselves, so the value breaks a duty rule: it is the valid value of the running duty, except
-// that its duty names another validator.
+// proposal whose value fails the value check, which QBFT runs on a proposed value. The value breaks a duty rule:
+// it is the valid value of the running duty, except that its duty names another validator.
 // valcheckduty.WrongValidatorIndex tests the rule on its own, ValidMessage is the positive control, and
-// InvalidDecidedValue has the runner's check on a decided value.
+// InvalidDecidedValue and DecidedSyncCommitteeContributionValueWrongSlot have the runner's check on a decided
+// value.
 func ProposedSyncCommitteeContributionValueWrongValidator() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 	duty := testingutils.TestingSyncCommitteeContributionDuty

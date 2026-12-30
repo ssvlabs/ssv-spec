@@ -126,8 +126,12 @@ func TestErrorCodes(t *testing.T) {
 		{"AggregatorIndexMismatchErrorCode", AggregatorIndexMismatchErrorCode, 110},
 		{"AggregatorDutySlotMismatchErrorCode", AggregatorDutySlotMismatchErrorCode, 111},
 		{"AggregatorAggregateSlotMismatchErrorCode", AggregatorAggregateSlotMismatchErrorCode, 112},
+		{"SyncCommitteeContributionDutySlotMismatchErrorCode", SyncCommitteeContributionDutySlotMismatchErrorCode, 113},
+		{"SyncCommitteeContributionsEmptyErrorCode", SyncCommitteeContributionsEmptyErrorCode, 114},
+		{"SyncCommitteeContributionSlotMismatchErrorCode", SyncCommitteeContributionSlotMismatchErrorCode, 115},
+		{"SyncCommitteeContributionRepeatedErrorCode", SyncCommitteeContributionRepeatedErrorCode, 116},
 	} {
 		require.Equal(t, tc.want, tc.got, tc.name)
 	}
-	require.Equal(t, 113, errorCodesEnd, "a code was added or removed: pin it in the table above")
+	require.Equal(t, 117, errorCodesEnd, "a code was added or removed: pin it in the table above")
 }

@@ -92,7 +92,7 @@ func (r *AggregatorRunner) ProcessPreConsensus(signedMsg *types.PartialSignature
 
 	duty := r.GetState().StartingDuty.(*types.ValidatorDuty)
 
-	// TODO waitToSlotTwoThirds
+	// TODO wait to 1/2 of the slot
 
 	// get block data
 	res, _, err := r.GetBeaconNode().SubmitAggregateSelectionProof(duty.Slot, duty.CommitteeIndex, duty.CommitteeLength, duty.ValidatorIndex, fullSig)

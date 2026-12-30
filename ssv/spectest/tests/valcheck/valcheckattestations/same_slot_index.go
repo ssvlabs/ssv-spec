@@ -15,7 +15,7 @@ import (
 // index 1 for it. It accepts index 0 for it, index 1 for any other block, and, with no such view, index 1 for
 // any block.
 func SameSlotIndex() tests.SpecTest {
-	slot := phase0.Slot(testingutils.TestingDutySlot)
+	slot := phase0.Slot(testingutils.TestingDutySlotGloas)
 
 	payloadPresent := testingutils.TestBeaconVote // AttestationDataIndex = 1
 	payloadAbsent := payloadPresent

@@ -253,6 +253,7 @@ func compareBeaconVotes(t *testing.T, expectedVotes *types.BeaconVote, actualVot
 	require.Equal(t, expectedVotes.Source.Root, actualVotes.Source.Root, "beacon vote source root mismatch")
 	require.Equal(t, expectedVotes.Target.Epoch, actualVotes.Target.Epoch, "beacon vote target epoch mismatch")
 	require.Equal(t, expectedVotes.Target.Root, actualVotes.Target.Root, "beacon vote target root mismatch")
+	require.Equal(t, expectedVotes.AttestationDataIndex, actualVotes.AttestationDataIndex, "beacon vote attestation data index mismatch")
 }
 
 // Compare validator consensus data

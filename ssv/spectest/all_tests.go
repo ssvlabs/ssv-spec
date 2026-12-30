@@ -17,6 +17,7 @@ import (
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/runner/preconsensus"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckaggregator"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckattestations"
+	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckcontribution"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckduty"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck/valcheckproposer"
 )
@@ -134,6 +135,7 @@ var AllTests = []tests.TestF{
 	consensus.DecidedSlashableAttestation,
 	consensus.DecidedValueWrongSlot,
 	consensus.DecidedAggregatorValueWrongSlot,
+	consensus.DecidedSyncCommitteeContributionValueWrongSlot,
 	consensus.ProposerBlockMismatch,
 	consensus.AggregatorAggregateAndProofMismatch,
 	consensus.ProposedSyncCommitteeContributionValueWrongValidator,
@@ -162,6 +164,7 @@ var AllTests = []tests.TestF{
 	preconsensus.PostDecided,
 	preconsensus.PostQuorum,
 	preconsensus.Quorum,
+	preconsensus.QuorumNextEpoch,
 	preconsensus.Quorum7Operators,
 	preconsensus.Quorum10Operators,
 	preconsensus.Quorum13Operators,
@@ -254,6 +257,9 @@ var AllTests = []tests.TestF{
 	valcheckaggregator.LongAggregationBits,
 	valcheckaggregator.AggregatorIndex,
 	valcheckaggregator.Slots,
+
+	valcheckcontribution.Slots,
+	valcheckcontribution.Contributions,
 
 	dutyexe.WrongDutyRole,
 	dutyexe.WrongDutyPubKey,

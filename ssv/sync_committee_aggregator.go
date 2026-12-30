@@ -69,7 +69,7 @@ func (r *SyncCommitteeAggregatorRunner) HasRunningDuty() bool {
 }
 
 func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.PartialSignatureMessages) error {
-	quorum, roots, err := r.BaseRunner.basePreConsensusMsgProcessing(r, signedMsg)
+	quorum, _, err := r.BaseRunner.basePreConsensusMsgProcessing(r, signedMsg)
 	if err != nil {
 		return errors.Wrap(err, "failed processing sync committee selection proof message")
 	}
@@ -79,19 +79,33 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.Par
 		return nil
 	}
 
+	// The duty's subnets tell which selection proofs to take. The roots that this message brought to quorum do
+	// not: they come in the message's order, and sync committee indices of one subnet share a root.
+	selections, err := r.subnetSelections()
+	if err != nil {
+		return err
+	}
+	// Consensus runs once, for every subnet, so it waits for all of them: after a failed reconstruction a root
+	// can return to quorum alone.
+	for _, selection := range selections {
+		if !r.GetState().PreConsensusContainer.HasQuorum(r.GetShare().ValidatorIndex, selection.root) {
+			return nil
+		}
+	}
+
 	// collect selection proofs and subnets
 	var (
 		selectionProofs []phase0.BLSSignature
 		subnets         []uint64
 	)
-	for i, root := range roots {
+	for _, selection := range selections {
 		// reconstruct selection proof sig
-		sig, err := r.GetState().ReconstructBeaconSig(r.GetState().PreConsensusContainer, root,
+		sig, err := r.GetState().ReconstructBeaconSig(r.GetState().PreConsensusContainer, selection.root,
 			r.GetShare().ValidatorPubKey[:], r.GetShare().ValidatorIndex)
 		if err != nil {
 			// If the reconstructed signature verification failed, fall back to verifying each partial signature
-			for _, root := range roots {
-				r.BaseRunner.FallBackAndVerifyEachSignature(r.GetState().PreConsensusContainer, root,
+			for _, selection := range selections {
+				r.BaseRunner.FallBackAndVerifyEachSignature(r.GetState().PreConsensusContainer, selection.root,
 					r.GetShare().Committee, r.GetShare().ValidatorIndex)
 			}
 			return errors.Wrap(err, "got pre-consensus quorum but it has invalid signatures")
@@ -107,14 +121,8 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPreConsensus(signedMsg *types.Par
 			continue
 		}
 
-		// fetch sync committee contribution
-		subnet, err := r.GetBeaconNode().SyncCommitteeSubnetID(phase0.CommitteeIndex(r.GetState().StartingDuty.(*types.ValidatorDuty).ValidatorSyncCommitteeIndices[i]))
-		if err != nil {
-			return errors.Wrap(err, "could not get sync committee subnet ID")
-		}
-
 		selectionProofs = append(selectionProofs, blsSigSelectionProof)
-		subnets = append(subnets, subnet)
+		subnets = append(subnets, selection.subnet)
 	}
 	if len(selectionProofs) == 0 {
 		// there aren't any aggregators
@@ -177,7 +185,7 @@ func (r *SyncCommitteeAggregatorRunner) ProcessConsensus(signedMsg *types.Signed
 			cd.Duty.Slot,
 			types.DomainContributionAndProof)
 		if err != nil {
-			return errors.Wrap(err, "failed to sign aggregate and proof")
+			return errors.Wrap(err, "failed to sign contribution and proof")
 		}
 
 		msgs = append(msgs, signed)
@@ -262,15 +270,9 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPostConsensus(signedMsg *types.Pa
 				continue // not the correct root
 			}
 
-			signedContrib, err := r.GetState().ReconstructBeaconSig(r.GetState().PostConsensusContainer, root, r.GetShare().ValidatorPubKey[:], r.GetShare().ValidatorIndex)
-			if err != nil {
-				return errors.Wrap(err, "could not reconstruct contribution and proof sig")
-			}
-			blsSignedContribAndProof := phase0.BLSSignature{}
-			copy(blsSignedContribAndProof[:], signedContrib)
 			signedContribAndProof := &altair.SignedContributionAndProof{
 				Message:   contribAndProof,
-				Signature: blsSignedContribAndProof,
+				Signature: specSig,
 			}
 
 			if err := r.GetBeaconNode().SubmitSignedContributionAndProof(signedContribAndProof); err != nil {
@@ -300,6 +302,46 @@ func (r *SyncCommitteeAggregatorRunner) generateContributionAndProof(contrib alt
 		return nil, phase0.Root{}, errors.Wrap(err, "could not compute signing root")
 	}
 	return contribAndProof, contribAndProofRoot, nil
+}
+
+// subnetSelection is a subnet of the running duty, and the signing root of its selection proof.
+type subnetSelection struct {
+	subnet uint64
+	root   [32]byte
+}
+
+// subnetSelections returns the running duty's subnets, each once and in the order of the duty's sync committee
+// indices.
+func (r *SyncCommitteeAggregatorRunner) subnetSelections() ([]subnetSelection, error) {
+	duty := r.GetState().StartingDuty.(*types.ValidatorDuty)
+	epoch := r.BaseRunner.BeaconNetwork.EstimatedEpochAtSlot(duty.DutySlot())
+	domain, err := r.GetBeaconNode().DomainData(epoch, types.DomainSyncCommitteeSelectionProof)
+	if err != nil {
+		return nil, errors.Wrap(err, "could not get domain data")
+	}
+
+	selections := make([]subnetSelection, 0, len(duty.ValidatorSyncCommitteeIndices))
+	seen := make(map[uint64]struct{}, len(duty.ValidatorSyncCommitteeIndices))
+	for _, index := range duty.ValidatorSyncCommitteeIndices {
+		subnet, err := r.GetBeaconNode().SyncCommitteeSubnetID(phase0.CommitteeIndex(index))
+		if err != nil {
+			return nil, errors.Wrap(err, "could not get sync committee subnet ID")
+		}
+		if _, ok := seen[subnet]; ok {
+			continue
+		}
+		seen[subnet] = struct{}{}
+
+		root, err := types.ComputeETHSigningRoot(&altair.SyncAggregatorSelectionData{
+			Slot:              duty.DutySlot(),
+			SubcommitteeIndex: subnet,
+		}, domain)
+		if err != nil {
+			return nil, errors.Wrap(err, "could not compute signing root")
+		}
+		selections = append(selections, subnetSelection{subnet: subnet, root: root})
+	}
+	return selections, nil
 }
 
 func (r *SyncCommitteeAggregatorRunner) expectedPreConsensusRootsAndDomain() ([]types.HashRoot, phase0.DomainType, error) {

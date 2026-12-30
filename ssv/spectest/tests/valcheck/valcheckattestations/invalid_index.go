@@ -25,7 +25,7 @@ func InvalidIndex() tests.SpecTest {
 		testdoc.ValCheckAttestationInvalidIndexDoc,
 		types.BeaconTestNetwork,
 		types.RoleCommittee,
-		testingutils.TestingDutySlot,
+		testingutils.TestingDutySlotGloas,
 		input,
 		*data.Source,
 		*data.Target,

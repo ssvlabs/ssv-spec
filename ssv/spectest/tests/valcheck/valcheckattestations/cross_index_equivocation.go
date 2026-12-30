@@ -18,7 +18,7 @@ import (
 func CrossIndexEquivocation() tests.SpecTest {
 	keySet := testingutils.Testing4SharesSet()
 	sharePKBytes := keySet.Shares[1].Serialize()
-	slot := phase0.Slot(testingutils.TestingDutySlot)
+	slot := phase0.Slot(testingutils.TestingDutySlotGloas)
 
 	payloadPresent := testingutils.TestBeaconVote // AttestationDataIndex = 1
 	payloadAbsent := payloadPresent

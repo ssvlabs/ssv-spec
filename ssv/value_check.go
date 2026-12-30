@@ -23,7 +23,7 @@ func dutyValueCheck(
 	dutyEpoch, currentEpoch := network.EstimatedEpochAtSlot(duty.Slot), network.EstimatedCurrentEpoch()
 	if dutyEpoch > currentEpoch+1 {
 		return types.NewError(types.DutyEpochTooFarFutureErrorCode,
-			fmt.Sprintf("duty epoch %d is more than one epoch past the current epoch %d", dutyEpoch, currentEpoch))
+			fmt.Sprintf("duty epoch %d is more than one epoch ahead of the current epoch %d", dutyEpoch, currentEpoch))
 	}
 
 	if expectedType != duty.Type {
@@ -249,16 +249,41 @@ func AggregatorValueCheckF(
 	}
 }
 
+// SyncCommitteeContributionValueCheckF validates the sync committee contribution QBFT value: the consensus data
+// (the Contributions at the Gloas version, see ValidatorConsensusData.Validate), the duty, and that the
+// contributions are ones the runner can sign and submit:
+//   - there is at least one: a duty with none to make ends without consensus
+//   - each is of the duty's slot, which its selection proof is for
+//   - no two are equal: equal ones have one post-consensus signing root, which a message may hold once only
+//     (see verifyExpectedPostConsensusRoots)
+//
+// The network drops a contribution of another slot, and the post-consensus round rejects every operator's
+// message for a value with no contribution or with a repeated one. So a value that fails any of the three
+// would lose the duty.
+//
+// runningDutySlot binds the value to the running duty's slot, as in ProposerValueCheckF: production callers
+// must pass a real provider, and nil skips the bind for isolated value-check tests.
+//
+// TODO: check each contribution's selection proof and beacon block root.
 func SyncCommitteeContributionValueCheckF(
 	signer types.BeaconSigner,
 	network types.BeaconNetwork,
 	validatorPK types.ValidatorPK,
 	validatorIndex phase0.ValidatorIndex,
+	runningDutySlot func() phase0.Slot,
 ) qbft.ProposedValueCheckF {
 	return func(data []byte) error {
 		cd := &types.ValidatorConsensusData{}
 		if err := cd.Decode(data); err != nil {
 			return errors.Wrap(err, "failed decoding consensus data")
+		}
+		// An instance decided on another slot's value can never serve the running duty. A nil provider or a 0
+		// slot (no running duty) skips the bind.
+		if runningDutySlot != nil {
+			if want := runningDutySlot(); want != 0 && cd.Duty.Slot != want {
+				return types.NewError(types.SyncCommitteeContributionDutySlotMismatchErrorCode,
+					fmt.Sprintf("consensus data duty slot %d does not match running duty slot %d", cd.Duty.Slot, want))
+			}
 		}
 		if err := cd.Validate(); err != nil {
 			return types.NewError(types.QBFTValueInvalidErrorCode, fmt.Sprintf("invalid value: %v", err))
@@ -268,14 +293,29 @@ func SyncCommitteeContributionValueCheckF(
 			return errors.Wrap(err, "duty invalid")
 		}
 
-		//contributions, _ := cd.GetSyncCommitteeContributions()
-		//
-		//for _, c := range contributions {
-		//	// TODO check we have selection proof for contribution
-		//	// TODO check slot == duty slot
-		//	// TODO check beacon block root somehow? maybe all beacon block roots should be equal?
-		//
-		//}
+		contributions, err := cd.GetSyncCommitteeContributions()
+		if err != nil {
+			return errors.Wrap(err, "could not get contributions")
+		}
+		if len(contributions) == 0 {
+			return types.NewError(types.SyncCommitteeContributionsEmptyErrorCode, "no contributions")
+		}
+		seen := make(map[[32]byte]struct{}, len(contributions))
+		for _, c := range contributions {
+			if c.Contribution.Slot != cd.Duty.Slot {
+				return types.NewError(types.SyncCommitteeContributionSlotMismatchErrorCode,
+					fmt.Sprintf("contribution slot %d does not match duty slot %d", c.Contribution.Slot, cd.Duty.Slot))
+			}
+			root, err := c.HashTreeRoot()
+			if err != nil {
+				return errors.Wrap(err, "could not hash contribution")
+			}
+			if _, repeated := seen[root]; repeated {
+				return types.NewError(types.SyncCommitteeContributionRepeatedErrorCode,
+					fmt.Sprintf("contribution of subcommittee %d is repeated", c.Contribution.SubcommitteeIndex))
+			}
+			seen[root] = struct{}{}
+		}
 		return nil
 	}
 }

@@ -380,8 +380,8 @@ func (cr CommitteeRunner) expectedPreConsensusRootsAndDomain() ([]types.HashRoot
 	panic("not in use")
 }
 
-// This function signature returns only one domain type... but we can have mixed domains
-// instead we rely on expectedPostConsensusRootsAndBeaconObjects that is called later
+// Unneeded: the committee's post-consensus roots are per validator, and
+// expectedPostConsensusRootsAndBeaconObjects returns them.
 func (cr CommitteeRunner) expectedPostConsensusSigningRoots() ([]PostConsensusSigningRoot, error) {
 	panic("not in use")
 }

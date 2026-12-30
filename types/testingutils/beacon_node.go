@@ -191,9 +191,11 @@ func signedEnvelopeRoot(envelope *gloas.BlindedExecutionPayloadEnvelope, signatu
 	return hh.HashRoot()
 }
 
-// SubmitAggregateSelectionProof returns an AggregateAndProof object
+// SubmitAggregateSelectionProof returns the testing AggregateAndProof, for the slot and the aggregator asked for
 func (bn *TestingBeaconNode) SubmitAggregateSelectionProof(slot phase0.Slot, committeeIndex phase0.CommitteeIndex, committeeLength uint64, index phase0.ValidatorIndex, slotSig []byte) (ssz.Marshaler, spec.DataVersion, error) {
-	return TestingAggregateAndProofV(gloas.DataVersionGloas), gloas.DataVersionGloas, nil
+	aggregateAndProof := TestingGloasAggregateAndProofV(index, gloas.DataVersionGloas)
+	aggregateAndProof.Aggregate.Data.Slot = slot
+	return aggregateAndProof, gloas.DataVersionGloas, nil
 }
 
 // SubmitSignedAggregateSelectionProof broadcasts a signed aggregator msg
@@ -237,9 +239,10 @@ func (bn *TestingBeaconNode) SyncCommitteeSubnetID(index phase0.CommitteeIndex) 
 	return uint64(index), nil
 }
 
-// GetSyncCommitteeContribution returns
+// GetSyncCommitteeContribution returns the testing contributions, of the slot asked for
 func (bn *TestingBeaconNode) GetSyncCommitteeContribution(slot phase0.Slot, selectionProofs []phase0.BLSSignature, subnetIDs []uint64) (ssz.Marshaler, spec.DataVersion, error) {
-	return &TestingContributionsData, gloas.DataVersionGloas, nil
+	contributions := TestingContributionsDataForSlot(slot)
+	return &contributions, gloas.DataVersionGloas, nil
 }
 
 // SubmitSignedContributionAndProof broadcasts to the network

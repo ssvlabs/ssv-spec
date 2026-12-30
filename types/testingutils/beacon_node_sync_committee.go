@@ -112,6 +112,17 @@ var TestingContributionsData = func() types.Contributions {
 	return d
 }()
 
+// TestingContributionsDataForSlot returns a copy of TestingContributionsData whose contributions are of the slot.
+var TestingContributionsDataForSlot = func(slot phase0.Slot) types.Contributions {
+	ret := make(types.Contributions, 0, len(TestingContributionsData))
+	for _, contribution := range TestingContributionsData {
+		clone := *contribution
+		clone.Contribution.Slot = slot
+		ret = append(ret, &clone)
+	}
+	return ret
+}
+
 var TestingContributionsDataBytes = func() []byte {
 	ret, _ := TestingContributionsData.MarshalSSZ()
 	return ret

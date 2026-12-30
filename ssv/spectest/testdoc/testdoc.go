@@ -184,6 +184,7 @@ const PreConsensusQuorum7OperatorsDoc = "Tests pre-consensus message processing 
 const PreConsensusQuorum10OperatorsDoc = "Tests pre-consensus message processing with 10 operators"
 const PreConsensusQuorum13OperatorsDoc = "Tests pre-consensus message processing with 13 operators"
 const PreConsensusQuorumDoc = "Tests pre-consensus quorum message processing across different runner types"
+const PreConsensusQuorumNextEpochDoc = "Tests a pre-consensus quorum of selection proofs for a duty of another slot than the other vectors' duties: the aggregator and the sync committee contribution runners propose the aggregate, or the contributions, of their own duty's slot, which the value check requires"
 const PreConsensusTooFewRootsDoc = "Tests pre-consensus message processing with too few roots, expecting error"
 const PreConsensusTooManyRootsDoc = "Tests pre-consensus message processing with too many roots, expecting error"
 const PreConsensusUnknownSignerDoc = "Tests pre-consensus message processing with unknown signer"
@@ -219,6 +220,7 @@ const ValCheckBadDecodingDoc = "Tests value check with bad decoding for role"
 const GloasProposerLateEnvelopeQuorumDoc = "Tests that a Gloas (ePBS) self-build proposer publishes the SIP #94 §6 reveal when the envelope root reaches quorum only after the block root: operator 3 signs block-only so the block finishes first, and the builder operator keeps accepting post-consensus packets until operator 4 completes the envelope quorum, then publishes."
 const ConsensusDecidedValueWrongSlotDoc = "Tests that a decided value for a slot other than the running duty's is rejected by the value check's running-slot bind (SIP #94 §4)"
 const ConsensusDecidedAggregatorValueWrongSlotDoc = "Tests that a decided aggregator value for a slot other than the running duty's is rejected by the value check's running-slot bind"
+const ConsensusDecidedSyncCommitteeContributionValueWrongSlotDoc = "Tests that a decided sync committee contribution value for a slot other than the running duty's is rejected by the value check's running-slot bind"
 const ConsensusProposerBlockMismatchDoc = "Tests that the proposer runner rejects a value whose block is for a slot other than the duty's, or names a proposer other than the duty's validator (SIP #94 §4), both in a proposal and in a decided message"
 const ConsensusAggregatorAggregateAndProofMismatchDoc = "Tests that the aggregator runner rejects a value whose aggregate and proof names an aggregator other than the duty's validator (SIP #94 §2), or has an attestation of a slot other than the duty's, both in a proposal and in a decided message"
 const RunnerConstructionBuilderEntriesAtCapDoc = "Test that the proposer-preferences runner can be constructed with 8 builder entries, the SIP #94 §5 cap"
@@ -293,3 +295,7 @@ const ProposerPreferencesTargetGasLimitOverrideAndLowScheduleDoc = "Tests two mo
 const ValCheckAttestationMinoritySlashableLastShareDoc = "Tests attestation value check rejecting a vote that is slashable for the last of the shares only: every share is checked, not only the first"
 const ValCheckAttestationInvalidIndexAboveTwoDoc = "Tests attestation value check rejecting attestation data indices 3 and the largest uint64 (SIP #94 §2: only 0 and 1 are valid)"
 const PTCAttesterAbstainAfterObservedDutyDoc = "Tests that an abstaining duty does not keep the previous duty's observation (SIP #94 §3): after a duty with a frozen observation, a duty for a slot with no block freezes nothing, so a peer partial for that slot is rejected for lack of an observation"
+
+// Documentation for valcheckcontribution tests
+const ValCheckContributionSlotsDoc = "Tests the slot rules of the sync committee contribution value check: a value whose duty slot is not the running duty's is rejected, and so is one with a contribution of another slot than the duty's; a value with every slot matching is accepted"
+const ValCheckContributionContributionsDoc = "Tests the rules of the sync committee contribution value check on the list of contributions: a value with no contribution is rejected, and so is one that holds a contribution twice, as the post-consensus round would reject every operator's signatures for either; two contributions of one subcommittee that differ are accepted"

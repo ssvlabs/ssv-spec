@@ -4,8 +4,9 @@ import (
 	"crypto/rsa"
 	"fmt"
 
-	"github.com/ssvlabs/ssv-spec/qbft"
+	"github.com/attestantio/go-eth2-client/spec/phase0"
 
+	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
@@ -16,14 +17,14 @@ import (
 // InvalidDecidedValue tests an invalid decided value ValidatorConsensusData.Validate() != nil (unknown duty role)
 func InvalidDecidedValue() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	consensusDataByts := func() []byte {
-		// Slot is the running duty's: the §4 running-slot bind rejects a mismatched value first, but the
-		// invalidity under test is the unknown duty role (Type 100), caught by Validate().
+	consensusDataByts := func(slot phase0.Slot) []byte {
+		// The slot is the running duty's: the value check's running-slot bind rejects a mismatched value first, but
+		// the invalidity under test is the unknown duty role (Type 100), caught by Validate().
 		cd := &types.ValidatorConsensusData{
 			Duty: types.ValidatorDuty{
 				Type:                    100,
 				PubKey:                  testingutils.TestingValidatorPubKey,
-				Slot:                    testingutils.TestingDutySlotV(gloas.DataVersionGloas),
+				Slot:                    slot,
 				ValidatorIndex:          testingutils.TestingValidatorIndex,
 				CommitteeIndex:          3,
 				CommitteesAtSlot:        36,
@@ -68,7 +69,7 @@ func InvalidDecidedValue() tests.SpecTest {
 						[]types.OperatorID{1, 2, 3},
 						qbft.Height(testingutils.TestingDutySlot),
 						testingutils.SyncCommitteeContributionMsgID,
-						consensusDataByts(),
+						consensusDataByts(testingutils.TestingDutySlot),
 					),
 				},
 				PostDutyRunnerStateRoot: "aff4af0dbbead81d6cb9dd4ff734d4660712a8b5ab8e9016a3f86e2c2ead7549",
@@ -93,7 +94,7 @@ func InvalidDecidedValue() tests.SpecTest {
 						[]types.OperatorID{1, 2, 3},
 						qbft.Height(testingutils.TestingDutySlotV(gloas.DataVersionGloas)),
 						testingutils.ProposerMsgID,
-						consensusDataByts(),
+						consensusDataByts(testingutils.TestingDutySlotV(gloas.DataVersionGloas)),
 					),
 				},
 				PostDutyRunnerStateRoot: "d03cef76867bcb4540191a8e93a735b460ce5844271f718508a3821c404331a2",
@@ -123,7 +124,7 @@ func InvalidDecidedValue() tests.SpecTest {
 					[]types.OperatorID{1, 2, 3},
 					qbft.Height(testingutils.TestingDutySlotV(version)),
 					testingutils.AggregatorMsgID,
-					consensusDataByts(),
+					consensusDataByts(testingutils.TestingDutySlotV(version)),
 				),
 			},
 			PostDutyRunnerStateRoot: "a93047858c5597f2b1de078a566e6b0227a217e10758a741ff7a2ed9e0a87d96",

@@ -61,6 +61,14 @@ func Slots() tests.SpecTest {
 				Input:             input(dutySlot + 1),
 				ExpectedErrorCode: types.AggregatorAggregateSlotMismatchErrorCode,
 			},
+			{
+				Name:              "aggregate slot below duty slot",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleAggregator,
+				DutySlot:          dutySlot,
+				Input:             input(dutySlot - 1),
+				ExpectedErrorCode: types.AggregatorAggregateSlotMismatchErrorCode,
+			},
 		},
 	)
 }

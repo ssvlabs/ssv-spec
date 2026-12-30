@@ -31,6 +31,8 @@ func GloasBlocks() tests.SpecTest {
 	gloasBlockBytes := testingutils.TestingBeaconBlockBytesV(gloas.DataVersionGloas)
 
 	slotMismatchBlock := testingutils.TestingGloasProposalDataBytes(gloasDuty.Slot + 100)
+	// The same pin from the other side: a block of the slot before the duty's.
+	slotBelowBlock := testingutils.TestingGloasProposalDataBytes(gloasDuty.Slot - 1)
 	// A self-build value (the fixture bid is self-build) with a zero payload_root trips the §4 presence rule.
 	selfBuildZeroPayloadRoot, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlock(gloasDuty.Slot)}).MarshalSSZ()
 	if err != nil {
@@ -40,6 +42,13 @@ func GloasBlocks() tests.SpecTest {
 	wrongProposerBlock := gloas.TestingBeaconBlock(gloasDuty.Slot)
 	wrongProposerBlock.ProposerIndex = gloasDuty.ValidatorIndex + 1
 	wrongProposerIndexBytes, err := (&gloas.GloasProposalData{Block: wrongProposerBlock, PayloadRoot: testingutils.TestingGloasPayloadRoot}).MarshalSSZ()
+	if err != nil {
+		panic(err.Error())
+	}
+	// The same pin from the other side: a proposer index below the duty's validator's.
+	proposerBelowBlock := gloas.TestingBeaconBlock(gloasDuty.Slot)
+	proposerBelowBlock.ProposerIndex = gloasDuty.ValidatorIndex - 1
+	proposerIndexBelowBytes, err := (&gloas.GloasProposalData{Block: proposerBelowBlock, PayloadRoot: testingutils.TestingGloasPayloadRoot}).MarshalSSZ()
 	if err != nil {
 		panic(err.Error())
 	}
@@ -87,6 +96,13 @@ func GloasBlocks() tests.SpecTest {
 				ExpectedErrorCode: types.ProposerBlockSlotMismatchErrorCode,
 			},
 			{
+				Name:              "block slot below duty slot",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleProposer,
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: slotBelowBlock}),
+				ExpectedErrorCode: types.ProposerBlockSlotMismatchErrorCode,
+			},
+			{
 				// SIP #94 §4: the block's proposer index must equal the duty's validator (whose key the
 				// cluster signs the block root with); a mismatch would have the cluster sign a block the
 				// beacon node rejects, losing the slot.
@@ -94,6 +110,13 @@ func GloasBlocks() tests.SpecTest {
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
 				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: wrongProposerIndexBytes}),
+				ExpectedErrorCode: types.ProposerBlockProposerIndexMismatchErrorCode,
+			},
+			{
+				Name:              "block proposer index below duty validator index",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleProposer,
+				Input:             encode(&types.ValidatorConsensusData{Duty: *gloasDuty, Version: gloas.DataVersionGloas, DataSSZ: proposerIndexBelowBytes}),
 				ExpectedErrorCode: types.ProposerBlockProposerIndexMismatchErrorCode,
 			},
 			{

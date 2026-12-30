@@ -46,11 +46,12 @@ func committeeDutySlotF(runner *ssv.Runner) func() phase0.Slot {
 	}
 }
 
-// runningDutySlotF resolves the running duty's slot for the running-slot bind of the proposer and aggregator
-// value checks (ProposerValueCheckF, AggregatorValueCheckF). It reports 0 — "no running duty" — when the
-// runner has not started one, so the bind is skipped rather than compared against a stand-in slot; a duty of
-// slot 0, the genesis slot, skips it too. A missing runner means the construction site never back-patched
-// the reference, a wiring bug, so it fails loudly rather than silently skipping the bind on every value.
+// runningDutySlotF resolves the running duty's slot for the running-slot bind of the proposer, aggregator and
+// sync committee contribution value checks (ProposerValueCheckF, AggregatorValueCheckF,
+// SyncCommitteeContributionValueCheckF). It reports 0 — "no running duty" — when the runner has not started one,
+// so the bind is skipped rather than compared against a stand-in slot; a duty of slot 0, the genesis slot, skips
+// it too. A missing runner means the construction site never back-patched the reference, a wiring bug, so it
+// fails loudly rather than silently skipping the bind on every value.
 func runningDutySlotF(runner *ssv.Runner) func() phase0.Slot {
 	return func() phase0.Slot {
 		if runner == nil || *runner == nil {
@@ -86,7 +87,7 @@ func testingValueCheckF(
 			runningDutySlotF(runner))
 	case types.RoleSyncCommitteeContribution:
 		return ssv.SyncCommitteeContributionValueCheckF(signer, types.BeaconTestNetwork, share.ValidatorPubKey,
-			share.ValidatorIndex)
+			share.ValidatorIndex, runningDutySlotF(runner))
 	default:
 		return nil
 	}
