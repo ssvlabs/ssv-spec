@@ -15,7 +15,7 @@ var TestingQBFTRootData = func() [32]byte {
 	return sha256.Sum256(TestingQBFTFullData)
 }()
 
-var TestingCutOffRound = qbft.Round(15)
+var TestingCutOffRound = qbft.Round(qbft.CutoffRound)
 
 var TestingOperatorSigner = func(keySet *TestKeySet) *types.OperatorSigner {
 	return NewOperatorSigner(keySet, 1)
