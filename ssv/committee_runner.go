@@ -236,12 +236,12 @@ func (cr CommitteeRunner) ProcessPostConsensus(signedMsg *types.PartialSignature
 			// Get the beacon object related to root
 			validatorObjs, exists := beaconObjects[validator]
 			if !exists {
-				anyErr = errors.Wrap(err, "could not find beacon object for validator")
+				anyErr = errors.New("could not find beacon object for validator")
 				continue
 			}
 			sszObject, exists := validatorObjs[root]
 			if !exists {
-				anyErr = errors.Wrap(err, "could not find beacon object for validator")
+				anyErr = errors.New("could not find beacon object for validator")
 				continue
 			}
 
@@ -267,6 +267,9 @@ func (cr CommitteeRunner) ProcessPostConsensus(signedMsg *types.PartialSignature
 		}
 	}
 
+	// A failed submit does not hold back the other one: its error is returned after both, and its duties stay
+	// unsubmitted, so the duty is not finished.
+
 	// Submit multiple attestations
 	attestations := make([]*spec.VersionedAttestation, 0, len(attestationsToSubmit))
 	for _, att := range attestationsToSubmit {
@@ -275,11 +278,13 @@ func (cr CommitteeRunner) ProcessPostConsensus(signedMsg *types.PartialSignature
 
 	if len(attestations) > 0 {
 		if err := cr.beacon.SubmitAttestations(attestations); err != nil {
-			return errors.Wrap(err, "could not submit to Beacon chain reconstructed attestation")
-		}
-		// Record successful submissions
-		for validator := range attestationsToSubmit {
-			cr.RecordSubmission(types.BNRoleAttester, validator)
+			anyErr = types.WrapError(types.CommitteeAttestationSubmitFailedErrorCode,
+				errors.Wrap(err, "could not submit to Beacon chain reconstructed attestation"))
+		} else {
+			// Record successful submissions
+			for validator := range attestationsToSubmit {
+				cr.RecordSubmission(types.BNRoleAttester, validator)
+			}
 		}
 	}
 
@@ -290,11 +295,13 @@ func (cr CommitteeRunner) ProcessPostConsensus(signedMsg *types.PartialSignature
 	}
 	if len(syncCommitteeMessages) > 0 {
 		if err := cr.beacon.SubmitSyncMessages(syncCommitteeMessages); err != nil {
-			return errors.Wrap(err, "could not submit to Beacon chain reconstructed signed sync committee")
-		}
-		// Record successful submissions
-		for validator := range syncCommitteeMessagesToSubmit {
-			cr.RecordSubmission(types.BNRoleSyncCommittee, validator)
+			anyErr = types.WrapError(types.CommitteeSyncMessageSubmitFailedErrorCode,
+				errors.Wrap(err, "could not submit to Beacon chain reconstructed signed sync committee"))
+		} else {
+			// Record successful submissions
+			for validator := range syncCommitteeMessagesToSubmit {
+				cr.RecordSubmission(types.BNRoleSyncCommittee, validator)
+			}
 		}
 	}
 
