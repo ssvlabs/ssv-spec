@@ -262,6 +262,7 @@ var AllTests = []tests.TestF{
 	valcheckaggregator.LongAggregationBits,
 	valcheckaggregator.AggregatorIndex,
 	valcheckaggregator.Slots,
+	valcheckaggregator.ValueSize,
 
 	valcheckcontribution.Slots,
 	valcheckcontribution.Contributions,

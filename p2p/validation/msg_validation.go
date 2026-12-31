@@ -28,10 +28,17 @@ func MsgValidation(runner ssv.Runner) MsgValidatorFunc {
 
 		switch signedSSVMsg.SSVMessage.GetType() {
 		case types.SSVConsensusMsgType:
+			if ValidateFullDataSize(signedSSVMsg) != nil {
+				return pubsub.ValidationIgnore
+			}
 			if validateConsensusMsg(runner, signedSSVMsg) != nil {
 				return pubsub.ValidationReject
 			}
 		case types.SSVPartialSignatureMsgType:
+			// Full data is a consensus message's value. A partial signature message has none.
+			if len(signedSSVMsg.FullData) > 0 {
+				return pubsub.ValidationReject
+			}
 			if validatePartialSigMsg(runner, signedSSVMsg.SSVMessage.Data) != nil {
 				return pubsub.ValidationReject
 			}
