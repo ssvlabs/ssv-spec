@@ -115,6 +115,7 @@ var AllTests = []SpecTest{
 	payloadattestationmessage.PayloadAttestationMessageEncoding(),
 	signedbeaconblock.SignedBeaconBlockEncoding(),
 	signedbeaconblock.SignedBeaconBlockDevnet6Encoding(),
+	signedbeaconblock.SignedBeaconBlockDevnet8ChainRoot(),
 	signedexecutionpayloadbid.SignedExecutionPayloadBidEncoding(),
 	blindedexecutionpayloadenvelope.BlindedExecutionPayloadEnvelopeEncoding(),
 	blindedexecutionpayloadenvelope.BlindedExecutionPayloadEnvelopeFixedRoot(),
