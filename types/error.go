@@ -147,6 +147,11 @@ const (
 	MsgValidationLateMessageErrorCode
 	MsgValidationTooManyDutiesPerEpochErrorCode
 
+	// A submit that the beacon node refuses, after the post-consensus quorum.
+	CommitteeAttestationSubmitFailedErrorCode
+	CommitteeSyncMessageSubmitFailedErrorCode
+	SyncCommitteeContributionSubmitFailedErrorCode
+
 	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
 	errorCodesEnd
 )

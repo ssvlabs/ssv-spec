@@ -3,6 +3,7 @@ package testingutils
 import (
 	"encoding/hex"
 	"fmt"
+	"slices"
 
 	"github.com/attestantio/go-eth2-client/spec"
 	"github.com/attestantio/go-eth2-client/spec/altair"
@@ -33,6 +34,13 @@ type TestingBeaconNode struct {
 	wrongPayloadAttestationSlot bool
 	// failBlockSubmit makes SubmitBeaconBlock fail without recording the block (SIP #94 §6 reveal-on-attempt).
 	failBlockSubmit bool
+	// failAttestationSubmit and failSyncMessageSubmit make SubmitAttestations and SubmitSyncMessages fail without
+	// recording anything.
+	failAttestationSubmit bool
+	failSyncMessageSubmit bool
+	// failContributionSubmitSubnets holds the subnets whose contribution SubmitSignedContributionAndProof refuses,
+	// without recording it.
+	failContributionSubmitSubnets []uint64
 	// failProposerDutiesDependentRoot makes ProposerDutiesDependentRoot fail (SIP #94 §5).
 	failProposerDutiesDependentRoot bool
 	// attestationDataIndex, when set, is the index GetAttestationData returns in place of the fixture's (SIP #94
@@ -85,6 +93,21 @@ func (bn *TestingBeaconNode) SetFailBlockSubmit(v bool) {
 	bn.failBlockSubmit = v
 }
 
+// SetFailAttestationSubmit FOR TESTING ONLY!! sets failAttestationSubmit
+func (bn *TestingBeaconNode) SetFailAttestationSubmit(v bool) {
+	bn.failAttestationSubmit = v
+}
+
+// SetFailSyncMessageSubmit FOR TESTING ONLY!! sets failSyncMessageSubmit
+func (bn *TestingBeaconNode) SetFailSyncMessageSubmit(v bool) {
+	bn.failSyncMessageSubmit = v
+}
+
+// SetFailContributionSubmitSubnets FOR TESTING ONLY!! sets failContributionSubmitSubnets
+func (bn *TestingBeaconNode) SetFailContributionSubmitSubnets(subnets []uint64) {
+	bn.failContributionSubmitSubnets = subnets
+}
+
 // SetFailProposerDutiesDependentRoot FOR TESTING ONLY!! sets failProposerDutiesDependentRoot
 func (bn *TestingBeaconNode) SetFailProposerDutiesDependentRoot(v bool) {
 	bn.failProposerDutiesDependentRoot = v
@@ -124,6 +147,9 @@ func (bn *TestingBeaconNode) GetAttestationData(slot phase0.Slot) (*phase0.Attes
 // Note: The test is concerned with what should be sent on the wire. Thus, attestations are converted into a
 // SingleAttestation object as in the Ethereum spec.
 func (bn *TestingBeaconNode) SubmitAttestations(attestations []*spec.VersionedAttestation) error {
+	if bn.failAttestationSubmit {
+		return fmt.Errorf("forced attestation submit failure")
+	}
 	for _, att := range attestations {
 		if att.Version != gloas.DataVersionGloas {
 			panic("unsupported version")
@@ -235,8 +261,11 @@ func (bn *TestingBeaconNode) GetSyncMessageBlockRoot(slot phase0.Slot) (phase0.R
 	return TestingSyncCommitteeBlockRoot, gloas.DataVersionGloas, nil
 }
 
-// SubmitSyncMessage submits a signed sync committee msg
+// SubmitSyncMessages submits signed sync committee messages
 func (bn *TestingBeaconNode) SubmitSyncMessages(msgs []*altair.SyncCommitteeMessage) error {
+	if bn.failSyncMessageSubmit {
+		return fmt.Errorf("forced sync committee message submit failure")
+	}
 	for _, msg := range msgs {
 		r, _ := msg.HashTreeRoot()
 		bn.BroadcastedRoots = append(bn.BroadcastedRoots, r)
@@ -279,6 +308,9 @@ func (bn *TestingBeaconNode) GetSyncCommitteeContribution(slot phase0.Slot, sele
 
 // SubmitSignedContributionAndProof broadcasts to the network
 func (bn *TestingBeaconNode) SubmitSignedContributionAndProof(contribution *altair.SignedContributionAndProof) error {
+	if slices.Contains(bn.failContributionSubmitSubnets, contribution.Message.Contribution.SubcommitteeIndex) {
+		return fmt.Errorf("forced contribution submit failure")
+	}
 	r, _ := contribution.HashTreeRoot()
 	bn.BroadcastedRoots = append(bn.BroadcastedRoots, r)
 	return nil

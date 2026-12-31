@@ -14,6 +14,13 @@ type BeaconNodeBehaviour struct {
 	ProducesOtherSelfBuildBlock bool `json:",omitempty"`
 	// FailBlockSubmit makes the block submit fail without recording the block (SIP #94 §6).
 	FailBlockSubmit bool `json:",omitempty"`
+	// FailAttestationSubmit and FailSyncMessageSubmit make the attestations submit and the sync committee messages
+	// submit fail without recording anything.
+	FailAttestationSubmit bool `json:",omitempty"`
+	FailSyncMessageSubmit bool `json:",omitempty"`
+	// FailContributionSubmitSubnets holds the subnets whose sync committee contribution the submit refuses,
+	// without recording it.
+	FailContributionSubmitSubnets []uint64 `json:",omitempty"`
 	// WrongPayloadAttestationSlot makes the payload attestation data carry a slot other than the requested one
 	// (SIP #94 §3).
 	WrongPayloadAttestationSlot bool `json:",omitempty"`
@@ -42,6 +49,9 @@ func (b *BeaconNodeBehaviour) Apply(bn *testingutils.TestingBeaconNode) {
 	bn.SetProducesExternalBid(b.ProducesExternalBid)
 	bn.SetProducesOtherSelfBuildBlock(b.ProducesOtherSelfBuildBlock)
 	bn.SetFailBlockSubmit(b.FailBlockSubmit)
+	bn.SetFailAttestationSubmit(b.FailAttestationSubmit)
+	bn.SetFailSyncMessageSubmit(b.FailSyncMessageSubmit)
+	bn.SetFailContributionSubmitSubnets(b.FailContributionSubmitSubnets)
 	bn.SetWrongPayloadAttestationSlot(b.WrongPayloadAttestationSlot)
 	bn.SetFailProposerDutiesDependentRoot(b.FailProposerDutiesDependentRoot)
 	bn.SetAttestationDataIndex(b.AttestationDataIndex)

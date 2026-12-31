@@ -3,6 +3,7 @@ package ssv
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
 	"github.com/attestantio/go-eth2-client/spec/altair"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
@@ -21,6 +22,9 @@ type SyncCommitteeAggregatorRunner struct {
 	signer         types.BeaconSigner
 	operatorSigner *types.OperatorSigner
 	valCheck       qbft.ProposedValueCheckF
+	// submittedContributions holds the signing roots of the running duty's contributions that the beacon node
+	// accepted.
+	submittedContributions []phase0.Root
 }
 
 func NewSyncCommitteeAggregatorRunner(
@@ -257,8 +261,9 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPostConsensus(signedMsg *types.Pa
 	}
 
 	// Each contribution is submitted when its root gets a quorum of valid signatures, whatever becomes of the
-	// others: a root that an invalid one costs its quorum returns to it alone, on a later message.
-	var reconstructErr error
+	// others: a root that an invalid one costs its quorum returns to it alone, on a later message, and a
+	// contribution that the beacon node refuses does not hold back the next one.
+	var reconstructErr, submitErr error
 	for _, root := range roots {
 		specSig, err := r.BaseRunner.reconstructQuorumSig(r.GetState().PostConsensusContainer, root, r.GetShare())
 		if err != nil {
@@ -278,18 +283,26 @@ func (r *SyncCommitteeAggregatorRunner) ProcessPostConsensus(signedMsg *types.Pa
 			}
 
 			if err := r.GetBeaconNode().SubmitSignedContributionAndProof(signedContribAndProof); err != nil {
-				return errors.Wrap(err, "could not submit to Beacon chain reconstructed contribution and proof")
+				submitErr = types.WrapError(types.SyncCommitteeContributionSubmitFailedErrorCode,
+					errors.Wrap(err, "could not submit to Beacon chain reconstructed contribution and proof"))
+			} else {
+				r.submittedContributions = append(r.submittedContributions, contribAndProofRoot)
 			}
 			break
 		}
+	}
+	// A failed submit's error is returned ahead of an invalid signature's, as in the committee runner.
+	if submitErr != nil {
+		return submitErr
 	}
 	if reconstructErr != nil {
 		return reconstructErr
 	}
 
-	// The duty is finished once every contribution is submitted: once every root has its quorum.
+	// The duty is finished once every contribution is submitted. A quorum does not show that: the beacon node
+	// may have refused the contribution, which is not submitted again.
 	for _, contribAndProofRoot := range contribAndProofRoots {
-		if !r.GetState().PostConsensusContainer.HasQuorum(r.GetShare().ValidatorIndex, contribAndProofRoot) {
+		if !slices.Contains(r.submittedContributions, contribAndProofRoot) {
 			return nil
 		}
 	}
@@ -402,6 +415,9 @@ func (r *SyncCommitteeAggregatorRunner) expectedPostConsensusSigningRoots() ([]P
 // 3) Once consensus decides, sign partial contribution data (for each subcommittee) and broadcast
 // 4) collect 2f+1 partial sigs, reconstruct and broadcast valid SignedContributionAndProof (for each subcommittee) sig to the BN
 func (r *SyncCommitteeAggregatorRunner) executeDuty(duty types.Duty) error {
+	// a new duty has nothing submitted
+	r.submittedContributions = nil
+
 	// sign selection proofs
 	msgs := &types.PartialSignatureMessages{
 		Type:     types.ContributionProofs,

@@ -148,8 +148,11 @@ func TestErrorCodes(t *testing.T) {
 		{"MsgValidationEarlyMessageErrorCode", MsgValidationEarlyMessageErrorCode, 132},
 		{"MsgValidationLateMessageErrorCode", MsgValidationLateMessageErrorCode, 133},
 		{"MsgValidationTooManyDutiesPerEpochErrorCode", MsgValidationTooManyDutiesPerEpochErrorCode, 134},
+		{"CommitteeAttestationSubmitFailedErrorCode", CommitteeAttestationSubmitFailedErrorCode, 135},
+		{"CommitteeSyncMessageSubmitFailedErrorCode", CommitteeSyncMessageSubmitFailedErrorCode, 136},
+		{"SyncCommitteeContributionSubmitFailedErrorCode", SyncCommitteeContributionSubmitFailedErrorCode, 137},
 	} {
 		require.Equal(t, tc.want, tc.got, tc.name)
 	}
-	require.Equal(t, 135, errorCodesEnd, "a code was added or removed: pin it in the table above")
+	require.Equal(t, 138, errorCodesEnd, "a code was added or removed: pin it in the table above")
 }
