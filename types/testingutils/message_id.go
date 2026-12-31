@@ -19,15 +19,19 @@ var AggregatorMsgID = func() []byte {
 }()
 
 var CommitteeMsgID = func(keySet *TestKeySet) []byte {
+	return CommitteeMsgIDWithRole(keySet, types.RoleCommittee)
+}
 
-	// Identifier
+// CommitteeMsgIDWithRole returns the message ID of the key set's committee for the given role. For another role
+// than the committee's, it is an identifier that differs from CommitteeMsgID in the role alone.
+var CommitteeMsgIDWithRole = func(keySet *TestKeySet, role types.RunnerRole) []byte {
 	committee := make([]uint64, 0)
 	for _, op := range keySet.Committee() {
 		committee = append(committee, op.Signer)
 	}
 	committeeID := types.GetCommitteeID(committee)
 
-	ret := types.NewCommitteeMsgID(TestingSSVDomainType, committeeID, types.RoleCommittee)
+	ret := types.NewCommitteeMsgID(TestingSSVDomainType, committeeID, role)
 	return ret[:]
 }
 
