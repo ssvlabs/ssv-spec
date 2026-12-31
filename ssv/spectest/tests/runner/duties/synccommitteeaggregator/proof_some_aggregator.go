@@ -6,6 +6,7 @@ import (
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -30,6 +31,21 @@ func SomeAggregatorQuorum() tests.SpecTest {
 		"",
 		ks,
 	)
+
+	// Proofs 0 and 2 are aggregators, so the value holds their two contributions and leaves out proof 1's.
+	aggregators := types.Contributions{testingutils.TestingContributionsData[0], testingutils.TestingContributionsData[2]}
+	dataSSZ, err := aggregators.MarshalSSZ()
+	if err != nil {
+		panic(err.Error())
+	}
+	test.ExpectedStartValue, err = (&types.ValidatorConsensusData{
+		Duty:    testingutils.TestingSyncCommitteeContributionDuty,
+		Version: gloas.DataVersionGloas,
+		DataSSZ: dataSSZ,
+	}).Encode()
+	if err != nil {
+		panic(err.Error())
+	}
 
 	return test
 }

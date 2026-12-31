@@ -22,6 +22,9 @@ func Contributions() tests.SpecTest {
 	secondRepeated := contributions()
 	secondRepeated = append(secondRepeated, contributions()[1])
 
+	thirdRepeated := contributions()
+	thirdRepeated = append(thirdRepeated, contributions()[2])
+
 	sameSubcommittee := contributions()
 	sameSubcommittee[2].Contribution.SubcommitteeIndex = sameSubcommittee[1].Contribution.SubcommitteeIndex
 
@@ -56,6 +59,14 @@ func Contributions() tests.SpecTest {
 				RunnerRole:        types.RoleSyncCommitteeContribution,
 				DutySlot:          dutySlot,
 				Input:             valueOf(secondRepeated),
+				ExpectedErrorCode: types.SyncCommitteeContributionRepeatedErrorCode,
+			},
+			{
+				Name:              "third contribution repeated",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				DutySlot:          dutySlot,
+				Input:             valueOf(thirdRepeated),
 				ExpectedErrorCode: types.SyncCommitteeContributionRepeatedErrorCode,
 			},
 			{

@@ -25,7 +25,10 @@ type SyncCommitteeAggregatorProofSpecTest struct {
 	PostDutyRunnerState     string
 	ProofRootsMap           map[string]bool // if true then root returned from beacon node will be an aggregator
 	ExpectedError           string
-	PrivateKeys             *testingutils.PrivateKeyInfo
+	// ExpectedStartValue, when set, is the value the duty's QBFT instance must start with: the contributions of
+	// the aggregator subnets only.
+	ExpectedStartValue []byte
+	PrivateKeys        *testingutils.PrivateKeyInfo
 
 	// consts for proof spectest
 	OperatorID types.OperatorID // used as the testing committee member's operator id
@@ -43,6 +46,11 @@ func (test *SyncCommitteeAggregatorProofSpecTest) Run(t *testing.T) {
 		require.EqualError(t, lastErr, test.ExpectedError)
 	} else {
 		require.NoError(t, lastErr)
+	}
+
+	if test.ExpectedStartValue != nil {
+		require.NotNil(t, r.GetBaseRunner().State.RunningInstance, "no QBFT instance started")
+		require.Equal(t, test.ExpectedStartValue, r.GetBaseRunner().State.RunningInstance.StartValue)
 	}
 
 	// post root

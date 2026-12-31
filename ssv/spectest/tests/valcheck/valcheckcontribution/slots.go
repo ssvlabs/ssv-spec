@@ -78,6 +78,14 @@ func Slots() tests.SpecTest {
 				Input:             inputAt(0, dutySlot+1),
 				ExpectedErrorCode: types.SyncCommitteeContributionSlotMismatchErrorCode,
 			},
+			{
+				Name:              "second contribution of another slot",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				DutySlot:          dutySlot,
+				Input:             inputAt(1, dutySlot+1),
+				ExpectedErrorCode: types.SyncCommitteeContributionSlotMismatchErrorCode,
+			},
 		},
 	)
 }
