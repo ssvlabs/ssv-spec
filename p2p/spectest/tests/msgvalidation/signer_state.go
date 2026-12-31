@@ -33,6 +33,26 @@ func SignerState() *MultiSpecTest {
 					received(ptcSecond(1, dutySlot), "peer-1", dutySlot, onTime),
 				},
 			},
+			{
+				Name:   "two validators of one committee, the second at a lower slot",
+				Duties: Duties{PTCSlots: []phase0.Slot{dutySlot + 1}, SecondValidator: secondValidator(dutySlot)},
+				Messages: []*ReceivedMessage{
+					received(ptc(1, dutySlot+1), "peer-1", dutySlot+1, onTime),
+					// The first validator's slot is no slot the signer advanced past for the second validator.
+					received(ptcSecond(1, dutySlot), "peer-1", dutySlot+1, onTime),
+				},
+			},
+			{
+				Name:   "two validators of one committee, the first one's duties used up",
+				Duties: Duties{PTCSlots: []phase0.Slot{dutySlot, dutySlot + 1}, SecondValidator: secondValidator(dutySlot + 2)},
+				Messages: []*ReceivedMessage{
+					received(ptc(1, dutySlot), "peer-1", dutySlot, onTime),
+					received(ptc(1, dutySlot+1), "peer-1", dutySlot+1, onTime),
+					// The first validator has sent for as many slots of the epoch as a PTC attester may. The second
+					// validator's first duty is counted on its own.
+					received(ptcSecond(1, dutySlot+2), "peer-1", dutySlot+2, onTime),
+				},
+			},
 		},
 	)
 }

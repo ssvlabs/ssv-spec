@@ -48,6 +48,10 @@ func SyncCommitteeContributionSelectionProofs() tests.SpecTest {
 	ofSubnets := func(operator types.OperatorID) *types.PartialSignatureMessages {
 		return testingutils.PreConsensusContributionProofSubnetsMsg(ks.Shares[operator], ks.Shares[operator], operator, operator, subnets)
 	}
+	apart := []uint64{1, 0, 1}
+	ofApart := func(operator types.OperatorID) *types.PartialSignatureMessages {
+		return testingutils.PreConsensusContributionProofSubnetsMsg(ks.Shares[operator], ks.Shares[operator], operator, operator, apart)
+	}
 	contributionsOfSubnets := testingutils.TestingContributionsDataForSlot(duty.Slot)[:2]
 
 	return tests.NewMultiMsgProcessingSpecTest(
@@ -78,6 +82,17 @@ func SyncCommitteeContributionSelectionProofs() tests.SpecTest {
 					ofSubnets(1), // broadcasts when starting a new duty
 				},
 				QBFTProposals: [][]byte{contributionValue(contributionsOfSubnets)},
+			},
+			{
+				Name:       "two sync committee indices of one subnet, apart",
+				Runner:     testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:       duty,
+				BeaconNode: &tests.BeaconNodeBehaviour{SyncCommitteeSubnets: apart},
+				Messages:   []*types.SignedSSVMessage{msg(ofApart(1)), msg(ofApart(2)), msg(ofApart(3))},
+				OutputMessages: []*types.PartialSignatureMessages{
+					ofApart(1), // broadcasts when starting a new duty
+				},
+				QBFTProposals: [][]byte{contributionValue(types.Contributions{testingutils.TestingContributionsDataForSlot(duty.Slot)[1], testingutils.TestingContributionsDataForSlot(duty.Slot)[0]})},
 			},
 			{
 				// Operator 3's first message leaves two subnets short of a quorum. Its second message brings one of

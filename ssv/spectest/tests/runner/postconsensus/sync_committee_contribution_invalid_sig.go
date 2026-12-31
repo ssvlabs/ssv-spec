@@ -104,6 +104,31 @@ func SyncCommitteeContributionInvalidSig7Operators() tests.SpecTest {
 				DontStartDuty:                 true,
 				ExpectedErrorCode:             types.ReconstructSignatureErrorCode,
 			},
+			{
+				// The mirror of the case above. Operator 5's message completes the quorums: the first contribution is
+				// submitted, the second is left one valid partial signature short and the third two. Operator 6's
+				// message brings the second back, and operator 7's the third, so the first root is the first to finish.
+				Name: "contributions that return to quorum one after the other, the first one first",
+				Runner: decideRunner(
+					testingutils.SyncCommitteeContributionRunner(ks),
+					&testingutils.TestingSyncCommitteeContributionDuty,
+					testingutils.TestSyncCommitteeContributionConsensusData,
+				),
+				Duty: &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages: []*types.SignedSSVMessage{
+					valid(1),
+					valid(2),
+					valid(3),
+					invalid(4, 2),
+					invalid(5, 1, 2),
+					valid(6),
+					valid(7),
+				},
+				BeaconBroadcastedRoots:        signedContributionRoots(ks, 0, 1, 2),
+				OrderedBeaconBroadcastedRoots: true,
+				DontStartDuty:                 true,
+				ExpectedErrorCode:             types.ReconstructSignatureErrorCode,
+			},
 		},
 		ks,
 	)

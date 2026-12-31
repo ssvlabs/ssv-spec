@@ -109,6 +109,7 @@ func TestValidatorRegistrationValues(t *testing.T) {
 // a rule may only reject for what the message itself shows. The vectors expect each rule's code as its error has
 // it, so they would follow a code that moved to another rule.
 func TestErrorClasses(t *testing.T) {
+	codes := make(map[int]string)
 	for _, tc := range []struct {
 		err     *Error
 		verdict Verdict
@@ -134,6 +135,9 @@ func TestErrorClasses(t *testing.T) {
 	} {
 		require.Equal(t, tc.verdict, VerdictOf(tc.err), tc.err.Error())
 		require.Equal(t, tc.code, tc.err.Code, tc.err.Error())
+		// Each of these rules has its own code, so a code names the rule that applied.
+		require.NotContains(t, codes, tc.code, "%s has the code of %s", tc.err.Error(), codes[tc.code])
+		codes[tc.code] = tc.err.Error()
 	}
 	require.Equal(t, Accept, VerdictOf(nil))
 }
