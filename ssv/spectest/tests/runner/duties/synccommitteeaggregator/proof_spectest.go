@@ -27,7 +27,7 @@ type SyncCommitteeAggregatorProofSpecTest struct {
 	ExpectedError           string
 	// ExpectedStartValue, when set, is the value the duty's QBFT instance must start with: the contributions of
 	// the aggregator subnets only.
-	ExpectedStartValue []byte
+	ExpectedStartValue []byte `json:",omitempty"`
 	PrivateKeys        *testingutils.PrivateKeyInfo
 
 	// consts for proof spectest

@@ -135,7 +135,7 @@ func TestErrorClasses(t *testing.T) {
 	} {
 		require.Equal(t, tc.verdict, VerdictOf(tc.err), tc.err.Error())
 		require.Equal(t, tc.code, tc.err.Code, tc.err.Error())
-		// Each rule has its own code, so a code names the rule that applied.
+		// Each of these rules has its own code, so a code names the rule that applied.
 		require.NotContains(t, codes, tc.code, "%s has the code of %s", tc.err.Error(), codes[tc.code])
 		codes[tc.code] = tc.err.Error()
 	}

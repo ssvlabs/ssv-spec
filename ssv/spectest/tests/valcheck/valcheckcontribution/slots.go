@@ -13,7 +13,7 @@ import (
 // Slots tests the two slot rules of the sync committee contribution value check: the value's duty slot is the
 // running duty's, and each contribution is of the duty's slot. DutySlot drives the running-slot provider. Each
 // rejected case breaks one rule only, and each rule is broken from either side. The second rule is also broken
-// by the first contribution alone: it holds for every one.
+// by the first and by the middle contribution alone: it holds for every one.
 func Slots() tests.SpecTest {
 	dutySlot := testingutils.TestingSyncCommitteeContributionDuty.Slot
 	// inputAt returns the value with its contribution at the place moved to the slot.
