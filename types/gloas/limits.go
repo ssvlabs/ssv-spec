@@ -47,11 +47,11 @@ type listLimit struct {
 
 // ValidateListLimits checks each of the block's lists against its Gloas limit (see the constants above). A block
 // over one is invalid on chain, so a cluster that signed it would lose the slot at publication.
-func (b *BeaconBlock) ValidateListLimits() error {
-	if b == nil || b.Body == nil {
+func ValidateListLimits(block *BeaconBlock) error {
+	if block == nil || block.Body == nil {
 		return fmt.Errorf("nil block body")
 	}
-	body := b.Body
+	body := block.Body
 	lists := []listLimit{
 		{"proposer slashings", len(body.ProposerSlashings), MaxProposerSlashings},
 		{"attester slashings", len(body.AttesterSlashings), MaxAttesterSlashings},

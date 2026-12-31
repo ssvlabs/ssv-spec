@@ -25,7 +25,7 @@ const (
 
 // The largest proposal the beacon chain accepts is far below the proposer's limit, unless its parent payload holds
 // many deposit requests, which the chain does not limit. It limits every other list of a Gloas block
-// (gloas.BeaconBlock.ValidateListLimits), and the aggregation bits and attesting indices by a slot's committees.
+// (gloas.ValidateListLimits), and the aggregation bits and attesting indices by a slot's committees.
 const (
 	// MaxSizeGloasProposalDataWithoutDepositRequests is the size of the largest GloasProposalData the beacon chain
 	// accepts whose parent payload holds no deposit requests.
