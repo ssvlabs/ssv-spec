@@ -3,7 +3,7 @@ module github.com/ssvlabs/ssv-spec
 go 1.25.0
 
 require (
-	github.com/OffchainLabs/go-bitfield v0.0.0-20251031151322-f427d04d8506
+	github.com/OffchainLabs/go-bitfield v0.0.0-20261020212435-260d98aec40c
 	github.com/attestantio/go-eth2-client v0.30.2
 	github.com/ethereum/go-ethereum v1.14.8
 	github.com/ferranbt/fastssz v0.1.4
