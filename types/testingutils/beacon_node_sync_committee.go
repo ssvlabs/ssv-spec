@@ -3,10 +3,10 @@ package testingutils
 import (
 	"encoding/hex"
 
+	"github.com/OffchainLabs/go-bitfield"
 	"github.com/attestantio/go-eth2-client/spec"
 	"github.com/attestantio/go-eth2-client/spec/altair"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	"github.com/prysmaticlabs/go-bitfield"
 
 	"github.com/ssvlabs/ssv-spec/types"
 )
@@ -55,7 +55,7 @@ var TestingSignedSyncCommitteeBlockRootSSZRootForKeyMap = func(ksMap map[phase0.
 // Sync Committee Contribution Objects
 // ==================================================
 
-var TestingContributionProofIndexes = []uint64{0, 129, 257}
+var TestingContributionProofIndexes = []uint64{0, 1, 2}
 var TestingContributionProofsSigned = func() []phase0.BLSSignature {
 	// signed with 3515c7d08e5affd729e9579f7588d30f2342ee6f6a9334acf006345262162c6f
 	byts1, _ := hex.DecodeString("b18833bb7549ec33e8ac414ba002fd45bb094ca300bd24596f04a434a89beea462401da7c6b92fb3991bd17163eb603604a40e8dd6781266c990023446776ff42a9313df26a0a34184a590e57fa4003d610c2fa214db4e7dec468592010298bc")
@@ -112,6 +112,39 @@ var TestingContributionsData = func() types.Contributions {
 	return d
 }()
 
+// TestingContribution returns the testing beacon node's contribution of the slot and the subnet, with the
+// selection proof.
+var TestingContribution = func(slot phase0.Slot, subnet uint64, proof phase0.BLSSignature) *types.Contribution {
+	return &types.Contribution{
+		SelectionProofSig: proof,
+		Contribution: altair.SyncCommitteeContribution{
+			Slot:              slot,
+			BeaconBlockRoot:   TestingSyncCommitteeBlockRoot,
+			SubcommitteeIndex: subnet,
+			AggregationBits:   bitfield.NewBitvector128(),
+			Signature:         phase0.BLSSignature{},
+		},
+	}
+}
+
+// TestingContributionProof returns the validator's selection proof for the slot and the subnet: what the
+// cluster's partial selection proofs reconstruct to. At TestingDutySlot it is TestingContributionProofsSigned's.
+var TestingContributionProof = func(ks *TestKeySet, slot phase0.Slot, subnet uint64) phase0.BLSSignature {
+	return signBeaconObjectAtSlot(&altair.SyncAggregatorSelectionData{Slot: slot, SubcommitteeIndex: subnet},
+		types.DomainSyncCommitteeSelectionProof, ks, slot)
+}
+
+// TestingContributionsDataForSlot returns the contributions that a duty of the testing validator at the slot
+// gets from the testing beacon node: one per subnet, each with the validator's selection proof. At TestingDutySlot
+// they are TestingContributionsData.
+var TestingContributionsDataForSlot = func(slot phase0.Slot) types.Contributions {
+	ret := make(types.Contributions, 0, len(TestingContributionProofIndexes))
+	for _, subnet := range TestingContributionProofIndexes {
+		ret = append(ret, TestingContribution(slot, subnet, TestingContributionProof(Testing4SharesSet(), slot, subnet)))
+	}
+	return ret
+}
+
 var TestingContributionsDataBytes = func() []byte {
 	ret, _ := TestingContributionsData.MarshalSSZ()
 	return ret
@@ -136,34 +169,38 @@ var TestingSignedSyncCommitteeContributions = func(
 // Sync Committee Contribution Duty
 // ==================================================
 
-var TestingSyncCommitteeContributionDuty = TestingAggregatorCommitteeDutyOnlySyncCommittee()
+var TestingSyncCommitteeContributionDuty = types.ValidatorDuty{
+	Type:                          types.BNRoleSyncCommitteeContribution,
+	PubKey:                        TestingValidatorPubKey,
+	Slot:                          TestingDutySlot,
+	ValidatorIndex:                TestingValidatorIndex,
+	CommitteeIndex:                3,
+	CommitteesAtSlot:              36,
+	CommitteeLength:               128,
+	ValidatorCommitteeIndex:       11,
+	ValidatorSyncCommitteeIndices: TestingContributionProofIndexes,
+}
 
-var TestingSyncCommitteeContributionDutyFirstSlot = func() *types.AggregatorCommitteeDuty {
-	d := TestingAggregatorCommitteeDutyOnlySyncCommittee()
-	d.Slot = 0
-	for i := range d.ValidatorDuties {
-		d.ValidatorDuties[i].Slot = 0
-	}
-	return d
-}()
+var TestingSyncCommitteeContributionDutyFirstSlot = types.ValidatorDuty{
+	Type:                          types.BNRoleSyncCommitteeContribution,
+	PubKey:                        TestingValidatorPubKey,
+	Slot:                          0,
+	ValidatorIndex:                TestingValidatorIndex,
+	CommitteeIndex:                3,
+	CommitteesAtSlot:              36,
+	CommitteeLength:               128,
+	ValidatorCommitteeIndex:       11,
+	ValidatorSyncCommitteeIndices: TestingContributionProofIndexes,
+}
 
-var TestingSyncCommitteeContributionNexEpochDuty = func() *types.AggregatorCommitteeDuty {
-	d := TestingAggregatorCommitteeDutyOnlySyncCommittee()
-	d.Slot = TestingDutySlot2
-	for i := range d.ValidatorDuties {
-		d.ValidatorDuties[i].Slot = TestingDutySlot2
-	}
-	return d
-}()
-
-var TestingSyncCommitteeContributionDutyWithValidatorContributionIndices = func(contributionIndices []types.ValidatorSyncCommitteeIndex) *types.AggregatorCommitteeDuty {
-	return TestingAggregatorCommitteeDutyWithParams(
-		TestingDutySlotV(spec.DataVersionPhase0),
-		[]int{},
-		[]int{TestingValidatorIndex},
-		TestingCommitteeIndex,
-		TestingCommitteesAtSlot,
-		TestingCommitteeLenght,
-		TestingValidatorCommitteeIndex,
-		contributionIndices)
+var TestingSyncCommitteeContributionNexEpochDuty = types.ValidatorDuty{
+	Type:                          types.BNRoleSyncCommitteeContribution,
+	PubKey:                        TestingValidatorPubKey,
+	Slot:                          TestingDutySlot2,
+	ValidatorIndex:                TestingValidatorIndex,
+	CommitteeIndex:                3,
+	CommitteesAtSlot:              36,
+	CommitteeLength:               128,
+	ValidatorCommitteeIndex:       11,
+	ValidatorSyncCommitteeIndices: TestingContributionProofIndexes,
 }

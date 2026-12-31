@@ -7,7 +7,7 @@ import (
 
 const (
 	MaxSizeSSVMessageFromQBFTMessage              = 722480
-	MaxSizeSSVMessageFromPartialSignatureMessages = 727000
+	MaxSizeSSVMessageFromPartialSignatureMessages = 217816
 )
 
 func maxSSVMessageFromData(data []byte) *types.SSVMessage {
@@ -44,7 +44,7 @@ func MaxSSVMessageFromQBFTMessage() *StructureSizeTest {
 		testdoc.StructureSizeTestMaxSSVMessageFromQBFTMessageDoc,
 		maxSSVMessageFromQBFTMessage(),
 		MaxSizeSSVMessageFromQBFTMessage,
-		false,
+		true,
 	)
 }
 
@@ -54,6 +54,6 @@ func MaxSSVMessageFromPartialSignatureMessage() *StructureSizeTest {
 		testdoc.StructureSizeTestMaxSSVMessageFromPartialSignatureMessagesDoc,
 		maxSSVMessageFromPartialSignatureMessages(),
 		MaxSizeSSVMessageFromPartialSignatureMessages,
-		true,
+		false,
 	)
 }

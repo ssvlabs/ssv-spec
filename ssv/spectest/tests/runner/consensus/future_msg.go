@@ -3,12 +3,11 @@ package consensus
 import (
 	"fmt"
 
-	"github.com/attestantio/go-eth2-client/spec"
-
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -46,48 +45,25 @@ func FutureMessage() tests.SpecTest {
 		[]*tests.MsgProcessingSpecTest{
 			{
 				Name:   "sync committee contribution",
-				Runner: testingutils.AggregatorCommitteeRunner(ks),
-				Duty:   testingutils.TestingSyncCommitteeContributionDuty,
+				Runner: testingutils.SyncCommitteeContributionRunner(ks),
+				Duty:   &testingutils.TestingSyncCommitteeContributionDuty,
 				Messages: []*types.SignedSSVMessage{
-					futureMsgF(testingutils.TestSyncCommitteeContributionConsensusData, testingutils.TestingAggregatorCommitteeMsgID[:]),
+					futureMsgF(testingutils.TestSyncCommitteeContributionConsensusData, testingutils.SyncCommitteeContributionMsgID),
 				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCommitteeCode,
+				PostDutyRunnerStateRoot: "68fd25b1cb30902e7b7b3e7ff674c3862ff956954a06fac0df485961b8bb3934",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       expectedErrorCode,
 			},
 			{
 				Name:   "proposer",
 				Runner: testingutils.ProposerRunner(ks),
-				Duty:   testingutils.TestingProposerDutyV(spec.DataVersionDeneb),
+				Duty:   testingutils.TestingProposerDutyV(gloas.DataVersionGloas),
 				Messages: []*types.SignedSSVMessage{
-					futureMsgF(testingutils.TestProposerConsensusDataV(spec.DataVersionDeneb), testingutils.ProposerMsgID),
+					futureMsgF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas), testingutils.ProposerMsgID),
 				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCode,
-			},
-			{
-				Name:   "proposer (blinded block)",
-				Runner: testingutils.ProposerBlindedBlockRunner(ks),
-				Duty:   testingutils.TestingProposerDutyV(spec.DataVersionDeneb),
-				Messages: []*types.SignedSSVMessage{
-					futureMsgF(testingutils.TestProposerBlindedBlockConsensusDataV(spec.DataVersionDeneb),
-						testingutils.ProposerMsgID),
-				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: expectedErrorCode,
-			},
-			{
-				Name:   "validator registration",
-				Runner: testingutils.ValidatorRegistrationRunner(ks),
-				Duty:   &testingutils.TestingValidatorRegistrationDuty,
-				Messages: []*types.SignedSSVMessage{
-					testingutils.TestingProposalMessageWithIdentifierAndFullData(ks.OperatorKeys[1], types.OperatorID(1),
-						testingutils.ValidatorRegistrationMsgID, testingutils.TestAttesterConsensusDataByts,
-						qbft.Height(testingutils.TestingDutySlot)),
-				},
-				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[1], 1), // broadcasts when starting a new duty
-				},
-				ExpectedErrorCode: types.ValidatorRegistrationNoConsensusPhaseErrorCode,
+				PostDutyRunnerStateRoot: "58b946451dc5ccbd52fbc9e6bbe0ac888253d1708be018a3ff0b07762dd28891",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       expectedErrorCode,
 			},
 			{
 				Name:   "voluntary exit",
@@ -98,6 +74,7 @@ func FutureMessage() tests.SpecTest {
 						testingutils.VoluntaryExitMsgID, testingutils.TestAttesterConsensusDataByts,
 						qbft.Height(testingutils.TestingDutySlot)),
 				},
+				PostDutyRunnerStateRoot: "2ac409163b617c79a2a11d3919d6834d24c5c32f06113237a12afcf43e7757a0",
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PreConsensusVoluntaryExitMsg(ks.Shares[1], 1), // broadcasts when starting a new duty
 				},
@@ -110,13 +87,14 @@ func FutureMessage() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
 			Name:   fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner: testingutils.AggregatorCommitteeRunner(ks),
+			Runner: testingutils.AggregatorRunner(ks),
 			Duty:   testingutils.TestingAggregatorDuty(version),
 			Messages: []*types.SignedSSVMessage{
-				futureMsgF(testingutils.TestAggregatorConsensusData(version), testingutils.TestingAggregatorCommitteeMsgID[:]),
+				futureMsgF(testingutils.TestAggregatorConsensusData(version), testingutils.AggregatorMsgID),
 			},
-			DontStartDuty:     true,
-			ExpectedErrorCode: expectedErrorCommitteeCode,
+			PostDutyRunnerStateRoot: "bdc7c2150e0f2d4669e112848f5140b52aba0367b60ff2b594d5a5bef3587834",
+			DontStartDuty:           true,
+			ExpectedErrorCode:       expectedErrorCode,
 		},
 		)
 	}

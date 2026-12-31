@@ -14,6 +14,8 @@ const (
 	WrongMessageHeightErrorCode
 	SignerIsNotInCommitteeErrorCode
 	NonUniqueSignerErrorCode
+	_ // reserved: retired validator-registration duty
+	ValidatorExitNoConsensusDataErrorCode
 	UnknownDutyRoleDataErrorCode
 	UnknownBlockVersionErrorCode
 	IncorrectNumberOfSignaturesErrorCode
@@ -39,8 +41,8 @@ const (
 	ReconstructSignatureErrorCode
 	SlashableAttestationErrorCode
 	DecidedWrongInstanceErrorCode
-	ValidatorRegistrationNoConsensusPhaseErrorCode
-	ValidatorRegistrationNoPostConsensusPhaseErrorCode
+	_ // reserved: retired validator-registration runner
+	_ // reserved: retired validator-registration runner
 	ValidatorExitNoConsensusPhaseErrorCode
 	ValidatorExitNoPostConsensusPhaseErrorCode
 	SSVMessageHasInvalidSignatureErrorCode
@@ -75,21 +77,6 @@ const (
 	InstanceAlreadyRunningErrorCode
 	StartInstanceErrorCode
 	TimeoutInstanceErrorCode
-	AggCommAggCommIdxCntMismatchErrorCode
-	AggCommCommIdxMismatchErrorCode
-	AggCommUnusedCommIdxErrorCode
-	AggCommDuplicatedCommIdxErrorCode
-	AggCommSubnetNotInSCSubnetsErrorCode
-	AggCommSCCSubnetDuplicateErrorCode
-	AggCommUnusedSubnetErrorCode
-	AggCommConsensusDataNoValidatorErrorCode
-	AggCommConsensusDataDecodeErrorCode
-	ProposerConsensusDataDecodeErrorCode
-	PostConsensusQuorumWithInvalidSignatures
-	InvalidAggregatorCommitteeDutyErrorCode
-	UnknownVersionErrorCode
-	AggCommAttestationDecodingErrorCode
-	CommitteeWrongRoleErrorCode
 
 	// Validation errors for protocol-facing core types.
 	SSVMessageDataTooLargeErrorCode
@@ -99,6 +86,69 @@ const (
 	InvalidCommitteeMemberErrorCode
 	InvalidValidatorDutyErrorCode
 	BeaconVoteNilCheckpointErrorCode
+	UnexpectedJustificationErrorCode
+	JustificationWithFullDataErrorCode
+
+	CommitteeWrongRoleErrorCode
+	CommitteeUnexpectedPartialSigTypeErrorCode
+	ProposerBlockSlotMismatchErrorCode
+	ProposerBlockProposerIndexMismatchErrorCode
+	ProposerDutySlotMismatchErrorCode
+
+	// Gloas (ePBS), SIP #94.
+	BeaconVoteInvalidIndexErrorCode
+	SlashableProposalErrorCode
+	PTCAttesterNoConsensusPhaseErrorCode
+	PTCAttesterNoPostConsensusPhaseErrorCode
+	PTCAttesterNoObservationErrorCode
+	ProposerPreferencesNoConsensusPhaseErrorCode
+	ProposerPreferencesNoPostConsensusPhaseErrorCode
+	ProposerPreferencesNoPreferenceErrorCode
+	RequestAuthNoAuthErrorCode
+	PTCAttesterWrongSlotErrorCode
+	RequestAuthWrongRootsCountErrorCode
+	ProposerPreferencesUnexpectedPartialSigTypeErrorCode
+	ProposerBlockSubmitFailedErrorCode
+	ProposerEnvelopeSignFailedErrorCode
+	ProposerBidSlotMismatchErrorCode
+	ProposerBidParentRootMismatchErrorCode
+	ProposerPreferencesBroadcastFailedErrorCode
+	BeaconVoteSameSlotIndexErrorCode
+	ProposerBlockListLimitErrorCode
+	ProposerPreferencesTooManyBuilderEntriesErrorCode
+	ProposerBidFeeRecipientMismatchErrorCode
+	ProposerConsensusDataDecodeErrorCode
+	UnknownVersionErrorCode
+	AggregatorIndexMismatchErrorCode
+	AggregatorDutySlotMismatchErrorCode
+	AggregatorAggregateSlotMismatchErrorCode
+	SyncCommitteeContributionDutySlotMismatchErrorCode
+	SyncCommitteeContributionsEmptyErrorCode
+	SyncCommitteeContributionSlotMismatchErrorCode
+	SyncCommitteeContributionRepeatedErrorCode
+	AggregatorValueTooBigErrorCode
+
+	// Message validation (p2p/validation): the rules a message can fail there.
+	MsgValidationUnexpectedConsensusMessageErrorCode
+	MsgValidationFullDataTooBigErrorCode
+	MsgValidationPartialSigWithFullDataErrorCode
+	MsgValidationUnknownPartialSigTypeErrorCode
+	MsgValidationPartialSigTypeRoleMismatchErrorCode
+	MsgValidationTooManyPartialSigsErrorCode
+	MsgValidationInconsistentValidatorIndexErrorCode
+	MsgValidationValidatorRegistrationRetiredErrorCode
+	MsgValidationSlotAlreadyAdvancedErrorCode
+	MsgValidationNoDutyErrorCode
+	MsgValidationPartialSigTypeCountErrorCode
+	MsgValidationPartialSigAlreadyReceivedErrorCode
+	MsgValidationSigningRootNotNewErrorCode
+	MsgValidationSigningRootBudgetExceededErrorCode
+	MsgValidationEarlyMessageErrorCode
+	MsgValidationLateMessageErrorCode
+	MsgValidationTooManyDutiesPerEpochErrorCode
+
+	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
+	errorCodesEnd
 )
 
 type Error struct {

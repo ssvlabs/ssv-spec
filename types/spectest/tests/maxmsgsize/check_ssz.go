@@ -16,11 +16,9 @@ func getReflectValueForObject(obj types.Encoder) reflect.Value {
 	case *qbft.Message,
 		*types.PartialSignatureMessage, *types.PartialSignatureMessages,
 		*types.SSVMessage, *types.SignedSSVMessage,
-		*types.ProposerConsensusData, *types.BeaconVote, *types.AggregatorCommitteeConsensusData:
+		*types.ValidatorConsensusData, *types.BeaconVote:
 		return reflect.ValueOf(obj).Elem()
-	case *Phase0AttestationWrapper:
-		return reflect.ValueOf(obj.Attestation).Elem()
-	case *ElectraAttestationWrapper:
+	case *GloasAttestationWrapper:
 		return reflect.ValueOf(obj.Attestation).Elem()
 	}
 	panic("unknown type")

@@ -1,61 +1,29 @@
 package valcheckduty
 
 import (
-	"encoding/json"
-
-	"github.com/attestantio/go-eth2-client/spec"
+	"github.com/attestantio/go-eth2-client/spec/phase0"
 
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// WrongValidatorIndex tests duty.ValidatorIndex wrong
+// WrongValidatorIndex tests duty.ValidatorIndex wrong, above the validator's index and below it
 func WrongValidatorIndex() tests.SpecTest {
-	consensusDataBytsF := func(cd *types.ProposerConsensusData) []byte {
-		cdCopy := types.ProposerConsensusData{}
-		b, _ := json.Marshal(cd)
-		if err := json.Unmarshal(b, &cdCopy); err != nil {
+	consensusDataBytsF := func(cd *types.ValidatorConsensusData, validatorIndex phase0.ValidatorIndex) []byte {
+		// Deep-copy through an SSZ round trip.
+		b, err := cd.Encode()
+		if err != nil {
 			panic(err.Error())
 		}
-		cdCopy.Duty.ValidatorIndex = testingutils.TestingWrongValidatorIndex
-
-		ret, _ := cdCopy.Encode()
-		return ret
-	}
-
-	accdAggDataBytesF := func(cd *types.AggregatorCommitteeConsensusData) []byte {
-		cdCopy := types.AggregatorCommitteeConsensusData{}
-		b, _ := json.Marshal(cd)
-		if err := json.Unmarshal(b, &cdCopy); err != nil {
+		cdCopy := types.ValidatorConsensusData{}
+		if err := cdCopy.Decode(b); err != nil {
 			panic(err.Error())
 		}
-		cdCopy.Aggregators[0].ValidatorIndex = testingutils.TestingWrongValidatorIndex
-
-		ret, _ := cdCopy.Encode()
-		return ret
-	}
-	accdSCCDataBytesF := func(cd *types.AggregatorCommitteeConsensusData) []byte {
-		cdCopy := types.AggregatorCommitteeConsensusData{}
-		b, _ := json.Marshal(cd)
-		if err := json.Unmarshal(b, &cdCopy); err != nil {
-			panic(err.Error())
-		}
-		cdCopy.Contributors[0].ValidatorIndex = testingutils.TestingWrongValidatorIndex
-
-		ret, _ := cdCopy.Encode()
-		return ret
-	}
-	accdMixedDataBytesF := func(cd *types.AggregatorCommitteeConsensusData) []byte {
-		cdCopy := types.AggregatorCommitteeConsensusData{}
-		b, _ := json.Marshal(cd)
-		if err := json.Unmarshal(b, &cdCopy); err != nil {
-			panic(err.Error())
-		}
-		cdCopy.Aggregators[0].ValidatorIndex = testingutils.TestingWrongValidatorIndex
-		cdCopy.Contributors[0].ValidatorIndex = testingutils.TestingWrongValidatorIndex
+		cdCopy.Duty.ValidatorIndex = validatorIndex
 
 		ret, _ := cdCopy.Encode()
 		return ret
@@ -76,31 +44,45 @@ func WrongValidatorIndex() tests.SpecTest {
 				// No error since input doesn't contain validator index
 			},
 			{
-				Name:       "aggregator committee scc",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      accdSCCDataBytesF(testingutils.TestSyncCommitteeContributionConsensusData),
-				// No error since input doesn't contain validator index
+				Name:              "sync committee aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				Input:             consensusDataBytsF(testingutils.TestSyncCommitteeContributionConsensusData, testingutils.TestingWrongValidatorIndex),
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
-				Name:       "aggregator committee agg",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      accdAggDataBytesF(testingutils.TestAggregatorConsensusData(spec.DataVersionPhase0)),
-				// No error since input doesn't contain validator index
+				Name:              "sync committee aggregator, index below",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleSyncCommitteeContribution,
+				Input:             consensusDataBytsF(testingutils.TestSyncCommitteeContributionConsensusData, testingutils.TestingValidatorIndex-1),
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
-				Name:       "aggregator committee mixed",
-				Network:    types.BeaconTestNetwork,
-				RunnerRole: types.RoleAggregatorCommittee,
-				Input:      accdMixedDataBytesF(testingutils.TestAggregatorCommitteeConsensusDataForDuty(testingutils.TestingAggregatorCommitteeDutyMixed(spec.DataVersionElectra), spec.DataVersionElectra, nil)),
-				// No error since input doesn't contain validator index
+				Name:              "aggregator",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleAggregator,
+				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas), testingutils.TestingWrongValidatorIndex),
+				ExpectedErrorCode: expectedErrCode,
+			},
+			{
+				Name:              "aggregator, index below",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleAggregator,
+				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas), testingutils.TestingValidatorIndex-1),
+				ExpectedErrorCode: expectedErrCode,
 			},
 			{
 				Name:              "proposer",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleProposer,
-				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(spec.DataVersionDeneb)),
+				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas), testingutils.TestingWrongValidatorIndex),
+				ExpectedErrorCode: expectedErrCode,
+			},
+			{
+				Name:              "proposer, index below",
+				Network:           types.BeaconTestNetwork,
+				RunnerRole:        types.RoleProposer,
+				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas), testingutils.TestingValidatorIndex-1),
 				ExpectedErrorCode: expectedErrCode,
 			},
 		},

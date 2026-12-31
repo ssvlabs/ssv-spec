@@ -3,11 +3,10 @@ package postconsensus
 import (
 	"fmt"
 
-	"github.com/attestantio/go-eth2-client/spec"
-
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -21,83 +20,59 @@ func PostFinish() tests.SpecTest {
 		testdoc.PostConsensusPostFinishDoc,
 		[]*tests.MsgProcessingSpecTest{
 			{
+				Name: "sync committee contribution",
+				Runner: finishRunner(
+					testingutils.SyncCommitteeContributionRunner(ks),
+					&testingutils.TestingSyncCommitteeContributionDuty,
+					testingutils.TestSyncCommitteeContributionConsensusData,
+				),
+				Duty: &testingutils.TestingSyncCommitteeContributionDuty,
+				Messages: []*types.SignedSSVMessage{
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSyncCommitteeContributionMsg(ks.Shares[4], 4, ks))),
+				},
+				PostDutyRunnerStateRoot: "122821beec6412f898b5bb3862016591f1bb08af1513828d4d671a379402c117",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       errCode,
+			},
+			{
+				// An external bid win: no §6 envelope root, so the finished duty accepts nothing further. (A
+				// self-build proposer keeps accepting packets past the block until the envelope reaches quorum;
+				// see GloasProposerLateEnvelopeQuorum.)
 				Name: "proposer",
 				Runner: finishRunner(
 					testingutils.ProposerRunner(ks),
-					testingutils.TestingProposerDutyV(spec.DataVersionDeneb),
-					testingutils.TestProposerConsensusDataV(spec.DataVersionDeneb),
+					testingutils.TestingProposerDutyV(gloas.DataVersionGloas),
+					testingutils.TestProposerExternalBidConsensusDataV(gloas.DataVersionGloas),
 				),
-				Duty: testingutils.TestingProposerDutyV(spec.DataVersionDeneb),
+				Duty: testingutils.TestingProposerDutyV(gloas.DataVersionGloas),
 				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerMsgV(ks.Shares[4], 4, spec.DataVersionDeneb))),
+					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerMsgV(ks.Shares[4], 4, gloas.DataVersionGloas))),
 				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: errCode,
-			},
-			{
-				Name: "proposer (blinded block)",
-				Runner: finishRunner(
-					testingutils.ProposerBlindedBlockRunner(ks),
-					testingutils.TestingProposerDutyV(spec.DataVersionDeneb),
-					testingutils.TestProposerBlindedBlockConsensusDataV(spec.DataVersionDeneb),
-				),
-				Duty: testingutils.TestingProposerDutyV(spec.DataVersionDeneb),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PostConsensusProposerMsgV(ks.Shares[4], 4, spec.DataVersionDeneb))),
-				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: errCode,
+				PostDutyRunnerStateRoot: "68050789dfbfaa7d82d7ce6ed910be9580c61b4de8c8b72e9258efc9580b5e04",
+				DontStartDuty:           true,
+				ExpectedErrorCode:       errCode,
 			},
 		},
 		ks,
 	)
 
-	// Aggregator committee duty
-	multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
-		Name: "sync committee contribution",
-		Runner: finishAggregatorCommitteeRunner(
-			testingutils.AggregatorCommitteeRunner(ks),
-			testingutils.TestingSyncCommitteeContributionDuty,
-			testingutils.TestSyncCommitteeContributionConsensusData,
-		),
-		Duty: testingutils.TestingSyncCommitteeContributionDuty,
-		Messages: []*types.SignedSSVMessage{
-			testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgSyncCommitteeContribution(nil, testingutils.PostConsensusSyncCommitteeContributionMsg(ks.Shares[4], 4, ks))),
-		},
-		DontStartDuty:     true,
-		ExpectedErrorCode: errCode,
-	})
 	for _, version := range testingutils.SupportedAggregatorVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{
-			{
-				Name: fmt.Sprintf("aggregator (%s)", version.String()),
-				Runner: finishAggregatorCommitteeRunner(
-					testingutils.AggregatorCommitteeRunner(ks),
-					testingutils.TestingAggregatorDuty(version),
-					testingutils.TestAggregatorConsensusData(version),
-				),
-				Duty: testingutils.TestingAggregatorDuty(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggregatorMsg(ks.Shares[4], 4, version))),
-				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: errCode,
+		multiSpecTest.Tests = append(multiSpecTest.Tests, &tests.MsgProcessingSpecTest{
+			Name: fmt.Sprintf("aggregator (%s)", version.String()),
+			Runner: finishRunner(
+				testingutils.AggregatorRunner(ks),
+				testingutils.TestingAggregatorDuty(version),
+				testingutils.TestAggregatorConsensusData(version),
+			),
+			Duty: testingutils.TestingAggregatorDuty(version),
+			Messages: []*types.SignedSSVMessage{
+				testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregator(nil, testingutils.PostConsensusAggregatorMsg(ks.Shares[4], 4, version))),
 			},
-			{
-				Name: fmt.Sprintf("aggregator committee mixed (%s)", version.String()),
-				Runner: finishAggregatorCommitteeRunner(
-					testingutils.AggregatorCommitteeRunner(ks),
-					testingutils.TestingAggregatorCommitteeDutyMixed(version),
-					testingutils.TestAggregatorCommitteeConsensusData(version),
-				),
-				Duty: testingutils.TestingAggregatorCommitteeDutyMixed(version),
-				Messages: []*types.SignedSSVMessage{
-					testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgAggregatorCommittee(ks, nil, testingutils.PostConsensusAggregatorCommitteeMixedMsg(ks.Shares[4], 4, version, ks))),
-				},
-				DontStartDuty:     true,
-				ExpectedErrorCode: errCode,
-			},
-		}...)
+			PostDutyRunnerStateRoot: "7c0857b766096e33a04cb5043418ba8d69081998b6584b179051c2ab92413a0d",
+			DontStartDuty:           true,
+			ExpectedErrorCode:       errCode,
+		},
+		)
 	}
 
 	for _, version := range testingutils.SupportedAttestationVersions {

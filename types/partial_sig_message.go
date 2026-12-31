@@ -12,15 +12,16 @@ const (
 	PostConsensusPartialSig = PartialSigMsgType(0)
 	// RandaoPartialSig is a partial signature over randao reveal
 	RandaoPartialSig = PartialSigMsgType(1)
-	// Values 2 and 3 stay reserved for the retired pre-consolidation SelectionProof /
-	// ContributionProofs partial-sig types; don't reuse the gaps.
+	// SelectionProofPartialSig is a partial signature for aggregator selection proof
+	SelectionProofPartialSig = PartialSigMsgType(2)
+	// ContributionProofs is the partial selection proofs for sync committee contributions (it's an array of sigs)
+	ContributionProofs = PartialSigMsgType(3)
+	// Value 4 stays reserved for the ValidatorRegistration partial-sig type retired at Gloas; don't reuse the gap.
 
-	// ValidatorRegistrationPartialSig is a partial signature over a ValidatorRegistration object
-	ValidatorRegistrationPartialSig = PartialSigMsgType(4)
 	// VoluntaryExitPartialSig is a partial signature over a VoluntaryExit object
 	VoluntaryExitPartialSig = PartialSigMsgType(5)
-	// AggregatorCommitteePartialSig is a partial signature for combined aggregator and sync committee selection proofs
-	AggregatorCommitteePartialSig = PartialSigMsgType(6)
+	// Value 6 stays unused.
+
 	// PTCAttesterPartialSig is a partial signature over a Gloas (ePBS) PayloadAttestationData object (SIP #94 §3)
 	PTCAttesterPartialSig = PartialSigMsgType(7)
 	// ProposerPreferencesPartialSig is a partial signature over a Gloas (ePBS) ProposerPreferences object (SIP #94 §5)
@@ -28,18 +29,14 @@ const (
 	// RequestAuthPartialSig is a partial signature over a builder-specs BuilderRequestAuth object,
 	// authenticating direct validator→builder requests for a proposal slot (SIP #94 §5 extension).
 	// Carried by the RoleProposerPreferences runner (like ProposerPreferencesPartialSig); the two
-	// pre-consensus types are told apart only by their signing domain, not by PartialSigMsgType.
+	// pre-consensus types are told apart by their PartialSigMsgType, each under its own signing domain.
 	RequestAuthPartialSig = PartialSigMsgType(9)
 )
 
 type PartialSignatureMessages struct {
-	Type PartialSigMsgType
-	Slot phase0.Slot
-	// 5048 = 3000 + 512 * 4 (worst-case scenario for
-	// a committee with 3000 validators:
-	// every validator has an aggregation duty
-	// every validator is in sync committee and is a contributor to all 4 subnets
-	Messages []*PartialSignatureMessage `ssz-max:"5048"`
+	Type     PartialSigMsgType
+	Slot     phase0.Slot
+	Messages []*PartialSignatureMessage `ssz-max:"1512"`
 }
 
 // Encode returns a msg encoded bytes or error

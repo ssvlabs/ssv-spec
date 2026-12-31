@@ -1,12 +1,11 @@
 package committeesingleduty
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
-
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/committee"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -16,7 +15,7 @@ func StartDutySkipsForeignDuty() tests.SpecTest {
 	// KeyShare map with entry only for validator 1
 	ksMapFor1Validator := testingutils.KeySetMapForValidators(1)
 
-	duty := testingutils.TestingAttesterDutyForValidators(spec.DataVersionElectra, []int{1})
+	duty := testingutils.TestingAttesterDutyForValidators(gloas.DataVersionGloas, []int{1})
 	// Invalid (slot mismatch, zero pubkey), but validator 2 has no share, so it must be dropped rather than validated
 	foreignDuty := &types.ValidatorDuty{
 		Type:                    types.BNRoleAttester,

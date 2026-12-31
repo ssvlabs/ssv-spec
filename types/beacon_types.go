@@ -5,7 +5,6 @@ import (
 	"time"
 
 	spec "github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
 )
 
 var GenesisValidatorsRoot = spec.Root{}
@@ -46,8 +45,9 @@ const MaxEffectiveBalanceInGwei uint64 = 32000000000
 // BLSWithdrawalPrefixByte is the BLS withdrawal prefix
 const BLSWithdrawalPrefixByte = byte(0)
 
-// DefaultGasLimit sets gas limit used in validator registrations.
-const DefaultGasLimit = 30_000_000
+// DefaultGasLimit is the target gas limit a proposer preference signs when the operator has configured none and
+// the network's gas-limit schedule has no entry at or before the proposal's epoch (SIP #94 §5).
+const DefaultGasLimit = 36_000_000
 
 // BeaconRole type of the validator role for a specific duty
 type BeaconRole uint64
@@ -59,7 +59,7 @@ const (
 	BNRoleSyncCommittee
 	BNRoleSyncCommitteeContribution
 
-	BNRoleValidatorRegistration
+	_ // 5 is reserved: the validator-registration duty, retired at Gloas for §5 proposer preferences
 	BNRoleVoluntaryExit
 
 	// Gloas (ePBS) roles, per SIP #94.
@@ -69,7 +69,7 @@ const (
 	BNRoleUnknown = math.MaxUint64
 )
 
-// String returns the name of the role
+// String returns name of the role
 func (r BeaconRole) String() string {
 	switch r {
 	case BNRoleAttester:
@@ -82,8 +82,6 @@ func (r BeaconRole) String() string {
 		return "SYNC_COMMITTEE"
 	case BNRoleSyncCommitteeContribution:
 		return "SYNC_COMMITTEE_CONTRIBUTION"
-	case BNRoleValidatorRegistration:
-		return "VALIDATOR_REGISTRATION"
 	case BNRoleVoluntaryExit:
 		return "VOLUNTARY_EXIT"
 	case BNRolePTCAttester:
@@ -94,10 +92,6 @@ func (r BeaconRole) String() string {
 		return "UNDEFINED"
 	}
 }
-
-// ValidatorSyncCommitteeIndex is the index of the validator in the list of sync committee participants.
-// The SubnetID (or SubcommitteeIndex) can be computed as ValidatorSyncCommitteeIndex // (SYNC_COMMITTEE_SIZE/ SYNC_COMMITTEE_SUBNET_COUNT)
-type ValidatorSyncCommitteeIndex = uint64
 
 type Duty interface {
 	DutySlot() spec.Slot
@@ -123,7 +117,7 @@ type ValidatorDuty struct {
 	// ValidatorCommitteeIndex is the index of the validator in the list of validators in the committee.
 	ValidatorCommitteeIndex uint64
 	// ValidatorSyncCommitteeIndices is the index of the validator in the list of validators in the committee.
-	ValidatorSyncCommitteeIndices []ValidatorSyncCommitteeIndex `ssz-max:"13"`
+	ValidatorSyncCommitteeIndices []uint64 `ssz-max:"13"`
 }
 
 func MapDutyToRunnerRole(dutyRole BeaconRole) RunnerRole {
@@ -132,10 +126,10 @@ func MapDutyToRunnerRole(dutyRole BeaconRole) RunnerRole {
 		return RoleCommittee
 	case BNRoleProposer:
 		return RoleProposer
-	case BNRoleAggregator, BNRoleSyncCommitteeContribution:
-		return RoleAggregatorCommittee
-	case BNRoleValidatorRegistration:
-		return RoleValidatorRegistration
+	case BNRoleAggregator:
+		return RoleAggregator
+	case BNRoleSyncCommitteeContribution:
+		return RoleSyncCommitteeContribution
 	case BNRoleVoluntaryExit:
 		return RoleVoluntaryExit
 	case BNRolePTCAttester:
@@ -226,40 +220,6 @@ func (cd *CommitteeDuty) Validate() error {
 		}
 		if err := vd.Validate(); err != nil {
 			return err
-		}
-	}
-	return nil
-}
-
-// AggregatorCommitteeDuty represents combined aggregator and sync committee contribution duties
-type AggregatorCommitteeDuty struct {
-	Slot            spec.Slot
-	ValidatorDuties []*ValidatorDuty
-}
-
-func (acd *AggregatorCommitteeDuty) DutySlot() spec.Slot {
-	return acd.Slot
-}
-
-func (acd *AggregatorCommitteeDuty) RunnerRole() RunnerRole {
-	return RoleAggregatorCommittee
-}
-
-// Validate checks that:
-// - all slots values are equal
-// - BeaconRole is either BNRoleAggregator or BNRoleSyncCommitteeContribution
-// - Validator indexes exist in the provided map
-func (acd *AggregatorCommitteeDuty) Validate(validatorIndex map[spec.ValidatorIndex]struct{}) error {
-	slot := acd.Slot
-	for _, vd := range acd.ValidatorDuties {
-		if vd.Slot != slot {
-			return NewError(InvalidAggregatorCommitteeDutyErrorCode, "mismatched slot in validator duty")
-		}
-		if vd.Type != BNRoleAggregator && vd.Type != BNRoleSyncCommitteeContribution {
-			return NewError(InvalidAggregatorCommitteeDutyErrorCode, "invalid beacon role in validator duty")
-		}
-		if _, ok := validatorIndex[vd.ValidatorIndex]; !ok {
-			return NewError(InvalidAggregatorCommitteeDutyErrorCode, "validator index not found in duty")
 		}
 	}
 	return nil
@@ -419,7 +379,7 @@ func ComputeETHDomain(domain spec.DomainType, fork spec.Version, genesisValidato
 	return ret, nil
 }
 
-func ComputeETHSigningRoot(obj ssz.HashRoot, domain spec.Domain) (spec.Root, error) {
+func ComputeETHSigningRoot(obj HashRoot, domain spec.Domain) (spec.Root, error) {
 	root, err := obj.HashTreeRoot()
 	if err != nil {
 		return spec.Root{}, err

@@ -23,13 +23,13 @@ func PastMessageDutyFinished() tests.SpecTest {
 	ksMap := testingutils.KeySetMapForValidators(numValidators)
 	ks := testingutils.Testing4SharesSet()
 
-	decidedValue := testingutils.TestBeaconVoteByts
 	msgID := testingutils.CommitteeMsgID(ks)
 
 	tests := []*committee.CommitteeSpecTest{}
 
 	for _, version := range testingutils.SupportedAttestationVersions {
 
+		decidedValue := testingutils.TestBeaconVoteByts
 		pastSlot := testingutils.TestingDutySlotV(version) - 2
 		pastHeight := qbft.Height(pastSlot)
 
@@ -87,8 +87,8 @@ func PastMessageDutyFinished() tests.SpecTest {
 			}
 
 			// Erase broadcasted messages and roots due to test setup
-			c.CommitteeRunners[previousDuty.DutySlot()].GetNetwork().(*testingutils.TestingNetwork).BroadcastedMsgs = make([]*types.SignedSSVMessage, 0)
-			c.CommitteeRunners[previousDuty.DutySlot()].GetBeaconNode().(*testingutils.TestingBeaconNode).BroadcastedRoots = make([]phase0.Root, 0)
+			c.Runners[previousDuty.DutySlot()].GetNetwork().(*testingutils.TestingNetwork).BroadcastedMsgs = make([]*types.SignedSSVMessage, 0)
+			c.Runners[previousDuty.DutySlot()].GetBeaconNode().(*testingutils.TestingBeaconNode).BroadcastedRoots = make([]phase0.Root, 0)
 
 			return c
 		}

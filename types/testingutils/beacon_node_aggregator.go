@@ -1,181 +1,116 @@
 package testingutils
 
 import (
+	"github.com/OffchainLabs/go-bitfield"
 	"github.com/attestantio/go-eth2-client/spec"
-	"github.com/attestantio/go-eth2-client/spec/electra"
+	eth2gloas "github.com/attestantio/go-eth2-client/spec/gloas"
 	"github.com/attestantio/go-eth2-client/spec/phase0"
 	ssz "github.com/ferranbt/fastssz"
-	"github.com/prysmaticlabs/go-bitfield"
 
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 )
 
-var SupportedAggregatorVersions = []spec.DataVersion{spec.DataVersionPhase0, spec.DataVersionElectra}
+var SupportedAggregatorVersions = []spec.DataVersion{gloas.DataVersionGloas}
 
 // ==================================================
 // Versioned Aggregator Duty
 // ==================================================
 
-var TestingAggregatorDuty = func(version spec.DataVersion) *types.AggregatorCommitteeDuty {
-	return TestingAggregatorCommitteeDutyOnlyAggregator(version)
+var TestingAggregatorDuty = func(version spec.DataVersion) *types.ValidatorDuty {
+	return &types.ValidatorDuty{
+		Type:                    types.BNRoleAggregator,
+		PubKey:                  TestingValidatorPubKey,
+		Slot:                    TestingDutySlotV(version),
+		ValidatorIndex:          TestingValidatorIndex,
+		CommitteeIndex:          22,
+		CommitteesAtSlot:        36,
+		CommitteeLength:         128,
+		ValidatorCommitteeIndex: 11,
+	}
 }
 
-var TestingAggregatorDutyNextEpoch = func(version spec.DataVersion) *types.AggregatorCommitteeDuty {
-	d := TestingAggregatorCommitteeDutyOnlyAggregator(version)
-	d.Slot = TestingDutySlotNextEpochV(version)
-	for i := range d.ValidatorDuties {
-		d.ValidatorDuties[i].Slot = TestingDutySlotNextEpochV(version)
+var TestingAggregatorDutyNextEpoch = func(version spec.DataVersion) *types.ValidatorDuty {
+	return &types.ValidatorDuty{
+		Type:                    types.BNRoleAggregator,
+		PubKey:                  TestingValidatorPubKey,
+		Slot:                    TestingDutySlotNextEpochV(version),
+		ValidatorIndex:          TestingValidatorIndex,
+		CommitteeIndex:          22,
+		CommitteesAtSlot:        36,
+		CommitteeLength:         128,
+		ValidatorCommitteeIndex: 11,
 	}
-	return d
 }
 
-var TestingAggregatorDutyFirstSlot = func() *types.AggregatorCommitteeDuty {
-	d := TestingAggregatorCommitteeDutyOnlyAggregator(spec.DataVersionPhase0)
-	d.Slot = 0
-	for i := range d.ValidatorDuties {
-		d.ValidatorDuties[i].Slot = 0
+var TestingAggregatorDutyFirstSlot = func() *types.ValidatorDuty {
+	return &types.ValidatorDuty{
+		Type:                    types.BNRoleAggregator,
+		PubKey:                  TestingValidatorPubKey,
+		Slot:                    0,
+		ValidatorIndex:          TestingValidatorIndex,
+		CommitteeIndex:          22,
+		CommitteesAtSlot:        36,
+		CommitteeLength:         128,
+		ValidatorCommitteeIndex: 11,
 	}
-	return d
 }
 
 // ==================================================
 // Versioned AggregateAndProof
 // ==================================================
+//
+// The Gloas AggregateAndProof (SIP #94 §2) serializes like the Electra one but has a different hash tree root. The
+// attestation data carries the payload-status index and the duty slot, so fixtures must match the data the runner
+// aggregates over.
 
-var TestingAggregateAndProofV = func(version spec.DataVersion, aggregatorIndex phase0.ValidatorIndex) ssz.Marshaler {
-	if version >= spec.DataVersionElectra {
-		return TestingElectraAggregateAndProof(aggregatorIndex)
-	}
-	return TestingPhase0AggregateAndProof(aggregatorIndex)
+var TestingAggregateAndProofV = func(version spec.DataVersion) ssz.Marshaler {
+	return TestingGloasAggregateAndProofV(TestingValidatorIndex, version)
 }
 
 var TestingVersionedSignedAggregateAndProof = func(ks *TestKeySet, version spec.DataVersion) *spec.VersionedSignedAggregateAndProof {
-
-	switch version {
-	case spec.DataVersionPhase0:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version: version,
-			Phase0:  TestingPhase0SignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-
-	case spec.DataVersionAltair:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version: version,
-			Altair:  TestingPhase0SignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-
-	case spec.DataVersionBellatrix:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version:   version,
-			Bellatrix: TestingPhase0SignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-
-	case spec.DataVersionCapella:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version: version,
-			Capella: TestingPhase0SignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-	case spec.DataVersionDeneb:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version: version,
-			Deneb:   TestingPhase0SignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-	case spec.DataVersionElectra:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version: version,
-			Electra: TestingElectraSignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-	case spec.DataVersionFulu:
-		return &spec.VersionedSignedAggregateAndProof{
-			Version: version,
-			Fulu:    TestingElectraSignedAggregateAndProof(ks, TestingValidatorIndex),
-		}
-	default:
-		panic("unknown data version")
+	return &spec.VersionedSignedAggregateAndProof{
+		Version: version,
+		Gloas:   TestingGloasSignedAggregateAndProofV(ks, TestingValidatorIndex, version),
 	}
 }
 
-var TestingSignedAggregateAndProof = func(ks *TestKeySet, version spec.DataVersion) ssz.HashRoot {
-	switch version {
-	case spec.DataVersionPhase0, spec.DataVersionAltair, spec.DataVersionBellatrix, spec.DataVersionCapella, spec.DataVersionDeneb:
-		return TestingPhase0SignedAggregateAndProof(ks, TestingValidatorIndex)
-	case spec.DataVersionElectra, spec.DataVersionFulu:
-		return TestingElectraSignedAggregateAndProof(ks, TestingValidatorIndex)
-	default:
-		panic("unknown data version")
-	}
+var TestingSignedAggregateAndProof = func(ks *TestKeySet, version spec.DataVersion) types.HashRoot {
+	return TestingGloasSignedAggregateAndProofV(ks, TestingValidatorIndex, version)
 }
 
-var TestingAggregateAndProofBytesV = func(version spec.DataVersion, aggregatorIndex phase0.ValidatorIndex) []byte {
-	if version >= spec.DataVersionElectra {
-		return TestingElectraAggregateAndProofBytes(aggregatorIndex)
-	}
-	return TestingPhase0AggregateAndProofBytes(aggregatorIndex)
+var TestingAggregateAndProofBytesV = func(version spec.DataVersion) []byte {
+	return TestingGloasAggregateAndProofBytesV(TestingValidatorIndex, version)
 }
 
-var TestingWrongAggregateAndProofV = func(version spec.DataVersion, aggregatorIndex phase0.ValidatorIndex) ssz.Marshaler {
-	if version >= spec.DataVersionElectra {
-		return TestingWrongElectraAggregateAndProof(aggregatorIndex)
-	}
-	return TestingWrongPhase0AggregateAndProof(aggregatorIndex)
+var TestingWrongAggregateAndProofV = func(version spec.DataVersion) ssz.Marshaler {
+	return TestingWrongGloasAggregateAndProofV(TestingValidatorIndex, version)
 }
 
-// phase0.AggregateAndProof
-
-var TestingPhase0AggregateAndProof = func(aggregatorIndex phase0.ValidatorIndex) *phase0.AggregateAndProof {
-	return &phase0.AggregateAndProof{
+var TestingGloasAggregateAndProofV = func(aggregatorIndex phase0.ValidatorIndex, version spec.DataVersion) *eth2gloas.AggregateAndProof {
+	return &eth2gloas.AggregateAndProof{
 		AggregatorIndex: aggregatorIndex,
 		SelectionProof:  phase0.BLSSignature{},
-		Aggregate: &phase0.Attestation{
+		Aggregate: &eth2gloas.Attestation{
 			AggregationBits: bitfield.NewBitlist(128),
 			Signature:       phase0.BLSSignature{},
-			Data:            TestingAttestationData(spec.DataVersionPhase0),
-		},
-	}
-}
-var TestingPhase0AggregateAndProofBytes = func(aggregatorIndex phase0.ValidatorIndex) []byte {
-	ret, _ := TestingPhase0AggregateAndProof(aggregatorIndex).MarshalSSZ()
-	return ret
-}
-
-var TestingWrongPhase0AggregateAndProof = func(aggregatorIndex phase0.ValidatorIndex) *phase0.AggregateAndProof {
-	byts, err := TestingPhase0AggregateAndProof(aggregatorIndex).MarshalSSZ()
-	if err != nil {
-		panic(err.Error())
-	}
-	ret := &phase0.AggregateAndProof{}
-	if err := ret.UnmarshalSSZ(byts); err != nil {
-		panic(err.Error())
-	}
-	ret.AggregatorIndex = 100
-	return ret
-}
-
-// electra.AggregateAndProof
-
-var TestingElectraAggregateAndProof = func(aggregatorIndex phase0.ValidatorIndex) *electra.AggregateAndProof {
-	return &electra.AggregateAndProof{
-		AggregatorIndex: aggregatorIndex,
-		SelectionProof:  phase0.BLSSignature{},
-		Aggregate: &electra.Attestation{
-			AggregationBits: bitfield.NewBitlist(128),
-			Signature:       phase0.BLSSignature{},
-			Data:            TestingAttestationData(spec.DataVersionElectra),
+			Data:            TestingAttestationData(version),
 			CommitteeBits:   bitfield.NewBitvector64(),
 		},
 	}
 }
-var TestingElectraAggregateAndProofBytes = func(aggregatorIndex phase0.ValidatorIndex) []byte {
-	ret, _ := TestingElectraAggregateAndProof(aggregatorIndex).MarshalSSZ()
+
+var TestingGloasAggregateAndProofBytesV = func(aggregatorIndex phase0.ValidatorIndex, version spec.DataVersion) []byte {
+	ret, _ := TestingGloasAggregateAndProofV(aggregatorIndex, version).MarshalSSZ()
 	return ret
 }
 
-var TestingWrongElectraAggregateAndProof = func(aggregatorIndex phase0.ValidatorIndex) *electra.AggregateAndProof {
-	byts, err := TestingElectraAggregateAndProof(aggregatorIndex).MarshalSSZ()
+var TestingWrongGloasAggregateAndProofV = func(aggregatorIndex phase0.ValidatorIndex, version spec.DataVersion) *eth2gloas.AggregateAndProof {
+	byts, err := TestingGloasAggregateAndProofV(aggregatorIndex, version).MarshalSSZ()
 	if err != nil {
 		panic(err.Error())
 	}
-	ret := &electra.AggregateAndProof{}
+	ret := &eth2gloas.AggregateAndProof{}
 	if err := ret.UnmarshalSSZ(byts); err != nil {
 		panic(err.Error())
 	}
@@ -183,17 +118,9 @@ var TestingWrongElectraAggregateAndProof = func(aggregatorIndex phase0.Validator
 	return ret
 }
 
-var TestingPhase0SignedAggregateAndProof = func(ks *TestKeySet, aggregatorIndex phase0.ValidatorIndex) *phase0.SignedAggregateAndProof {
-	agg := TestingPhase0AggregateAndProof(aggregatorIndex)
-	return &phase0.SignedAggregateAndProof{
-		Message:   agg,
-		Signature: signBeaconObject(agg, types.DomainAggregateAndProof, ks),
-	}
-}
-
-var TestingElectraSignedAggregateAndProof = func(ks *TestKeySet, aggregatorIndex phase0.ValidatorIndex) *electra.SignedAggregateAndProof {
-	agg := TestingElectraAggregateAndProof(aggregatorIndex)
-	return &electra.SignedAggregateAndProof{
+var TestingGloasSignedAggregateAndProofV = func(ks *TestKeySet, aggregatorIndex phase0.ValidatorIndex, version spec.DataVersion) *eth2gloas.SignedAggregateAndProof {
+	agg := TestingGloasAggregateAndProofV(aggregatorIndex, version)
+	return &eth2gloas.SignedAggregateAndProof{
 		Message:   agg,
 		Signature: signBeaconObject(agg, types.DomainAggregateAndProof, ks),
 	}

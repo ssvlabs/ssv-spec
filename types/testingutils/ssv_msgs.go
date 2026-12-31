@@ -1,7 +1,7 @@
 package testingutils
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 
 	"github.com/ssvlabs/ssv-spec/types"
 )
@@ -16,7 +16,7 @@ var TestingForkData = types.ForkData{Epoch: TestingDutyEpoch, Domain: TestingSSV
 // TestingKnownDomainTypes pins the domains the spec defines (types.KnownDomainTypes): the vectors expect each to
 // be accepted, and TestKnownDomainTypes fails when the two lists differ.
 var TestingKnownDomainTypes = []types.DomainType{
-	types.GenesisMainnet, types.AlanMainnet, types.BooleMainnet,
+	types.GenesisMainnet, types.AlanMainnet,
 	types.PrimusTestnet,
 	types.ShifuTestnet, types.ShifuV2Testnet,
 	types.JatoTestnet, types.JatoV2Testnet, types.JatoAlanTestnet,
@@ -27,27 +27,22 @@ var TestingUnknownDomainType = types.DomainType{0xaa, 0xbb, 0xcc, 0xdd}
 // Consensus Data - Invalid Types
 // ==================================================
 
-var EncodeConsensusDataTest = func(cd *types.ProposerConsensusData) []byte {
+var EncodeConsensusDataTest = func(cd *types.ValidatorConsensusData) []byte {
 	encodedCD, _ := cd.Encode()
 	return encodedCD
 }
 
-var EncodeAggregatorCommitteeConsensusDataTest = func(cd *types.AggregatorCommitteeConsensusData) []byte {
-	encodedCD, _ := cd.Encode()
-	return encodedCD
-}
-
-var TestConsensusUnkownDutyTypeData = &types.ProposerConsensusData{
+var TestConsensusUnkownDutyTypeData = &types.ValidatorConsensusData{
 	Duty:    TestingUnknownDutyType,
-	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
-	Version: spec.DataVersionPhase0,
+	DataSSZ: TestingAttestationDataBytes(gloas.DataVersionGloas),
+	Version: gloas.DataVersionGloas,
 }
 var TestConsensusUnkownDutyTypeDataByts, _ = TestConsensusUnkownDutyTypeData.Encode()
 
-var TestConsensusWrongDutyPKData = &types.ProposerConsensusData{
+var TestConsensusWrongDutyPKData = &types.ValidatorConsensusData{
 	Duty:    TestingWrongDutyPK,
-	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
-	Version: spec.DataVersionPhase0,
+	DataSSZ: TestingAttestationDataBytes(gloas.DataVersionGloas),
+	Version: gloas.DataVersionGloas,
 }
 var TestConsensusWrongDutyPKDataByts, _ = TestConsensusWrongDutyPKData.Encode()
 

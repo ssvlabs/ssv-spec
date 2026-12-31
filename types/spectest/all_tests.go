@@ -3,21 +3,29 @@ package spectest
 import (
 	"testing"
 
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/aggregatorcommitteeconsensusdata"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/blindedexecutionpayloadenvelope"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbeaconblock"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedexecutionpayloadbid"
+
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beacon"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/builderrequestauth"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/committeemember"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/operator"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
-	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationdata"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationmessage"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/share"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbuilderrequestauth"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedproposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedssvmsg"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssvmsg"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssz"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata"
+	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata/proposer"
 )
 
 type SpecTest interface {
@@ -37,6 +45,7 @@ var AllTests = []SpecTest{
 	partialsigmessage.SigValid(),
 	partialsigmessage.PartialSigValid(),
 	partialsigmessage.PartialRootValid(),
+	partialsigmessage.ValidContributionProofMetaData(),
 	partialsigmessage.InconsistentSignedMessage(),
 
 	share.Encoding(),
@@ -61,61 +70,33 @@ var AllTests = []SpecTest{
 	encryption.SimpleEncrypt(),
 	encryption.EncryptBLSSK(),
 
-	proposerconsensusdata.InvalidDuty(),
+	validatorconsensusdata.InvalidDuty(),
 
-	proposerconsensusdata.ProposerConsensusDataEncoding(),
-	proposerconsensusdata.BlindedProposerConsensusDataEncoding(),
-	proposerconsensusdata.CapellaBlockValidation(),
-	proposerconsensusdata.CapellaBlindedBlockValidation(),
-	proposerconsensusdata.ProposerNoJustifications(),
-	proposerconsensusdata.InvalidCapellaBlindedBlockValidation(),
-	proposerconsensusdata.InvalidCapellaBlockValidation(),
-	proposerconsensusdata.DenebBlockValidation(),
-	proposerconsensusdata.DenebBlindedBlockValidation(),
-	proposerconsensusdata.InvalidDenebBlockValidation(),
-	proposerconsensusdata.InvalidDenebBlindedBlockValidation(),
-	proposerconsensusdata.ElectraBlockValidation(),
-	proposerconsensusdata.ElectraBlindedBlockValidation(),
-	proposerconsensusdata.InvalidElectraBlockValidation(),
-	proposerconsensusdata.InvalidElectraBlindedBlockValidation(),
-	proposerconsensusdata.FuluBlockValidation(),
-	proposerconsensusdata.FuluBlindedBlockValidation(),
-	proposerconsensusdata.InvalidFuluBlockValidation(),
-	proposerconsensusdata.InvalidFuluBlindedBlockValidation(),
+	validatorconsensusdata.ProposerConsensusDataEncoding(),
+	validatorconsensusdata.GloasBlockValidation(),
+	validatorconsensusdata.InvalidGloasBlockValidation(),
+	validatorconsensusdata.GloasBlockListOverLimitValidation(),
+	validatorconsensusdata.GloasBlockAttestingIndicesOverLimitValidation(),
+	validatorconsensusdata.NonGloasVersionValidation(),
+	validatorconsensusdata.ProposerNoJustifications(),
 
-	proposerconsensusdata.WrongDutyTypeValidatorRegistration(),
-	proposerconsensusdata.WrongDutyTypeVoluntaryExit(),
+	validatorconsensusdata.AggregatorConsensusDataEncoding(),
+	validatorconsensusdata.AggregatorValidation(),
+	validatorconsensusdata.AggregatorNoJustifications(),
+	validatorconsensusdata.InvalidAggregatorValidation(),
+	validatorconsensusdata.AggregatorNonGloasVersion(),
 
-	aggregatorcommitteeconsensusdata.Phase0AggregatorConsensusDataEncoding(),
-	aggregatorcommitteeconsensusdata.ElectraAggregatorConsensusDataEncoding(),
-	aggregatorcommitteeconsensusdata.SyncCommitteeContributionConsensusDataEncoding(),
+	validatorconsensusdata.SyncCommitteeContributionConsensusDataEncoding(),
+	validatorconsensusdata.SyncCommitteeContributionValidation(),
+	validatorconsensusdata.SyncCommitteeContributionNoJustifications(),
+	validatorconsensusdata.InvalidSyncCommitteeContributionValidation(),
+	validatorconsensusdata.SyncCommitteeContributionNonGloasVersion(),
 
-	aggregatorcommitteeconsensusdata.Phase0AggregatorValidation(),
-	aggregatorcommitteeconsensusdata.Phase0AggregatorNoJustifications(),
-	aggregatorcommitteeconsensusdata.ElectraAggregatorValidation(),
-	aggregatorcommitteeconsensusdata.ElectraAggregatorNoJustifications(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationCommitteeIndexesLength(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationNoValidators(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationDuplicateCommitteeIndex(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationMissingCommitteeIndex(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationUnusedCommitteeIndex(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationPhase0AttestationDecoding(),
-	aggregatorcommitteeconsensusdata.InvalidAggregatorValidationElectraAttestationDecoding(),
-
-	aggregatorcommitteeconsensusdata.SyncCommitteeContributionValidation(),
-	aggregatorcommitteeconsensusdata.SyncCommitteeContributionNoJustifications(),
-	aggregatorcommitteeconsensusdata.InvalidSyncCommitteeContributionDuplicatedSubnet(),
-	aggregatorcommitteeconsensusdata.InvalidSyncCommitteeContributionMissingSubnet(),
-	aggregatorcommitteeconsensusdata.InvalidSyncCommitteeContributionUnusedSubnet(),
+	validatorconsensusdata.VoluntaryExit(),
 
 	consensusdataproposer.VersionedBlockValidation(),
-	consensusdataproposer.VersionedBlindedBlockValidation(),
 	consensusdataproposer.VersionedBlockUnknownVersion(),
-	consensusdataproposer.VersionedBlindedBlockUnknownVersion(),
 	consensusdataproposer.VersionedBlockConsensusDataNil(),
-	consensusdataproposer.VersionedBlindedBlockConsensusDataNil(),
-
-	ssz.SSZWithdrawalsMarshaling(),
 
 	beacon.DepositData(),
 
@@ -148,15 +129,30 @@ var AllTests = []SpecTest{
 	duty.CommitteeIndexOutOfBounds(),
 
 	beaconvote.BeaconVoteEncoding(),
+	beaconvote.BeaconVotePreGloasEncoding(),
 	beaconvote.Valid(),
 	beaconvote.NilCheckpoint(),
 	beaconvote.SourceNotLessThanTarget(),
+	payloadattestationdata.PayloadAttestationDataEncoding(),
+	payloadattestationdata.PayloadAttestationDataInvalidBoolean(),
+	payloadattestationmessage.PayloadAttestationMessageEncoding(),
+	signedbeaconblock.SignedBeaconBlockEncoding(),
+	signedbeaconblock.SignedBeaconBlockDevnet6Encoding(),
+	signedbeaconblock.SignedBeaconBlockDevnet8ChainRoot(),
+	signedexecutionpayloadbid.SignedExecutionPayloadBidEncoding(),
+	blindedexecutionpayloadenvelope.BlindedExecutionPayloadEnvelopeEncoding(),
+	blindedexecutionpayloadenvelope.BlindedExecutionPayloadEnvelopeFixedRoot(),
+	proposerpreferences.ProposerPreferencesEncoding(),
+	signedproposerpreferences.SignedProposerPreferencesEncoding(),
+	builderrequestauth.BuilderRequestAuthEncoding(),
+	signedbuilderrequestauth.SignedBuilderRequestAuthEncoding(),
 
 	maxmsgsize.MaxConsensusData(),
 	maxmsgsize.MaxBeaconVote(),
-	maxmsgsize.MaxAggregatorCommitteeConsensusData(),
-	maxmsgsize.MaxPhase0Attestation(),
-	maxmsgsize.MaxElectraAttestation(),
+	maxmsgsize.MaxGloasAttestation(),
+	maxmsgsize.MaxAggregatorConsensusData(),
+	maxmsgsize.MaxSyncCommitteeContributionConsensusData(),
+	maxmsgsize.MaxGloasProposerConsensusDataWithoutDepositRequests(),
 	maxmsgsize.MaxQBFTMessageWithNoJustification(),
 	maxmsgsize.MaxQBFTMessageWith1Justification(),
 	maxmsgsize.MaxQBFTMessageWith2Justification(),

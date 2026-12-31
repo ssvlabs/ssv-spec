@@ -1,8 +1,8 @@
 package maxmsgsize
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
 )
 
@@ -32,18 +32,18 @@ func maxDataSSZ() []byte {
 	return dataSSZ[:]
 }
 
-func maxConsensusData() *types.ProposerConsensusData {
+func maxConsensusData() *types.ValidatorConsensusData {
 
-	return &types.ProposerConsensusData{
+	return &types.ValidatorConsensusData{
 		Duty:    maxValidatorDuty(),
-		Version: spec.DataVersionAltair,
+		Version: gloas.DataVersionGloas,
 		DataSSZ: maxDataSSZ(),
 	}
 }
 
 func MaxConsensusData() *StructureSizeTest {
 	return NewStructureSizeTest(
-		"max ProposerConsensusData",
+		"max ValidatorConsensusData",
 		testdoc.StructureSizeTestMaxConsensusDataDoc,
 		maxConsensusData(),
 		MaxSizeFullConsensusData,

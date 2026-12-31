@@ -108,15 +108,11 @@ func CommitteeInputForSlotInSequencedDuties(numAttestingValidators int, numSyncC
 	// Validators assigned to the duties
 	attValidatorsForDuty, scValidatorsForDuty := selectValidatorsForDuties(numAttestingValidators, numSyncCommitteeValidators, numSequencedDuties, slotIncrement, diffValidatorsForDuties)
 
-	return CommitteeInputForSlot(currentSlot, attValidatorsForDuty, scValidatorsForDuty, ksMap, addPostConsensus)
-}
-
-func CommitteeInputForSlot(slot phase0.Slot, attVals []int, scVals []int, ksMap map[phase0.ValidatorIndex]*TestKeySet, addPostConsensus bool) (*types.CommitteeDuty, []*types.SignedSSVMessage) {
 	// Duty
-	duty := TestingCommitteeDutyForSlot(slot, attVals, scVals)
+	duty := TestingCommitteeDutyForSlot(phase0.Slot(currentSlot), attValidatorsForDuty, scValidatorsForDuty)
 
 	// QBFT and Post-Consensus
-	msgs := CommitteeInputForDuty(duty, slot, ksMap, addPostConsensus)
+	msgs := CommitteeInputForDuty(duty, phase0.Slot(currentSlot), ksMap, addPostConsensus)
 
 	return duty, msgs
 }
@@ -132,8 +128,9 @@ func CommitteeInputForDuty(duty *types.CommitteeDuty, slot phase0.Slot, ksMap ma
 
 	ret := make([]*types.SignedSSVMessage, 0)
 
-	// QBFT
-	qbftMsgs := SSVDecidingMsgsForHeightWithRoot(sha256.Sum256(TestBeaconVoteByts), TestBeaconVoteByts, msgID, qbft.Height(slot), sampleKeySet)
+	// QBFT — decide the committee value (BeaconVote, SIP #94 §2).
+	voteBytes := TestBeaconVoteByts
+	qbftMsgs := SSVDecidingMsgsForHeightWithRoot(sha256.Sum256(voteBytes), voteBytes, msgID, qbft.Height(slot), sampleKeySet)
 	ret = append(ret, qbftMsgs...)
 
 	// Post-consensus

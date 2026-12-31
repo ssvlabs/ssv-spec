@@ -96,8 +96,8 @@ type SSVMessage struct {
 	MsgType MsgType
 	MsgID   MessageID `ssz-size:"56"`
 	// Data max size is the max between max(qbft.SignedMessage) and max(PartialSignatureMessages)
-	// i.e., = max(722412, 726932) = 726932
-	Data []byte `ssz-max:"726932"`
+	// i.e., = max(722412, 217748) = 722412
+	Data []byte `ssz-max:"722412"`
 }
 
 func (msg *SSVMessage) GetType() MsgType {
@@ -154,7 +154,8 @@ type SignedSSVMessage struct {
 	Signatures  [][]byte     `ssz-max:"13,256"` // Created by the operators' key
 	OperatorIDs []OperatorID `ssz-max:"13"`
 	SSVMessage  *SSVMessage
-	// Full data max value is the max value between ProposerConsensusData, AggregatorCommitteeConsensusData, and BeaconVote
+	// Full data max value is the max value between ValidatorConsensusData and BeaconVote. Message validation holds it
+	// to the role's own largest value (MaxFullDataSize).
 	FullData []byte `ssz-max:"8388836"`
 }
 

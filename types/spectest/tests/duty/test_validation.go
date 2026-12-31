@@ -4,9 +4,8 @@ import (
 	reflect2 "reflect"
 	"testing"
 
-	"github.com/attestantio/go-eth2-client/spec"
-
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
@@ -45,5 +44,5 @@ func NewValidationTest(name, documentation string, validatorDuties []*types.Vali
 }
 
 func testingAttesterDuty() *types.ValidatorDuty {
-	return testingutils.TestingAttesterDuty(spec.DataVersionElectra).ValidatorDuties[0]
+	return testingutils.TestingAttesterDuty(gloas.DataVersionGloas).ValidatorDuties[0]
 }

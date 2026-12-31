@@ -11,21 +11,28 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/aggregatorcommitteeconsensusdata"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beacon"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/blindedexecutionpayloadenvelope"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/builderrequestauth"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/committeemember"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/operator"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata"
-	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerconsensusdata/proposer"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationdata"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationmessage"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/share"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbeaconblock"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbuilderrequestauth"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedexecutionpayloadbid"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedproposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedssvmsg"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssvmsg"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssz"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata"
+	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata/proposer"
 	comparable "github.com/ssvlabs/ssv-spec/types/testingutils/comparable"
 )
 
@@ -82,9 +89,8 @@ func TestJson(t *testing.T) {
 // newJSONTest returns an empty test of the type a tests.json key starts with, or nil if unsupported.
 func newJSONTest(testType string) SpecTest {
 	for _, test := range []SpecTest{
-		&ssz.SSZSpecTest{},
 		&consensusdataproposer.ProposerSpecTest{},
-		&proposerconsensusdata.EncodingTest{},
+		&validatorconsensusdata.EncodingTest{},
 		&partialsigmessage.EncodingTest{},
 		&share.EncodingTest{},
 		&ssvmsg.EncodingTest{},
@@ -92,15 +98,22 @@ func newJSONTest(testType string) SpecTest {
 		&beacon.DepositDataSpecTest{},
 		&signedssvmsg.EncodingTest{},
 		&signedssvmsg.SignedSSVMessageTest{},
-		&proposerconsensusdata.ProposerConsensusDataTest{},
+		&validatorconsensusdata.ValidatorConsensusDataTest{},
 		&partialsigmessage.MsgSpecTest{},
 		&committeemember.CommitteeMemberTest{},
 		&ssvmsg.SSVMessageTest{},
 		&duty.DutySpecTest{},
 		&beaconvote.EncodingTest{},
+		&payloadattestationdata.EncodingTest{},
+		&signedbeaconblock.EncodingTest{},
+		&signedexecutionpayloadbid.EncodingTest{},
+		&blindedexecutionpayloadenvelope.EncodingTest{},
+		&payloadattestationmessage.EncodingTest{},
+		&proposerpreferences.EncodingTest{},
+		&signedproposerpreferences.EncodingTest{},
+		&builderrequestauth.EncodingTest{},
+		&signedbuilderrequestauth.EncodingTest{},
 		&maxmsgsize.StructureSizeTest{},
-		&aggregatorcommitteeconsensusdata.AggregatorCommitteeConsensusDataTest{},
-		&aggregatorcommitteeconsensusdata.EncodingTest{},
 		&beaconvote.ValidationTest{},
 		&committeemember.ValidationTest{},
 		&share.ValidationTest{},

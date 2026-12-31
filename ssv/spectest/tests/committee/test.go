@@ -48,20 +48,14 @@ func (test *CommitteeSpecTest) RunAsPartOfMultiTest(t *testing.T) {
 
 	broadcastedMsgs := make([]*types.SignedSSVMessage, 0)
 	broadcastedRoots := make([]phase0.Root, 0)
-	for _, runner := range test.Committee.CommitteeRunners {
-		network := runner.GetNetwork().(*testingutils.TestingNetwork)
-		beaconNetwork := runner.GetBeaconNode().(*testingutils.TestingBeaconNode)
-		broadcastedMsgs = append(broadcastedMsgs, network.BroadcastedMsgs...)
-		broadcastedRoots = append(broadcastedRoots, beaconNetwork.BroadcastedRoots...)
-	}
-	for _, runner := range test.Committee.AggregatorCommitteeRunners {
+	for _, runner := range test.Committee.Runners {
 		network := runner.GetNetwork().(*testingutils.TestingNetwork)
 		beaconNetwork := runner.GetBeaconNode().(*testingutils.TestingBeaconNode)
 		broadcastedMsgs = append(broadcastedMsgs, network.BroadcastedMsgs...)
 		broadcastedRoots = append(broadcastedRoots, beaconNetwork.BroadcastedRoots...)
 	}
 
-	// test output message
+	// test output message (in asynchronous order)
 	testingutils.ComparePartialSignatureOutputMessagesInAsynchronousOrder(t, test.OutputMessages, broadcastedMsgs, test.Committee.CommitteeMember.Committee)
 
 	// test beacon broadcasted msgs
@@ -90,7 +84,7 @@ func (test *CommitteeSpecTest) runPreTesting() error {
 		var err error
 		switch input := input.(type) {
 		case types.Duty:
-			err = test.Committee.StartDuty(input)
+			err = test.Committee.StartDuty(input.(*types.CommitteeDuty))
 		case *types.SignedSSVMessage:
 			err = test.Committee.ProcessMessage(input)
 		default:
@@ -175,6 +169,11 @@ func (mTest *MultiCommitteeSpecTest) GetPostState() (interface{}, error) {
 				test.ExpectedErrorCode,
 				err,
 			)
+		}
+		if _, duplicate := ret[test.Name]; duplicate {
+			// State comparisons are keyed by sub-test name, so a duplicate would silently overwrite the
+			// earlier one and its fixture.
+			return nil, fmt.Errorf("duplicate sub-test name %q", test.Name)
 		}
 		ret[test.Name] = test.Committee
 	}

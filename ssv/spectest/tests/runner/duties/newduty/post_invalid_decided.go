@@ -4,13 +4,12 @@ import (
 	"crypto/sha256"
 	"fmt"
 
-	"github.com/attestantio/go-eth2-client/spec"
-
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
@@ -19,7 +18,7 @@ func PostInvalidDecided() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
 
 	consensusDataByts := func() []byte {
-		cd := &types.ProposerConsensusData{
+		cd := &types.ValidatorConsensusData{
 			Duty: types.ValidatorDuty{
 				Type:                    100, // invalid
 				PubKey:                  testingutils.TestingValidatorPubKey,
@@ -30,7 +29,7 @@ func PostInvalidDecided() tests.SpecTest {
 				CommitteeLength:         128,
 				ValidatorCommitteeIndex: 11,
 			},
-			Version: spec.DataVersionPhase0,
+			Version: gloas.DataVersionGloas,
 		}
 		byts, _ := cd.Encode()
 		return byts
@@ -62,9 +61,9 @@ func PostInvalidDecided() tests.SpecTest {
 		[]*StartNewRunnerDutySpecTest{
 			{
 				Name: "sync committee aggregator",
-				Runner: decideWrong(testingutils.AggregatorCommitteeRunner(ks),
-					testingutils.TestingSyncCommitteeContributionDuty),
-				Duty:                    testingutils.TestingSyncCommitteeContributionNexEpochDuty,
+				Runner: decideWrong(testingutils.SyncCommitteeContributionRunner(ks),
+					&testingutils.TestingSyncCommitteeContributionDuty),
+				Duty:                    &testingutils.TestingSyncCommitteeContributionNexEpochDuty,
 				Threshold:               ks.Threshold,
 				PostDutyRunnerStateRoot: "4112802181d740f78b68b0c67e4220e689af2ac1011a51d0f4c10c4df315fac5",
 				OutputMessages: []*types.PartialSignatureMessages{
@@ -74,12 +73,12 @@ func PostInvalidDecided() tests.SpecTest {
 			},
 			{
 				Name:                    "proposer",
-				Runner:                  decideWrong(testingutils.ProposerRunner(ks), testingutils.TestingProposerDutyV(spec.DataVersionDeneb)),
-				Duty:                    testingutils.TestingProposerDutyNextEpochV(spec.DataVersionDeneb),
+				Runner:                  decideWrong(testingutils.ProposerRunner(ks), testingutils.TestingProposerDutyV(gloas.DataVersionGloas)),
+				Duty:                    testingutils.TestingProposerDutyNextEpochV(gloas.DataVersionGloas),
 				Threshold:               ks.Threshold,
 				PostDutyRunnerStateRoot: "c002484c2c25f5d97f625b5923484a062bdadb4eb21be9715dd9ae454883d890",
 				OutputMessages: []*types.PartialSignatureMessages{
-					testingutils.PreConsensusRandaoNextEpochMsgV(ks.Shares[1], 1, spec.DataVersionDeneb),
+					testingutils.PreConsensusRandaoMsgForSlot(ks.Shares[1], 1, testingutils.TestingDutySlotNextEpochV(gloas.DataVersionGloas)),
 					// broadcasts when starting a new duty
 				},
 			},
@@ -90,7 +89,7 @@ func PostInvalidDecided() tests.SpecTest {
 	for _, version := range testingutils.SupportedAggregatorVersions {
 		multiSpecTest.Tests = append(multiSpecTest.Tests, &StartNewRunnerDutySpecTest{
 			Name:                    fmt.Sprintf("aggregator (%s)", version.String()),
-			Runner:                  decideWrong(testingutils.AggregatorCommitteeRunner(ks), testingutils.TestingAggregatorDuty(version)),
+			Runner:                  decideWrong(testingutils.AggregatorRunner(ks), testingutils.TestingAggregatorDuty(version)),
 			Duty:                    testingutils.TestingAggregatorDutyNextEpoch(version),
 			Threshold:               ks.Threshold,
 			PostDutyRunnerStateRoot: "b0ec12e65623dd1a95203d4a0a753bb6758f6bed3141a467bb7955530ae35ded",
