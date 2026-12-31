@@ -14,7 +14,7 @@ const (
 	WrongMessageHeightErrorCode
 	SignerIsNotInCommitteeErrorCode
 	NonUniqueSignerErrorCode
-	ValidatorRegistrationNoConsensusDataErrorCode
+	_ // reserved: retired validator-registration duty
 	ValidatorExitNoConsensusDataErrorCode
 	UnknownDutyRoleDataErrorCode
 	UnknownBlockVersionErrorCode
@@ -41,8 +41,8 @@ const (
 	ReconstructSignatureErrorCode
 	SlashableAttestationErrorCode
 	DecidedWrongInstanceErrorCode
-	ValidatorRegistrationNoConsensusPhaseErrorCode
-	ValidatorRegistrationNoPostConsensusPhaseErrorCode
+	_ // reserved: retired validator-registration runner
+	_ // reserved: retired validator-registration runner
 	ValidatorExitNoConsensusPhaseErrorCode
 	ValidatorExitNoPostConsensusPhaseErrorCode
 	SSVMessageHasInvalidSignatureErrorCode
@@ -94,6 +94,41 @@ const (
 	ProposerBlockSlotMismatchErrorCode
 	ProposerBlockProposerIndexMismatchErrorCode
 	ProposerDutySlotMismatchErrorCode
+
+	// Gloas (ePBS), SIP #94.
+	BeaconVoteInvalidIndexErrorCode
+	SlashableProposalErrorCode
+	PTCAttesterNoConsensusPhaseErrorCode
+	PTCAttesterNoPostConsensusPhaseErrorCode
+	PTCAttesterNoObservationErrorCode
+	ProposerPreferencesNoConsensusPhaseErrorCode
+	ProposerPreferencesNoPostConsensusPhaseErrorCode
+	ProposerPreferencesNoPreferenceErrorCode
+	RequestAuthNoAuthErrorCode
+	PTCAttesterWrongSlotErrorCode
+	RequestAuthWrongRootsCountErrorCode
+	ProposerPreferencesUnexpectedPartialSigTypeErrorCode
+	ProposerBlockSubmitFailedErrorCode
+	ProposerEnvelopeSignFailedErrorCode
+	ProposerBidSlotMismatchErrorCode
+	ProposerBidParentRootMismatchErrorCode
+	ProposerPreferencesBroadcastFailedErrorCode
+	BeaconVoteSameSlotIndexErrorCode
+	ProposerBlockListLimitErrorCode
+	ProposerPreferencesTooManyBuilderEntriesErrorCode
+	ProposerBidFeeRecipientMismatchErrorCode
+	ProposerConsensusDataDecodeErrorCode
+	UnknownVersionErrorCode
+	AggregatorIndexMismatchErrorCode
+	AggregatorDutySlotMismatchErrorCode
+	AggregatorAggregateSlotMismatchErrorCode
+	SyncCommitteeContributionDutySlotMismatchErrorCode
+	SyncCommitteeContributionsEmptyErrorCode
+	SyncCommitteeContributionSlotMismatchErrorCode
+	SyncCommitteeContributionRepeatedErrorCode
+
+	// errorCodesEnd is one past the last code. TestErrorCodes pins it, so a code added without a row there fails.
+	errorCodesEnd
 )
 
 type Error struct {

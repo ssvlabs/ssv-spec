@@ -1,23 +1,24 @@
 package valcheckduty
 
 import (
-	"encoding/json"
-
-	"github.com/attestantio/go-eth2-client/spec"
-
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests/valcheck"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
 // FarFutureDutySlot tests duty.Slot higher than expected
 func FarFutureDutySlot() tests.SpecTest {
 	consensusDataBytsF := func(cd *types.ValidatorConsensusData) []byte {
+		// Deep-copy through an SSZ round trip.
+		b, err := cd.Encode()
+		if err != nil {
+			panic(err.Error())
+		}
 		cdCopy := &types.ValidatorConsensusData{}
-		b, _ := json.Marshal(cd)
-		if err := json.Unmarshal(b, cdCopy); err != nil {
+		if err := cdCopy.Decode(b); err != nil {
 			panic(err.Error())
 		}
 		cdCopy.Duty.Slot = 100000000
@@ -48,24 +49,19 @@ func FarFutureDutySlot() tests.SpecTest {
 				ExpectedErrorCode: expectedErrCode,
 			},
 			{
-				Name:              "aggregator phase0",
+				Name:              "aggregator",
 				Network:           types.BeaconTestNetwork,
 				RunnerRole:        types.RoleAggregator,
-				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(spec.DataVersionPhase0)),
+				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas)),
 				ExpectedErrorCode: expectedErrCode,
 			},
 			{
-				Name:              "aggregator electra",
-				Network:           types.BeaconTestNetwork,
-				RunnerRole:        types.RoleAggregator,
-				Input:             consensusDataBytsF(testingutils.TestAggregatorConsensusData(spec.DataVersionElectra)),
-				ExpectedErrorCode: expectedErrCode,
-			},
-			{
-				Name:              "proposer",
-				Network:           types.BeaconTestNetwork,
-				RunnerRole:        types.RoleProposer,
-				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(spec.DataVersionDeneb)),
+				Name:       "proposer",
+				Network:    types.BeaconTestNetwork,
+				RunnerRole: types.RoleProposer,
+				// The value must be Gloas-versioned — another Version would trip the version guard before
+				// the far-future check this test pins (that guard has its own vector in valcheckproposer).
+				Input:             consensusDataBytsF(testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas)),
 				ExpectedErrorCode: expectedErrCode,
 			},
 		},

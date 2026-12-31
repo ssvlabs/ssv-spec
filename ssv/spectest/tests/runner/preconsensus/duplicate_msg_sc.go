@@ -38,34 +38,6 @@ func duplicateMsgSyncCommitteeContributionSC() *comparable.StateComparison {
 	}
 }
 
-// duplicateMsgValidatorRegistrationSC returns state comparison object for the DuplicateMsg ValidatorRegistration versioned spec test
-func duplicateMsgValidatorRegistrationSC() *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ValidatorRegistrationRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgValidatorRegistration(nil, testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[1], 1))),
-					},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				StartingDuty: &testingutils.TestingValidatorRegistrationDuty,
-				Finished:     false,
-			}
-
-			return ret
-		}(),
-	}
-}
-
-// duplicateMsgVoluntaryExitSC returns state comparison object for the DuplicateMsg VoluntaryExit versioned spec test
 func duplicateMsgVoluntaryExitSC() *comparable.StateComparison {
 	ks := testingutils.Testing4SharesSet()
 
@@ -100,34 +72,6 @@ func duplicateMsgProposerSC(version spec.DataVersion) *comparable.StateCompariso
 	return &comparable.StateComparison{
 		ExpectedState: func() ssv.Runner {
 			ret := testingutils.ProposerRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[1], ks.Shares[1], 1, 1, version))),
-					},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(3),
-					[]*types.SignedSSVMessage{},
-				),
-				StartingDuty: &cd.Duty,
-				Finished:     false,
-			}
-
-			return ret
-		}(),
-	}
-}
-
-// duplicateMsgBlindedProposerSC returns state comparison object for the DuplicateMsg Blinded Proposer versioned spec test
-func duplicateMsgBlindedProposerSC(version spec.DataVersion) *comparable.StateComparison {
-	ks := testingutils.Testing4SharesSet()
-	cd := testingutils.TestProposerConsensusDataV(version)
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ProposerBlindedBlockRunner(ks)
 			ret.GetBaseRunner().State = &ssv.State{
 				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
 					ssv.NewPartialSigContainer(3),

@@ -60,7 +60,7 @@ func ValidDecided() tests.SpecTest {
 				Name:     fmt.Sprintf("attester (%s)", version.String()),
 				Runner:   testingutils.CommitteeRunner(ks),
 				Duty:     testingutils.TestingAttesterDuty(version),
-				Messages: testingutils.SSVDecidingMsgsForCommitteeRunner(&testingutils.TestBeaconVote, ks, height),
+				Messages: testingutils.SSVDecidingMsgsForCommitteeRunner(testingutils.TestBeaconVoteByts, ks, height),
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PostConsensusAttestationMsg(ks.Shares[1], 1, version),
 				},
@@ -69,7 +69,7 @@ func ValidDecided() tests.SpecTest {
 				Name:     fmt.Sprintf("sync committee (%s)", version.String()),
 				Runner:   testingutils.CommitteeRunner(ks),
 				Duty:     testingutils.TestingSyncCommitteeDuty(version),
-				Messages: testingutils.SSVDecidingMsgsForCommitteeRunner(&testingutils.TestBeaconVote, ks, height),
+				Messages: testingutils.SSVDecidingMsgsForCommitteeRunner(testingutils.TestBeaconVoteByts, ks, height),
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PostConsensusSyncCommitteeMsg(ks.Shares[1], 1, version),
 				},
@@ -78,7 +78,7 @@ func ValidDecided() tests.SpecTest {
 				Name:     fmt.Sprintf("attester and sync committee (%s)", version.String()),
 				Runner:   testingutils.CommitteeRunner(ks),
 				Duty:     testingutils.TestingAttesterAndSyncCommitteeDuties(version),
-				Messages: testingutils.SSVDecidingMsgsForCommitteeRunner(&testingutils.TestBeaconVote, ks, height),
+				Messages: testingutils.SSVDecidingMsgsForCommitteeRunner(testingutils.TestBeaconVoteByts, ks, height),
 				OutputMessages: []*types.PartialSignatureMessages{
 					testingutils.PostConsensusAttestationAndSyncCommitteeMsg(ks.Shares[1], 1, version),
 				},
@@ -102,24 +102,8 @@ func ValidDecided() tests.SpecTest {
 		}
 	}
 
-	// proposerBlindedV creates a test specification for versioned proposer with blinded block.
-	proposerBlindedV := func(version spec.DataVersion) *tests.MsgProcessingSpecTest {
-		return &tests.MsgProcessingSpecTest{
-			Name:                    fmt.Sprintf("proposer blinded block (%s)", version.String()),
-			Runner:                  testingutils.ProposerBlindedBlockRunner(ks),
-			Duty:                    testingutils.TestingProposerDutyV(version),
-			Messages:                testingutils.SSVDecidingMsgsV(testingutils.TestProposerBlindedBlockConsensusDataV(version), ks, types.RoleProposer),
-			PostDutyRunnerStateRoot: validDecidedBlindedProposerSC(version).Root(),
-			PostDutyRunnerState:     validDecidedBlindedProposerSC(version).ExpectedState,
-			OutputMessages: []*types.PartialSignatureMessages{
-				testingutils.PreConsensusRandaoMsgV(ks.Shares[1], 1, version),
-				testingutils.PostConsensusProposerMsgV(ks.Shares[1], 1, version),
-			},
-		}
-	}
-
 	for _, v := range testingutils.SupportedBlockVersions {
-		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{proposerV(v), proposerBlindedV(v)}...)
+		multiSpecTest.Tests = append(multiSpecTest.Tests, []*tests.MsgProcessingSpecTest{proposerV(v)}...)
 	}
 
 	return multiSpecTest

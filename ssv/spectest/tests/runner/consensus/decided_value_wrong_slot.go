@@ -3,30 +3,34 @@ package consensus
 import (
 	"crypto/rsa"
 
-	"github.com/attestantio/go-eth2-client/spec"
-	"github.com/attestantio/go-eth2-client/spec/phase0"
-
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/ssv/spectest/tests"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
 
-// DecidedValueWrongSlot tests that a decided value whose duty slot and block slot are shifted together away from
-// the running duty's slot is rejected by the value check's running-slot check, so the runner never signs a block
-// it is not proposing.
+// DecidedValueWrongSlot tests that a decided value for a slot other than the running duty's is rejected by the
+// value check's running-slot bind (SIP #94 §4), so the runner never signs a block it is not proposing.
 func DecidedValueWrongSlot() tests.SpecTest {
 	ks := testingutils.Testing4SharesSet()
-	version := spec.DataVersionDeneb
+	version := gloas.DataVersionGloas
 	duty := testingutils.TestingProposerDutyV(version)
+	wrongSlot := duty.Slot + 1
 
-	// A value that is valid on its own terms but for the next slot: duty slot and block slot both shifted.
-	wrongCD := testingutils.TestProposerConsensusDataV(version)
-	wrongCD.Duty.Slot = duty.Slot + 1
-	wrongValue := testingutils.TestProposerConsensusDataMutatedBlockByts(wrongCD, func(slot *phase0.Slot, _ *phase0.ValidatorIndex) {
-		*slot = wrongCD.Duty.Slot
-	})
+	// A value that is valid on its own terms but for the next slot: an external-bid block (zero payload_root
+	// passes the self-build rule) for that slot, with a matching duty slot.
+	wrongDuty := testingutils.TestingProposerDutyV(version)
+	wrongDuty.Slot = wrongSlot
+	dataSSZ, err := (&gloas.GloasProposalData{Block: gloas.TestingBeaconBlockExternalBuild(wrongSlot, testingutils.TestingFeeRecipient)}).MarshalSSZ()
+	if err != nil {
+		panic(err.Error())
+	}
+	wrongValue, err := (&types.ValidatorConsensusData{Duty: *wrongDuty, Version: version, DataSSZ: dataSSZ}).Encode()
+	if err != nil {
+		panic(err.Error())
+	}
 
 	return &tests.MsgProcessingSpecTest{
 		Name:          "consensus decided value for wrong slot",
@@ -45,7 +49,6 @@ func DecidedValueWrongSlot() tests.SpecTest {
 				wrongValue,
 			),
 		},
-		// Only the node's own pre-consensus randao share; no post-consensus block signature.
 		OutputMessages: []*types.PartialSignatureMessages{
 			testingutils.PreConsensusRandaoMsgV(ks.Shares[1], 1, version),
 		},

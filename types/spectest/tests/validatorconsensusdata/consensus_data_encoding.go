@@ -1,8 +1,8 @@
 package validatorconsensusdata
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 )
@@ -31,28 +31,14 @@ func ProposerConsensusDataEncoding() *EncodingTest {
 	return ConsensusDataEncoding(
 		"proposer encoding",
 		testdoc.ValidatorConsensusDataEncodingTestProposerDoc,
-		testingutils.TestProposerBlindedBlockConsensusDataV(spec.DataVersionCapella),
+		testingutils.TestProposerConsensusDataV(gloas.DataVersionGloas),
 	)
 }
-func BlindedProposerConsensusDataEncoding() *EncodingTest {
+func AggregatorConsensusDataEncoding() *EncodingTest {
 	return ConsensusDataEncoding(
-		"blinded proposer encoding",
-		testdoc.ValidatorConsensusDataEncodingTestBlindedProposerDoc,
-		testingutils.TestProposerBlindedBlockConsensusDataV(spec.DataVersionCapella),
-	)
-}
-func Phase0AggregatorConsensusDataEncoding() *EncodingTest {
-	return ConsensusDataEncoding(
-		"phase0 aggregation encoding",
-		testdoc.ValidatorConsensusDataEncodingTestPhase0AggregatorDoc,
-		testingutils.TestAggregatorConsensusData(spec.DataVersionPhase0),
-	)
-}
-func ElectraAggregatorConsensusDataEncoding() *EncodingTest {
-	return ConsensusDataEncoding(
-		"electra aggregation encoding",
-		testdoc.ValidatorConsensusDataEncodingTestElectraAggregatorDoc,
-		testingutils.TestAggregatorConsensusData(spec.DataVersionElectra),
+		"aggregation encoding",
+		testdoc.ValidatorConsensusDataEncodingTestAggregatorDoc,
+		testingutils.TestAggregatorConsensusData(gloas.DataVersionGloas),
 	)
 }
 func SyncCommitteeContributionConsensusDataEncoding() *EncodingTest {

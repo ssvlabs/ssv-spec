@@ -1,7 +1,7 @@
 package testingutils
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 
 	"github.com/ssvlabs/ssv-spec/types"
 )
@@ -24,15 +24,15 @@ var EncodeConsensusDataTest = func(cd *types.ValidatorConsensusData) []byte {
 
 var TestConsensusUnkownDutyTypeData = &types.ValidatorConsensusData{
 	Duty:    TestingUnknownDutyType,
-	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
-	Version: spec.DataVersionPhase0,
+	DataSSZ: TestingAttestationDataBytes(gloas.DataVersionGloas),
+	Version: gloas.DataVersionGloas,
 }
 var TestConsensusUnkownDutyTypeDataByts, _ = TestConsensusUnkownDutyTypeData.Encode()
 
 var TestConsensusWrongDutyPKData = &types.ValidatorConsensusData{
 	Duty:    TestingWrongDutyPK,
-	DataSSZ: TestingAttestationDataBytes(spec.DataVersionPhase0),
-	Version: spec.DataVersionPhase0,
+	DataSSZ: TestingAttestationDataBytes(gloas.DataVersionGloas),
+	Version: gloas.DataVersionGloas,
 }
 var TestConsensusWrongDutyPKDataByts, _ = TestConsensusWrongDutyPKData.Encode()
 

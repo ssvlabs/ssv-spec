@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/attestantio/go-eth2-client/spec/phase0"
-	ssz "github.com/ferranbt/fastssz"
 	"github.com/pkg/errors"
 
 	"github.com/ssvlabs/ssv-spec/qbft"
@@ -18,6 +17,14 @@ type Getters interface {
 	GetSigner() types.BeaconSigner
 	GetOperatorSigner() *types.OperatorSigner
 	GetNetwork() Network
+}
+
+// PostConsensusSigningRoot is a signing root a post-consensus packet is checked against, and whether the packet
+// must carry it. The proposer's packet must carry the block's and may carry the §6 envelope's: a block-only
+// packet is still final (SIP #94 §4/§6).
+type PostConsensusSigningRoot struct {
+	Root     [32]byte
+	Optional bool
 }
 
 type Runner interface {
@@ -37,9 +44,10 @@ type Runner interface {
 	ProcessPostConsensus(signedMsg *types.PartialSignatureMessages) error
 
 	// expectedPreConsensusRootsAndDomain an INTERNAL function, returns the expected pre-consensus roots to sign
-	expectedPreConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error)
-	// expectedPostConsensusRootsAndDomain an INTERNAL function, returns the expected post-consensus roots to sign
-	expectedPostConsensusRootsAndDomain() ([]ssz.HashRoot, phase0.DomainType, error)
+	expectedPreConsensusRootsAndDomain() ([]types.HashRoot, phase0.DomainType, error)
+	// expectedPostConsensusSigningRoots an INTERNAL function, returns the signing roots a post-consensus
+	// packet is checked against, each computed under its own domain
+	expectedPostConsensusSigningRoots() ([]PostConsensusSigningRoot, error)
 	// executeDuty an INTERNAL function, executes a duty.
 	executeDuty(duty types.Duty) error
 }
@@ -79,7 +87,7 @@ func (b *BaseRunner) SetHighestDecidedSlot(slot phase0.Slot) {
 	b.highestDecidedSlot = slot
 }
 
-// setupForNewDuty is sets the runner for a new duty
+// baseSetupForNewDuty sets the runner for a new duty
 func (b *BaseRunner) baseSetupForNewDuty(duty types.Duty, quorum uint64) {
 	b.State = NewRunnerState(quorum, duty)
 }
@@ -95,7 +103,7 @@ func (b *BaseRunner) baseStartNewDuty(runner Runner, duty types.Duty, quorum uin
 	return runner.executeDuty(duty)
 }
 
-// baseStartNewBeaconDuty is a base func that all runner implementation can call to start a non-beacon duty
+// baseStartNewNonBeaconDuty is a base func that all runner implementation can call to start a non-beacon duty
 func (b *BaseRunner) baseStartNewNonBeaconDuty(runner Runner, duty *types.ValidatorDuty, quorum uint64) error {
 	if err := b.ShouldProcessNonBeaconDuty(duty); err != nil {
 		return errors.Wrap(err, "can't start non-beacon duty")

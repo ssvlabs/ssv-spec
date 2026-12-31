@@ -1,7 +1,7 @@
 package validatorconsensusdata
 
 import (
-	"github.com/attestantio/go-eth2-client/spec"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 
 	"github.com/ssvlabs/ssv-spec/types"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
@@ -13,7 +13,7 @@ func InvalidSyncCommitteeContributionValidation() *ValidatorConsensusDataTest {
 
 	cdCopy := *testingutils.TestSyncCommitteeContributionConsensusData
 	cd := &cdCopy
-	cd.DataSSZ = testingutils.TestingAttestationDataBytes(spec.DataVersionPhase0)
+	cd.DataSSZ = testingutils.TestingAttestationDataBytes(gloas.DataVersionGloas)
 
 	return NewValidatorConsensusDataTest(
 		"invalid sync committee contribution",

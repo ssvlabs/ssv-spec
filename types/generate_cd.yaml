@@ -1,0 +1,10 @@
+package: .
+legacy: true
+without-dynamic-expressions: true
+types:
+  - name: BeaconVote
+    output: beaconvote_ssz.go
+  - name: Contribution
+    output: contribution_ssz.go
+  - name: ValidatorConsensusData
+    output: validatorconsensusdata_ssz.go

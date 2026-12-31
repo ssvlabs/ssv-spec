@@ -54,7 +54,6 @@ func TestWireConstants(t *testing.T) {
 			{"BNRoleProposer", BNRoleProposer, 2},
 			{"BNRoleSyncCommittee", BNRoleSyncCommittee, 3},
 			{"BNRoleSyncCommitteeContribution", BNRoleSyncCommitteeContribution, 4},
-			{"BNRoleValidatorRegistration", BNRoleValidatorRegistration, 5},
 			{"BNRoleVoluntaryExit", BNRoleVoluntaryExit, 6},
 			{"BNRolePTCAttester", BNRolePTCAttester, 7},
 			{"BNRoleProposerPreferences", BNRoleProposerPreferences, 8},
@@ -74,7 +73,6 @@ func TestWireConstants(t *testing.T) {
 			{"RoleAggregator", RoleAggregator, 1},
 			{"RoleProposer", RoleProposer, 2},
 			{"RoleSyncCommitteeContribution", RoleSyncCommitteeContribution, 3},
-			{"RoleValidatorRegistration", RoleValidatorRegistration, 4},
 			{"RoleVoluntaryExit", RoleVoluntaryExit, 5},
 			{"RolePTCAttester", RolePTCAttester, 7},
 			{"RoleProposerPreferences", RoleProposerPreferences, 8},
@@ -94,7 +92,6 @@ func TestWireConstants(t *testing.T) {
 			{"RandaoPartialSig", RandaoPartialSig, 1},
 			{"SelectionProofPartialSig", SelectionProofPartialSig, 2},
 			{"ContributionProofs", ContributionProofs, 3},
-			{"ValidatorRegistrationPartialSig", ValidatorRegistrationPartialSig, 4},
 			{"VoluntaryExitPartialSig", VoluntaryExitPartialSig, 5},
 			{"PTCAttesterPartialSig", PTCAttesterPartialSig, 7},
 			{"ProposerPreferencesPartialSig", ProposerPreferencesPartialSig, 8},
@@ -115,7 +112,6 @@ func TestWireConstants(t *testing.T) {
 			{BNRoleProposer, RoleProposer},
 			{BNRoleAggregator, RoleAggregator},
 			{BNRoleSyncCommitteeContribution, RoleSyncCommitteeContribution},
-			{BNRoleValidatorRegistration, RoleValidatorRegistration},
 			{BNRoleVoluntaryExit, RoleVoluntaryExit},
 			{BNRolePTCAttester, RolePTCAttester},
 			{BNRoleProposerPreferences, RoleProposerPreferences},
@@ -132,14 +128,12 @@ func TestWireConstants(t *testing.T) {
 		require.Equal(t, "PROPOSER", BNRoleProposer.String())
 		require.Equal(t, "SYNC_COMMITTEE", BNRoleSyncCommittee.String())
 		require.Equal(t, "SYNC_COMMITTEE_CONTRIBUTION", BNRoleSyncCommitteeContribution.String())
-		require.Equal(t, "VALIDATOR_REGISTRATION", BNRoleValidatorRegistration.String())
 		require.Equal(t, "VOLUNTARY_EXIT", BNRoleVoluntaryExit.String())
 		require.Equal(t, "PTC_ATTESTER", BNRolePTCAttester.String())
 		require.Equal(t, "PROPOSER_PREFERENCES", BNRoleProposerPreferences.String())
 
 		require.Equal(t, "COMMITTEE_RUNNER", RoleCommittee.String())
 		require.Equal(t, "PROPOSER_RUNNER", RoleProposer.String())
-		require.Equal(t, "VALIDATOR_REGISTRATION_RUNNER", RoleValidatorRegistration.String())
 		require.Equal(t, "VOLUNTARY_EXIT_RUNNER", RoleVoluntaryExit.String())
 		require.Equal(t, "AGGREGATOR_RUNNER", RoleAggregator.String())
 		require.Equal(t, "SYNC_COMMITTEE_CONTRIBUTION_RUNNER", RoleSyncCommitteeContribution.String())

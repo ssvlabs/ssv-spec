@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	eth2gloas "github.com/attestantio/go-eth2-client/spec/gloas"
 	"github.com/ssvlabs/ssv-spec/qbft"
 	"github.com/ssvlabs/ssv-spec/types"
 	"github.com/ssvlabs/ssv-spec/types/spectest/testdoc"
@@ -86,6 +87,8 @@ func (t *StructureSizeTest) UnmarshalJSON(data []byte) error {
 		correctType = &types.ValidatorConsensusData{}
 	case objMap["BlockRoot"] != nil && objMap["Source"] != nil && objMap["Target"] != nil:
 		correctType = &types.BeaconVote{}
+	case (objMap["aggregation_bits"] != nil && objMap["data"] != nil && objMap["signature"] != nil && objMap["committee_bits"] != nil):
+		correctType = &GloasAttestationWrapper{Attestation: &eth2gloas.Attestation{}}
 	default:
 		return fmt.Errorf("could not determine object type from JSON")
 	}

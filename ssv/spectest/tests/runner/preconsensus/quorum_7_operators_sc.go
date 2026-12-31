@@ -7,6 +7,7 @@ import (
 	"github.com/ssvlabs/ssv-spec/ssv"
 	ssvcomparable "github.com/ssvlabs/ssv-spec/ssv/spectest/comparable"
 	"github.com/ssvlabs/ssv-spec/types"
+	"github.com/ssvlabs/ssv-spec/types/gloas"
 	"github.com/ssvlabs/ssv-spec/types/testingutils"
 	"github.com/ssvlabs/ssv-spec/types/testingutils/comparable"
 )
@@ -46,7 +47,7 @@ func quorum7OperatorsSyncCommitteeContributionSC() *comparable.StateComparison {
 					LastPreparedRound: qbft.NoRound,
 					Decided:           false,
 				},
-				StartValue: comparable.NoErrorEncoding(comparable.FixIssue178(cd, spec.DataVersionDeneb)),
+				StartValue: comparable.NoErrorEncoding(comparable.FixIssue178(cd, gloas.DataVersionGloas)),
 			}
 			comparable.SetMessages(ret.GetBaseRunner().State.RunningInstance, []*types.SignedSSVMessage{})
 			ret.GetBaseRunner().QBFTController.StoredInstances = append(ret.GetBaseRunner().QBFTController.StoredInstances, ret.GetBaseRunner().State.RunningInstance)
@@ -57,38 +58,6 @@ func quorum7OperatorsSyncCommitteeContributionSC() *comparable.StateComparison {
 	}
 }
 
-// quorum7OperatorsValidatorRegistrationSC returns state comparison object for the Quorum7Operators ValidatorRegistration versioned spec test
-func quorum7OperatorsValidatorRegistrationSC() *comparable.StateComparison {
-	ks := testingutils.Testing7SharesSet()
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ValidatorRegistrationRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(5),
-					[]*types.SignedSSVMessage{
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgValidatorRegistration(nil, testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[1], 1))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgValidatorRegistration(nil, testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[2], 2))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgValidatorRegistration(nil, testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[3], 3))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgValidatorRegistration(nil, testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[4], 4))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgValidatorRegistration(nil, testingutils.PreConsensusValidatorRegistrationMsg(ks.Shares[5], 5))),
-					},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(5),
-					[]*types.SignedSSVMessage{},
-				),
-				StartingDuty: &testingutils.TestingValidatorRegistrationDuty,
-				Finished:     true,
-			}
-
-			return ret
-		}(),
-	}
-}
-
-// quorum7OperatorsVoluntaryExitSC returns state comparison object for the Quorum7Operators VoluntaryExit versioned spec test
 func quorum7OperatorsVoluntaryExitSC() *comparable.StateComparison {
 	ks := testingutils.Testing7SharesSet()
 
@@ -128,50 +97,6 @@ func quorum7OperatorsProposerSC(version spec.DataVersion) *comparable.StateCompa
 	return &comparable.StateComparison{
 		ExpectedState: func() ssv.Runner {
 			ret := testingutils.ProposerRunner(ks)
-			ret.GetBaseRunner().State = &ssv.State{
-				StartingDuty: &cd.Duty,
-				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(5),
-					[]*types.SignedSSVMessage{
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[1], ks.Shares[1], 1, 1, version))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[2], ks.Shares[2], 2, 2, version))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[3], ks.Shares[3], 3, 3, version))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[4], ks.Shares[4], 4, 4, version))),
-						testingutils.SignPartialSigSSVMessage(ks, testingutils.SSVMsgProposer(nil, testingutils.PreConsensusRandaoDifferentSignerMsgV(ks.Shares[5], ks.Shares[5], 5, 5, version))),
-					},
-				),
-				PostConsensusContainer: ssvcomparable.SetMessagesInContainer(
-					ssv.NewPartialSigContainer(5),
-					[]*types.SignedSSVMessage{},
-				),
-			}
-			ret.GetBaseRunner().State.RunningInstance = &qbft.Instance{
-				StartValue: cdBytes,
-				State: &qbft.State{
-					CommitteeMember: testingutils.TestingCommitteeMember(ks),
-					ID:              ret.GetBaseRunner().QBFTController.Identifier,
-					Round:           qbft.FirstRound,
-					Height:          qbft.Height(testingutils.TestingDutySlotV(version)),
-				},
-			}
-			comparable.SetMessages(ret.GetBaseRunner().State.RunningInstance, []*types.SignedSSVMessage{})
-			ret.GetBaseRunner().QBFTController.StoredInstances = append(ret.GetBaseRunner().QBFTController.StoredInstances, ret.GetBaseRunner().State.RunningInstance)
-			ret.GetBaseRunner().QBFTController.Height = qbft.Height(testingutils.TestingDutySlotV(version))
-
-			return ret
-		}(),
-	}
-}
-
-// quorum7OperatorsBlindedProposerSC returns state comparison object for the Quorum7Operators Blinded Proposer versioned spec test
-func quorum7OperatorsBlindedProposerSC(version spec.DataVersion) *comparable.StateComparison {
-	ks := testingutils.Testing7SharesSet()
-	cd := testingutils.TestProposerBlindedBlockConsensusDataV(version)
-	cdBytes := testingutils.TestProposerBlindedBlockConsensusDataBytsV(version)
-
-	return &comparable.StateComparison{
-		ExpectedState: func() ssv.Runner {
-			ret := testingutils.ProposerBlindedBlockRunner(ks)
 			ret.GetBaseRunner().State = &ssv.State{
 				StartingDuty: &cd.Duty,
 				PreConsensusContainer: ssvcomparable.SetMessagesInContainer(

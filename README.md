@@ -13,6 +13,14 @@ to run validators in a decentralized and trustless way.
 ## SSV Spec
 This repo contains the spec for SSV.Network node.
 
+### Fork scope
+
+The spec describes the network from the Gloas fork on (ePBS, [SIP #94](https://github.com/ssvlabs/SIPs/pull/94)). Its types, runners and vectors assume the fork has activated, and it leaves the transition across the fork to implementations. An implementation that still runs pre-Gloas slots keeps what the spec dropped for them itself: the 112-byte `BeaconVote`, the pre-Gloas proposer and aggregator paths, and the validator-registration duty. For the pre-Gloas spec and its vectors, use the last commit before the Gloas change, here and in the vectors mirror ([ssvlabs/spec-tests](https://github.com/ssvlabs/spec-tests)).
+
+The spec does not include Boole, the fork that moves the aggregator and sync committee contribution duties into an aggregator-committee runner. Here the two run as their own single-validator runners, under runner roles 1 and 3. SIP #94 §2 covers them as the retained single-validator aggregation path and the standalone sync committee contribution, while its §3 still describes those two roles as reserved. The aggregator value check also makes two slot checks that the SIP does not state: the value's duty slot is the running duty's, and the aggregate's attestation is of the duty's slot. The sync committee contribution value check makes the same two slot checks, of the value's duty slot and of each contribution's slot, and two more that the SIP does not state either: the value holds at least one contribution, and none twice.
+
+The spec also takes each validator's fee recipient as given. SIP #94 §5 fixes the address a proposal's preferences sign: the owner's fee recipient as of a cutoff, the start of the epoch `MIN_SEED_LOOKAHEAD` epochs before the proposal's, with signing deferred until contract events are known past it. Resolving that address and deferring the signature are left to implementations too. The proposer-preferences runner signs `Share.FeeRecipientAddress` as it is, and the proposer value check holds an external bid to the same address.
+
 ### SSVMessage
 SSV network message is called SSVMessage, it includes a MessageID and MsgType to route messages within the SSV node code, and, data for the actual message (QBFT/ pre/ Post consensus messages for example).
 
@@ -88,7 +96,7 @@ As a general rule, when a runner is executing a duty in the consensus phase, a n
 Pre/ Post partial signature collection will not enable starting a new duty if not completed except if timed out.
 
 **Attestation Duty Full Cycle:**\
--> Wait to slot 1/3\
+-> Wait to slot 1/4\
 &nbsp;&nbsp;&nbsp;-> Received new beacon chain duty\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Check can start a new consensus instance\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Come to consensus on duty + attestation data\
@@ -99,21 +107,22 @@ Pre/ Post partial signature collection will not enable starting a new duty if no
 -> Received new beacon chain duty\
 &nbsp;&nbsp;&nbsp;-> Check can start a new consensus instance\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Sign partial RANDAO and wait for other signatures\
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Come to consensus on duty + beacon block\
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Broadcast and collect partial signature to reconstruct signature\
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct signature, broadcast to BN
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Come to consensus on duty + beacon block + payload root (of a self-built payload)\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Broadcast and collect partial signatures of the block and, for a self-built payload, of its envelope\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct the block signature, broadcast to BN\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct the envelope signature; the operator that built the payload broadcasts the envelope to BN
 
 **Attestation Aggregator Duty Full Cycle:**\
 -> Received new beacon chain duty\
 &nbsp;&nbsp;&nbsp;-> Check can start a new consensus instance\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Sign partial selection proof and wait for other signatures\
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Wait to slot 2/3\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Wait to slot 1/2\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Come to consensus on duty + aggregated selection proof\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Broadcast and collect partial signature to reconstruct signature\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct signature, broadcast to BN
 
 **Sync Committee Duty Full Cycle:**\
--> Wait to slot 1/3\
+-> Wait to slot 1/4\
 &nbsp;&nbsp;&nbsp;-> Received new beacon chain duty\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Check can start a new consensus instance\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Come to consensus on duty + sync message\
@@ -125,12 +134,26 @@ Pre/ Post partial signature collection will not enable starting a new duty if no
 &nbsp;&nbsp;&nbsp;-> Check can start a new consensus instance\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Locally get sync subcommittee indexes for slot\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Partial sign contribution proofs (for each subcommittee) and wait for other signatures\
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> wait to slot 2/3\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> wait to slot 1/2\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Come to consensus on duty + contribution (for each subcommittee)\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Broadcast and collect partial signature to reconstruct signature\
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct signature, broadcast to BN
 
-A runner holds a QBFT controller for processing QBFT messages and a State which keeps progress for all stages of duty execution: pre/ post consensus messages.
+**PTC Attestation Duty Full Cycle:**\
+-> Wait to slot 3/4, or until the payload and its blob data are seen\
+&nbsp;&nbsp;&nbsp;-> Received new beacon chain duty\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Get the payload attestation data from BN (the duty runs no consensus instance)\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Sign partial payload attestation and wait for other signatures of the same data\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct signature, broadcast to BN
+
+**Proposer Preferences Duty Full Cycle:**\
+-> Received new beacon chain duty, for a proposal slot ahead\
+&nbsp;&nbsp;&nbsp;-> Sign partial proposer preferences (fee recipient and target gas limit) and wait for other signatures of the same preferences (the duty runs no consensus instance)\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct signature, broadcast to BN\
+&nbsp;&nbsp;&nbsp;-> Sign a partial request auth for each configured builder and wait for other signatures\
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-> Reconstruct the signatures, hand them to BN for the builders
+
+A runner holds a State which keeps progress for all stages of duty execution: pre/ post consensus messages. A runner whose duty has a consensus stage also holds a QBFT controller for processing QBFT messages.
 Partial signatures are collected and reconstructed (when threshold reached) to be broadcasted to the BN network.
 
 ## Validator Share
