@@ -100,6 +100,9 @@ var AllTests = []tests.TestF{
 
 	committeesingleduty.StartDuty,
 	committeesingleduty.StartNoDuty,
+	committeesingleduty.StartNilDuty,
+	committeesingleduty.StartDutySkipsForeignDuty,
+	committeesingleduty.StartDutyInvalidOwnedDuty,
 	committeesingleduty.ValidBeaconVote,
 	committeesingleduty.WrongBeaconVote,
 	committeesingleduty.Decided,

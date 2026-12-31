@@ -9,31 +9,29 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/blindedexecutionpayloadenvelope"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbeaconblock"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedexecutionpayloadbid"
-
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/committeemember"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
-
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
-	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beacon"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/beaconvote"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/blindedexecutionpayloadenvelope"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/builderrequestauth"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/committeemember"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/duty"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/encryption"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/maxmsgsize"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/operator"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/partialsigmessage"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationdata"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/payloadattestationmessage"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/proposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/share"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbeaconblock"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedbuilderrequestauth"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedexecutionpayloadbid"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedproposerpreferences"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/signedssvmsg"
 	"github.com/ssvlabs/ssv-spec/types/spectest/tests/ssvmsg"
-	validatorconsensusdata "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata"
+	"github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata"
 	consensusdataproposer "github.com/ssvlabs/ssv-spec/types/spectest/tests/validatorconsensusdata/proposer"
 	comparable "github.com/ssvlabs/ssv-spec/types/testingutils/comparable"
 )
@@ -56,7 +54,8 @@ func TestJson(t *testing.T) {
 		t.Fatalf("Failed to resolve spec-tests dir: %v", err)
 	}
 	path := filepath.Join(specTestsDir, "tests.json")
-	untypedTests := map[string]interface{}{}
+	// Raw, so each test decodes straight into its type; a generic decode rounds uint64s through float64
+	untypedTests := map[string]json.RawMessage{}
 	byteValue, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -73,170 +72,57 @@ func TestJson(t *testing.T) {
 	}
 
 	fmt.Printf("running %d tests\n", len(untypedTests))
-	for name, test := range untypedTests {
-		testName := test.(map[string]interface{})["Name"].(string)
+	for key, test := range untypedTests {
+		// A key is the test's type and its full name, joined by "_"
+		testType, testName, _ := strings.Cut(key, "_")
 		t.Run(testName, func(t *testing.T) {
-			testType := strings.Split(name, "_")[0]
-			switch testType {
-			case reflect.TypeOf(&consensusdataproposer.ProposerSpecTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &consensusdataproposer.ProposerSpecTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&validatorconsensusdata.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &validatorconsensusdata.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&partialsigmessage.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &partialsigmessage.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&share.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &share.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&ssvmsg.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &ssvmsg.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&encryption.EncryptionSpecTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &encryption.EncryptionSpecTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&beacon.DepositDataSpecTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &beacon.DepositDataSpecTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&signedssvmsg.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &signedssvmsg.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&signedssvmsg.SignedSSVMessageTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &signedssvmsg.SignedSSVMessageTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&validatorconsensusdata.ValidatorConsensusDataTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &validatorconsensusdata.ValidatorConsensusDataTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&partialsigmessage.MsgSpecTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &partialsigmessage.MsgSpecTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&share.ShareTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &share.ShareTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&committeemember.CommitteeMemberTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &committeemember.CommitteeMemberTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&ssvmsg.SSVMessageTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &ssvmsg.SSVMessageTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&duty.DutySpecTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &duty.DutySpecTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&beaconvote.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &beaconvote.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&payloadattestationdata.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &payloadattestationdata.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&signedbeaconblock.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &signedbeaconblock.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&signedexecutionpayloadbid.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &signedexecutionpayloadbid.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&blindedexecutionpayloadenvelope.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &blindedexecutionpayloadenvelope.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&payloadattestationmessage.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &payloadattestationmessage.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&proposerpreferences.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &proposerpreferences.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&signedproposerpreferences.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &signedproposerpreferences.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&builderrequestauth.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &builderrequestauth.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&signedbuilderrequestauth.EncodingTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &signedbuilderrequestauth.EncodingTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			case reflect.TypeOf(&maxmsgsize.StructureSizeTest{}).String():
-				byts, err := json.Marshal(test)
-				require.NoError(t, err)
-				typedTest := &maxmsgsize.StructureSizeTest{}
-				require.NoError(t, json.Unmarshal(byts, &typedTest))
-				typedTest.Run(t)
-			default:
+			typedTest := newJSONTest(testType)
+			if typedTest == nil {
 				t.Fatalf("unsupported test type %s", testType)
 			}
+			require.NoError(t, json.Unmarshal(test, typedTest))
+			typedTest.Run(t)
 		})
 	}
+}
+
+// newJSONTest returns an empty test of the type a tests.json key starts with, or nil if unsupported.
+func newJSONTest(testType string) SpecTest {
+	for _, test := range []SpecTest{
+		&consensusdataproposer.ProposerSpecTest{},
+		&validatorconsensusdata.EncodingTest{},
+		&partialsigmessage.EncodingTest{},
+		&share.EncodingTest{},
+		&ssvmsg.EncodingTest{},
+		&encryption.EncryptionSpecTest{},
+		&beacon.DepositDataSpecTest{},
+		&signedssvmsg.EncodingTest{},
+		&signedssvmsg.SignedSSVMessageTest{},
+		&validatorconsensusdata.ValidatorConsensusDataTest{},
+		&partialsigmessage.MsgSpecTest{},
+		&committeemember.CommitteeMemberTest{},
+		&ssvmsg.SSVMessageTest{},
+		&duty.DutySpecTest{},
+		&beaconvote.EncodingTest{},
+		&payloadattestationdata.EncodingTest{},
+		&signedbeaconblock.EncodingTest{},
+		&signedexecutionpayloadbid.EncodingTest{},
+		&blindedexecutionpayloadenvelope.EncodingTest{},
+		&payloadattestationmessage.EncodingTest{},
+		&proposerpreferences.EncodingTest{},
+		&signedproposerpreferences.EncodingTest{},
+		&builderrequestauth.EncodingTest{},
+		&signedbuilderrequestauth.EncodingTest{},
+		&maxmsgsize.StructureSizeTest{},
+		&beaconvote.ValidationTest{},
+		&committeemember.ValidationTest{},
+		&share.ValidationTest{},
+		&duty.ValidationTest{},
+		&operator.ValidationTest{},
+	} {
+		if reflect.TypeOf(test).String() == testType {
+			return test
+		}
+	}
+	return nil
 }
