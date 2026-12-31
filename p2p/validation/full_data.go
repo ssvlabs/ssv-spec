@@ -1,8 +1,6 @@
 package validation
 
 import (
-	"fmt"
-
 	"github.com/ssvlabs/ssv-spec/types"
 )
 
@@ -20,7 +18,7 @@ func ValidateFullDataSize(msg *types.SignedSSVMessage) error {
 		return nil
 	}
 	if len(msg.FullData) > limit {
-		return fmt.Errorf("full data of %d bytes is over the role's limit of %d", len(msg.FullData), limit)
+		return ErrFullDataTooBig
 	}
 	return nil
 }
