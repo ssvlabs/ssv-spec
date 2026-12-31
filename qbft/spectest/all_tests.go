@@ -36,6 +36,7 @@ var AllTests = []tests.TestF{
 	decided.PastInstance,
 	decided.UnknownSigner,
 	decided.WrongMsgType,
+	decided.MsgIDNotIdentifier,
 	decided.WrongSignature,
 	decided.MultiDecidedInstances,
 	decided.FutureInstance,
@@ -90,6 +91,10 @@ var AllTests = []tests.TestF{
 	messages.RoundChangeWithPrepareJustifications,
 	messages.PrepareWithRoundChangeJustifications,
 	messages.CommitWithRoundChangeJustifications,
+	messages.CommitWithDataRound,
+	messages.CommitWithOtherDataRound,
+	messages.PrepareWithDataRound,
+	messages.ProposalWithDataRound,
 	messages.PrepareWithMalformedPrepareJustification,
 	messages.RoundChangeNotPreparedMalformedJustification,
 	messages.RoundChangePreparedWithPrepareJustifications,
@@ -135,6 +140,8 @@ var AllTests = []tests.TestF{
 	tests.ThirteenOperators,
 
 	proposal.InvalidFullData,
+	proposal.MsgIDNotIdentifier,
+	proposal.IdentifierNotMsgID,
 	proposal.PastRoundProposalPrevPrepared,
 	proposal.NotPreparedPreviouslyJustification,
 	proposal.RCJustificationNestedJustification,
@@ -185,6 +192,8 @@ var AllTests = []tests.TestF{
 	prepare.PrepareQuorumTriggeredTwiceLateCommit,
 	prepare.ForceStop,
 	prepare.PostCutoff,
+	prepare.MsgIDNotIdentifier,
+	prepare.IdentifierNotMsgID,
 
 	commit.CurrentRound,
 	commit.FutureRound,
@@ -206,6 +215,8 @@ var AllTests = []tests.TestF{
 	commit.ForceStop,
 	commit.PostCutoff,
 	commit.SortedDecided,
+	commit.MsgIDNotIdentifier,
+	commit.IdentifierNotMsgID,
 
 	roundchange.HappyFlow,
 	roundchange.WrongHeight,
@@ -247,4 +258,6 @@ var AllTests = []tests.TestF{
 	roundchange.EmptySigners,
 	roundchange.NonUniqueSigner,
 	roundchange.ZeroSigner,
+	roundchange.MsgIDNotIdentifier,
+	roundchange.IdentifierNotMsgID,
 }

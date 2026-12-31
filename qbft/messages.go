@@ -1,6 +1,7 @@
 package qbft
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"fmt"
 
@@ -100,6 +101,10 @@ func (msg *Message) Validate() error {
 	}
 	if msg.Round == NoRound {
 		return types.NewError(types.MessageRoundInvalidErrorCode, "message round is invalid")
+	}
+	// A commit doesn't carry a prepared round.
+	if msg.MsgType == CommitMsgType && msg.DataRound != NoRound {
+		return types.NewError(types.MessageRoundInvalidErrorCode, "commit data round must be NoRound")
 	}
 	// Only a proposal carries prepare justifications, and only a proposal or a prepared round change carries
 	// round change justifications.
@@ -213,6 +218,10 @@ func (msg *ProcessingMessage) Validate() error {
 	}
 	if err := msg.QBFTMessage.Validate(); err != nil {
 		return errors.Wrap(err, "invalid Message")
+	}
+	// The controller compares only the QBFT Identifier with its own, so the SSV message must carry the same one.
+	if !bytes.Equal(msg.SignedMessage.SSVMessage.MsgID[:], msg.QBFTMessage.Identifier) {
+		return types.NewError(types.MessageIdentifierInvalidErrorCode, "msg id doesn't match the qbft message identifier")
 	}
 	return nil
 }
